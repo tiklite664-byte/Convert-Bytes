@@ -19,10 +19,10 @@ function ensureFontsRegistered() {
   const boldPath = path.join(fontDir, 'LiberationSans-Bold.ttf');
   try {
     if (fs.existsSync(regularPath)) {
-      GlobalFonts.registerFromPath(regularPath, 'CloudCoverSans');
+      GlobalFonts.registerFromPath(regularPath, 'ConvertBytesSans');
     }
     if (fs.existsSync(boldPath)) {
-      GlobalFonts.registerFromPath(boldPath, 'CloudCoverSansBold');
+      GlobalFonts.registerFromPath(boldPath, 'ConvertBytesSansBold');
     }
   } catch {
     // fallback cleanly to available system sans font
@@ -152,15 +152,15 @@ export function renderBlogCoverPng(slugRaw: string): Buffer | null {
   ctx.fill();
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 18px CloudCoverSansBold, sans-serif';
+  ctx.font = 'bold 18px ConvertBytesSansBold, sans-serif';
   ctx.fillText('CB', 69, 81);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 22px CloudCoverSansBold, sans-serif';
+  ctx.font = 'bold 22px ConvertBytesSansBold, sans-serif';
   ctx.fillText('Convert Bytes', 112, 82);
 
   ctx.fillStyle = '#a3a3a3';
-  ctx.font = '18px CloudCoverSans, sans-serif';
+  ctx.font = '18px ConvertBytesSans, sans-serif';
   const catText = article.category;
   const catWidth = ctx.measureText(catText).width;
   ctx.fillText(catText, COVER_WIDTH - 64 - catWidth, 82);
@@ -189,16 +189,16 @@ export function renderBlogCoverPng(slugRaw: string): Buffer | null {
     ctx.stroke();
 
     ctx.fillStyle = '#a3a3a3';
-    ctx.font = '15px CloudCoverSans, sans-serif';
+    ctx.font = '15px ConvertBytesSans, sans-serif';
     ctx.fillText('SOURCE FORMAT', 92, 184);
 
     ctx.fillStyle = '#ffffff';
     const fromFontSize = article.from.length > 5 ? 46 : 62;
-    ctx.font = `bold ${fromFontSize}px CloudCoverSansBold, sans-serif`;
+    ctx.font = `bold ${fromFontSize}px ConvertBytesSansBold, sans-serif`;
     ctx.fillText(article.from, 92, 254);
 
     ctx.fillStyle = '#d4d4d4';
-    ctx.font = '18px CloudCoverSans, sans-serif';
+    ctx.font = '18px ConvertBytesSans, sans-serif';
     const fromNameLine = wrapTextLines(ctx, fromFullName, 384, 1)[0] || fromFullName;
     ctx.fillText(fromNameLine, 92, 296);
 
@@ -228,22 +228,22 @@ export function renderBlogCoverPng(slugRaw: string): Buffer | null {
     ctx.stroke();
 
     ctx.fillStyle = '#fca5a5';
-    ctx.font = '15px CloudCoverSans, sans-serif';
+    ctx.font = '15px ConvertBytesSans, sans-serif';
     ctx.fillText('TARGET FORMAT', 724, 184);
 
     ctx.fillStyle = '#ffffff';
     const toFontSize = article.to.length > 5 ? 46 : 62;
-    ctx.font = `bold ${toFontSize}px CloudCoverSansBold, sans-serif`;
+    ctx.font = `bold ${toFontSize}px ConvertBytesSansBold, sans-serif`;
     ctx.fillText(article.to, 724, 254);
 
     ctx.fillStyle = '#f5f5f5';
-    ctx.font = '18px CloudCoverSans, sans-serif';
+    ctx.font = '18px ConvertBytesSans, sans-serif';
     const toNameLine = wrapTextLines(ctx, toFullName, 384, 1)[0] || toFullName;
     ctx.fillText(toNameLine, 724, 296);
 
     // Article Headline below diagram
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 34px CloudCoverSansBold, sans-serif';
+    ctx.font = 'bold 34px ConvertBytesSansBold, sans-serif';
     const headlineLines = wrapTextLines(ctx, article.title, COVER_WIDTH - 128, 2);
     headlineLines.forEach((line, idx) => {
       ctx.fillText(line, 64, 392 + idx * 46);
@@ -258,7 +258,7 @@ export function renderBlogCoverPng(slugRaw: string): Buffer | null {
     ctx.stroke();
 
     ctx.fillStyle = '#a3a3a3';
-    ctx.font = '18px CloudCoverSans, sans-serif';
+    ctx.font = '18px ConvertBytesSans, sans-serif';
     ctx.fillText(
       `Format Conversion Guide  ·  Engine: ${engineName}  ·  100% Free  ·  Zero Watermarks`,
       64,
@@ -267,18 +267,18 @@ export function renderBlogCoverPng(slugRaw: string): Buffer | null {
   } else {
     // Editorial curated article cover layout
     ctx.fillStyle = '#e05b57';
-    ctx.font = 'bold 18px CloudCoverSansBold, sans-serif';
+    ctx.font = 'bold 18px ConvertBytesSansBold, sans-serif';
     ctx.fillText('TECHNICAL FORMAT COMPARISON GUIDE', 64, 180);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 44px CloudCoverSansBold, sans-serif';
+    ctx.font = 'bold 44px ConvertBytesSansBold, sans-serif';
     const headlineLines = wrapTextLines(ctx, article.title, COVER_WIDTH - 128, 3);
     headlineLines.forEach((line, idx) => {
       ctx.fillText(line, 64, 246 + idx * 58);
     });
 
     ctx.fillStyle = '#b3b3b3';
-    ctx.font = '22px CloudCoverSans, sans-serif';
+    ctx.font = '22px ConvertBytesSans, sans-serif';
     const summaryLines = wrapTextLines(ctx, article.summary, COVER_WIDTH - 128, 2);
     summaryLines.forEach((line, idx) => {
       ctx.fillText(line, 64, 444 + idx * 32);
@@ -292,7 +292,7 @@ export function renderBlogCoverPng(slugRaw: string): Buffer | null {
     ctx.stroke();
 
     ctx.fillStyle = '#a3a3a3';
-    ctx.font = '18px CloudCoverSans, sans-serif';
+    ctx.font = '18px ConvertBytesSans, sans-serif';
     ctx.fillText(
       `${article.readTime}  ·  ${article.date}  ·  Convert Bytes`,
       64,

@@ -4,7 +4,6 @@ import {
   getCategoryLabel,
   getFormatEntry,
   getOptionGroupForTarget,
-  getSupportedTargets,
   isConversionSupported,
   normalizeExtension,
 } from './conversionLogic';

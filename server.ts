@@ -2,7 +2,6 @@ import express from 'express';
 import fs from 'node:fs';
 import { execFile } from 'node:child_process';
 import { createRequire } from 'node:module';
-import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -11,6 +10,7 @@ import multer from 'multer';
 import { v4 as uuidv4 } from 'uuid';
 import sharp from 'sharp';
 import { FFMPEG_BIN, runRealConversion, getMimeType, mergePdfFiles } from './src/server/converter';
+import { formatContentDisposition, isPrivateHost, sanitizeConversionOptions } from './src/server/urlSafety';
 import { renderBlogCoverPng } from './src/server/blogCoverGenerator';
 import { getOrCreateSampleFile, SAMPLE_CATALOG } from './src/server/samples';
 import { readStats, recordConversionStat } from './src/server/stats';
@@ -141,6 +141,68 @@ if (!fs.existsSync(JOB_ROOT)) {
 }
 
 const jobs = new Map<string, JobRecord>();
+const SAFE_JOB_ID_RE = /^[a-z0-9-]+$/i;
+const INLINE_DATA_LIMIT_BYTES = 1_500_000;
+
+function saveJobRecord(job: JobRecord): void {
+  jobs.set(job.id, job);
+  try {
+    fs.writeFileSync(path.join(job.workDir, 'job.json'), JSON.stringify(job), 'utf8');
+  } catch {
+    // non-fatal on read-only paths
+  }
+}
+
+function getJobRecord(id: string): JobRecord | undefined {
+  if (!id || !SAFE_JOB_ID_RE.test(id)) return undefined;
+  const now = Date.now();
+  const cached = jobs.get(id);
+  if (cached) {
+    if (now > cached.expiresAt) {
+      try {
+        fs.rmSync(cached.workDir, { recursive: true, force: true });
+      } catch {
+        // ignore
+      }
+      jobs.delete(id);
+      return undefined;
+    }
+    return cached;
+  }
+
+  const rootResolved = path.resolve(JOB_ROOT);
+  const workDir = path.resolve(rootResolved, id);
+  if (!workDir.startsWith(rootResolved + path.sep)) return undefined;
+  const metaPath = path.join(workDir, 'job.json');
+  if (!fs.existsSync(metaPath)) return undefined;
+
+  try {
+    const parsed = JSON.parse(fs.readFileSync(metaPath, 'utf8')) as JobRecord;
+    if (!parsed || parsed.id !== id || now > parsed.expiresAt) {
+      fs.rmSync(workDir, { recursive: true, force: true });
+      return undefined;
+    }
+    const outputResolved = path.resolve(parsed.outputPath || '');
+    if (!outputResolved.startsWith(workDir + path.sep)) {
+      return undefined;
+    }
+    jobs.set(id, parsed);
+    return parsed;
+  } catch {
+    return undefined;
+  }
+}
+
+function buildInlineDataBase64(filePath: string, sizeBytes: number): string | undefined {
+  if (sizeBytes <= 0 || sizeBytes > INLINE_DATA_LIMIT_BYTES) return undefined;
+  try {
+    if (!fs.existsSync(filePath)) return undefined;
+    return fs.readFileSync(filePath).toString('base64');
+  } catch {
+    return undefined;
+  }
+}
+
 function getRetentionMs(): number {
   return getPlatformSettings().retentionMinutes * 60 * 1000;
 }
@@ -170,23 +232,6 @@ const upload = multer({
   limits: { fileSize: 500 * 1024 * 1024 },
 });
 
-function isPrivateHost(hostname: string): boolean {
-  const lower = hostname.toLowerCase();
-  if (lower === 'localhost' || lower.endsWith('.local') || lower === '0.0.0.0') return true;
-  const ipVersion = net.isIP(lower);
-  if (ipVersion === 4) {
-    const parts = lower.split('.').map(Number);
-    if (parts[0] === 10 || parts[0] === 127 || parts[0] === 0) return true;
-    if (parts[0] === 169 && parts[1] === 254) return true;
-    if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true;
-    if (parts[0] === 192 && parts[1] === 168) return true;
-  }
-  if (ipVersion === 6 && (lower === '::1' || lower.startsWith('fc') || lower.startsWith('fd') || lower.startsWith('fe80'))) {
-    return true;
-  }
-  return false;
-}
-
 async function fetchUrlToFile(rawUrl: string, destDir: string): Promise<{ filePath: string; filename: string }> {
   // Check if referencing our own local sample endpoint
   const sampleMatch = rawUrl.match(/\/api\/samples\/([a-z0-9]+)/i);
@@ -199,34 +244,71 @@ async function fetchUrlToFile(rawUrl: string, destDir: string): Promise<{ filePa
     }
   }
 
-  let parsed: URL;
+  let currentUrl: URL;
   try {
-    parsed = new URL(rawUrl);
+    currentUrl = new URL(rawUrl);
   } catch {
     throw new Error('Invalid import URL.');
   }
-  if (!['http:', 'https:'].includes(parsed.protocol)) {
+  if (!['http:', 'https:'].includes(currentUrl.protocol)) {
     throw new Error('Only HTTP/HTTPS import URLs are supported.');
   }
-  if (isPrivateHost(parsed.hostname)) {
+  if (isPrivateHost(currentUrl.hostname)) {
     throw new Error('Private or loopback network URLs are blocked for security.');
   }
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
   try {
-    const resp = await fetch(parsed.toString(), { signal: controller.signal });
-    if (!resp.ok) {
-      throw new Error(`Remote server returned HTTP ${resp.status} for ${parsed.hostname}.`);
+    let resp: Response | null = null;
+    for (let hop = 0; hop < 6; hop++) {
+      resp = await fetch(currentUrl.toString(), {
+        signal: controller.signal,
+        redirect: 'manual',
+      });
+      if (resp.status >= 300 && resp.status < 400) {
+        const location = resp.headers.get('location');
+        if (!location) {
+          throw new Error(`Remote server returned redirect HTTP ${resp.status} without a Location header.`);
+        }
+        if (hop === 5) {
+          throw new Error('Too many HTTP redirects while fetching remote file.');
+        }
+        let nextUrl: URL;
+        try {
+          nextUrl = new URL(location, currentUrl);
+        } catch {
+          throw new Error('Remote server returned an invalid redirect URL.');
+        }
+        if (!['http:', 'https:'].includes(nextUrl.protocol)) {
+          throw new Error('Redirect to non-HTTP/HTTPS URL is blocked.');
+        }
+        if (isPrivateHost(nextUrl.hostname)) {
+          throw new Error('Redirect to private or loopback network URL is blocked for security.');
+        }
+        currentUrl = nextUrl;
+        continue;
+      }
+      break;
     }
-    const arrayBuf = await resp.arrayBuffer();
+
+    if (!resp || !resp.ok) {
+      throw new Error(`Remote server returned HTTP ${resp?.status ?? 'error'} for ${currentUrl.hostname}.`);
+    }
+
     const maxBytes = getMaxUploadBytes();
+    const contentLen = Number(resp.headers.get('content-length') || '0');
+    if (Number.isFinite(contentLen) && contentLen > maxBytes) {
+      throw new Error(`Remote file exceeds ${getPlatformSettings().maxUploadMb} MB limit.`);
+    }
+
+    const arrayBuf = await resp.arrayBuffer();
     if (arrayBuf.byteLength > maxBytes) {
       throw new Error(`Remote file exceeds ${getPlatformSettings().maxUploadMb} MB limit.`);
     }
     const contentType = (resp.headers.get('content-type') || '').toLowerCase();
-    const rawBase = path.basename(parsed.pathname);
-    let safeName = (rawBase || parsed.hostname || 'imported-file').replace(/[^a-zA-Z0-9._-]/g, '_');
+    const rawBase = path.basename(currentUrl.pathname);
+    let safeName = (rawBase || currentUrl.hostname || 'imported-file').replace(/[^a-zA-Z0-9._-]/g, '_');
     const hasKnownExt = /\.(html?|txt|md|pdf|docx?|rtf|odt|epub|png|jpe?g|webp|gif|svg|ai|mp4|webm|mp3|wav|csv|xlsx|json|yaml|xml|zip|tar|tgz|gz|dxf|ttf|otf|woff)$/i.test(safeName);
     if (!hasKnownExt) {
       let inferredExt = '.html';
@@ -365,7 +447,7 @@ export async function createApp(): Promise<express.Express> {
         return res.status(404).json({ error: 'Sample not found' });
       }
       res.setHeader('Content-Type', sample.spec.mimeType);
-      res.setHeader('Content-Disposition', `inline; filename="${sample.spec.filename}"`);
+      res.setHeader('Content-Disposition', formatContentDisposition('inline', sample.spec.filename));
       return res.sendFile(sample.path);
     } catch (err) {
       return res.status(500).json({ error: (err as Error).message });
@@ -411,7 +493,7 @@ export async function createApp(): Promise<express.Express> {
       let options: ConversionOptions = {};
       if (req.body.options) {
         try {
-          options = JSON.parse(String(req.body.options));
+          options = sanitizeConversionOptions(JSON.parse(String(req.body.options)));
         } catch {
           options = {};
         }
@@ -473,7 +555,7 @@ export async function createApp(): Promise<express.Express> {
         createdAt: now,
         expiresAt: now + getRetentionMs(),
       };
-      jobs.set(jobId, job);
+      saveJobRecord(job);
 
       if (authUser) {
         dispatchUserWebhooks(authUser.id, 'job.finished', {
@@ -485,6 +567,7 @@ export async function createApp(): Promise<express.Express> {
         });
       }
 
+      const inlineDataBase64 = buildInlineDataBase64(job.outputPath, job.sizeBytes);
       return res.json({
         jobId: job.id,
         status: job.status,
@@ -496,6 +579,7 @@ export async function createApp(): Promise<express.Express> {
         durationMs: job.durationMs,
         downloadUrl: `/api/jobs/${job.id}/download`,
         previewUrl: `/api/jobs/${job.id}/preview`,
+        ...(inlineDataBase64 ? { inlineDataBase64 } : {}),
         expiresAt: new Date(job.expiresAt).toISOString(),
         stats,
       });
@@ -637,7 +721,8 @@ export async function createApp(): Promise<express.Express> {
         createdAt: now,
         expiresAt: now + getRetentionMs(),
       };
-      jobs.set(jobId, job);
+      saveJobRecord(job);
+      const inlineDataBase64 = buildInlineDataBase64(job.outputPath, job.sizeBytes);
 
       return res.json({
         jobId: job.id,
@@ -653,6 +738,7 @@ export async function createApp(): Promise<express.Express> {
         durationMs: job.durationMs,
         downloadUrl: `/api/jobs/${job.id}/download`,
         previewUrl: `/api/jobs/${job.id}/preview`,
+        ...(inlineDataBase64 ? { inlineDataBase64 } : {}),
         stats,
       });
     } catch (err) {
@@ -705,7 +791,7 @@ export async function createApp(): Promise<express.Express> {
 
       const outputDir = path.join(workDir, 'out');
       recordActiveConversionStart(jobId, fromExt, toExt, inputSize);
-      const result = await runRealConversion(filePath, outputDir, filename, fromExt, toExt, options || {});
+      const result = await runRealConversion(filePath, outputDir, filename, fromExt, toExt, sanitizeConversionOptions(options));
       recordActiveConversionEnd(jobId);
       fs.rmSync(filePath, { force: true });
 
@@ -760,7 +846,8 @@ export async function createApp(): Promise<express.Express> {
         createdAt: now,
         expiresAt: now + getRetentionMs(),
       };
-      jobs.set(jobId, job);
+      saveJobRecord(job);
+      const inlineDataBase64 = buildInlineDataBase64(job.outputPath, job.sizeBytes);
 
       return res.json({
         jobId: job.id,
@@ -776,6 +863,7 @@ export async function createApp(): Promise<express.Express> {
         durationMs: job.durationMs,
         downloadUrl: `/api/jobs/${job.id}/download`,
         previewUrl: `/api/jobs/${job.id}/preview`,
+        ...(inlineDataBase64 ? { inlineDataBase64 } : {}),
         stats,
       });
     } catch (err) {
@@ -856,7 +944,14 @@ export async function createApp(): Promise<express.Express> {
       if (typeof convertEntry[1].dpi === 'number') convertOptions.dpi = convertEntry[1].dpi as 72 | 150 | 300;
 
       recordActiveConversionStart(jobId, fromExt, outputFormat, inputSize);
-      const result = await runRealConversion(filePath, outputDir, filename, fromExt, outputFormat, convertOptions);
+      const result = await runRealConversion(
+        filePath,
+        outputDir,
+        filename,
+        fromExt,
+        outputFormat,
+        sanitizeConversionOptions(convertOptions)
+      );
       recordActiveConversionEnd(jobId);
       fs.rmSync(filePath, { force: true });
 
@@ -904,7 +999,7 @@ export async function createApp(): Promise<express.Express> {
         createdAt: now,
         expiresAt: now + getRetentionMs(),
       };
-      jobs.set(jobId, job);
+      saveJobRecord(job);
 
       const baseUrl = `${req.protocol}://${req.get('host')}`;
       const responsePayload = {
@@ -967,6 +1062,7 @@ export async function createApp(): Promise<express.Express> {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ event: 'job.finished', data: responsePayload.data }),
+              redirect: 'manual',
               signal: whController.signal,
             })
               .catch(() => {})
@@ -1024,7 +1120,7 @@ export async function createApp(): Promise<express.Express> {
   });
 
   app.get('/api/v2/jobs/:id', (req, res) => {
-    const job = jobs.get(req.params.id);
+    const job = getJobRecord(req.params.id);
     if (!job) {
       return res.status(404).json({ error: 'Job not found or already purged.' });
     }
@@ -1042,27 +1138,27 @@ export async function createApp(): Promise<express.Express> {
   });
 
   app.get('/api/jobs/:id/download', (req, res) => {
-    const job = jobs.get(req.params.id);
+    const job = getJobRecord(req.params.id);
     if (!job || !fs.existsSync(job.outputPath)) {
       return res.status(404).json({ error: 'Converted file expired or deleted.' });
     }
     res.setHeader('Content-Type', job.mimeType);
-    res.setHeader('Content-Disposition', `attachment; filename="${job.outputFilename}"`);
+    res.setHeader('Content-Disposition', formatContentDisposition('attachment', job.outputFilename));
     return res.sendFile(job.outputPath);
   });
 
   app.get('/api/jobs/:id/preview', (req, res) => {
-    const job = jobs.get(req.params.id);
+    const job = getJobRecord(req.params.id);
     if (!job || !fs.existsSync(job.outputPath)) {
       return res.status(404).json({ error: 'Converted file expired or deleted.' });
     }
     res.setHeader('Content-Type', getMimeType(job.outputFormat));
-    res.setHeader('Content-Disposition', `inline; filename="${job.outputFilename}"`);
+    res.setHeader('Content-Disposition', formatContentDisposition('inline', job.outputFilename));
     return res.sendFile(job.outputPath);
   });
 
   app.delete('/api/jobs/:id', (req, res) => {
-    const job = jobs.get(req.params.id);
+    const job = getJobRecord(req.params.id);
     if (job) {
       try {
         fs.rmSync(job.workDir, { recursive: true, force: true });
@@ -1076,7 +1172,7 @@ export async function createApp(): Promise<express.Express> {
 
   app.post('/api/jobs/batch-zip', (req, res) => {
     const jobIds = Array.isArray(req.body?.jobIds) ? (req.body.jobIds as string[]) : [];
-    const validJobs = jobIds.map((id) => jobs.get(id)).filter((j): j is JobRecord => Boolean(j && fs.existsSync(j.outputPath)));
+    const validJobs = jobIds.map((id) => getJobRecord(id)).filter((j): j is JobRecord => Boolean(j && fs.existsSync(j.outputPath)));
     if (validJobs.length === 0) {
       return res.status(404).json({ error: 'No available files to archive.' });
     }
@@ -1199,6 +1295,7 @@ export async function createApp(): Promise<express.Express> {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ event, data, timestamp: new Date().toISOString() }),
+          redirect: 'manual',
           signal: controller.signal,
         })
           .then((r) => {
@@ -2022,7 +2119,7 @@ export async function createApp(): Promise<express.Express> {
   });
 
   app.delete('/api/admin/jobs/:id', requireAdmin, (req, res) => {
-    const job = jobs.get(req.params.id);
+    const job = getJobRecord(req.params.id);
     if (!job) {
       return res.status(404).json({ error: 'Active retention job not found.' });
     }

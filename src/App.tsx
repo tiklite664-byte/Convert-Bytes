@@ -102,6 +102,21 @@ function upsertMeta(attrName: 'name' | 'property', key: string, content: string)
   el.setAttribute('content', content);
 }
 
+function createBlobUrlFromBase64(base64?: string, mimeType?: string): string | undefined {
+  if (!base64 || typeof window === 'undefined') return undefined;
+  try {
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    const blob = new Blob([bytes], { type: mimeType || 'application/octet-stream' });
+    return URL.createObjectURL(blob);
+  } catch {
+    return undefined;
+  }
+}
+
 export default function App() {
   const initialState = useMemo(() => getInitialRouteState(), []);
   const [route, setRoute] = useState<ResolvedAppRoute>(initialState.route);
@@ -582,6 +597,9 @@ export default function App() {
   const handleRemoveItem = async (id: string) => {
     const existing = queue.find((q) => q.id === id);
     setQueue((prev) => prev.filter((item) => item.id !== id));
+    if (existing?.inlineBlobUrl) {
+      URL.revokeObjectURL(existing.inlineBlobUrl);
+    }
     if (existing?.jobId) {
       fetch(`/api/jobs/${existing.jobId}`, { method: 'DELETE' }).catch(() => {});
     }
@@ -608,6 +626,7 @@ export default function App() {
         throw new Error(data.error || 'Conversion failed.');
       }
 
+      const blobUrl = createBlobUrlFromBase64(data.inlineDataBase64, data.mimeType);
       handleUpdateItem(item.id, {
         status: 'finished',
         progress: 100,
@@ -618,8 +637,9 @@ export default function App() {
         mimeType: data.mimeType,
         engineUsed: data.engineUsed,
         durationMs: data.durationMs,
-        downloadUrl: data.downloadUrl,
-        previewUrl: data.previewUrl,
+        downloadUrl: blobUrl || data.downloadUrl,
+        previewUrl: blobUrl || data.previewUrl,
+        inlineBlobUrl: blobUrl,
       });
 
       if (data.stats) {
@@ -674,6 +694,9 @@ export default function App() {
     const finished = queue.filter((q) => q.status === 'finished');
     setQueue((prev) => prev.filter((q) => q.status !== 'finished'));
     for (const item of finished) {
+      if (item.inlineBlobUrl) {
+        URL.revokeObjectURL(item.inlineBlobUrl);
+      }
       if (item.jobId) {
         fetch(`/api/jobs/${item.jobId}`, { method: 'DELETE' }).catch(() => {});
       }
@@ -787,8 +810,10 @@ export default function App() {
     durationMs: number;
     downloadUrl: string;
     previewUrl: string;
+    inlineDataBase64?: string;
   }) => {
     const dummyFile = new File([], result.inputFilename);
+    const blobUrl = createBlobUrlFromBase64(result.inlineDataBase64, result.mimeType);
     const newItem: QueueItem = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       file: dummyFile,
@@ -806,8 +831,9 @@ export default function App() {
       mimeType: result.mimeType,
       engineUsed: result.engineUsed,
       durationMs: result.durationMs,
-      downloadUrl: result.downloadUrl,
-      previewUrl: result.previewUrl,
+      downloadUrl: blobUrl || result.downloadUrl,
+      previewUrl: blobUrl || result.previewUrl,
+      inlineBlobUrl: blobUrl,
     };
     setQueue((prev) => [...prev, newItem]);
     refreshStats();
@@ -894,7 +920,6 @@ export default function App() {
       <Navbar
         darkMode={darkMode}
         onToggleTheme={() => setDarkMode((prev) => !prev)}
-        onOpenModal={(m) => setActiveModal(m)}
         onNavigate={navigateTo}
         currentUser={currentUser}
         onLogout={handleLogout}

@@ -13,7 +13,6 @@ import {
   Code2,
   Compass,
   Copy,
-  ExternalLink,
   FileCheck2,
   FileCode2,
   FileSpreadsheet,
@@ -669,7 +668,7 @@ function BlogArticleView({
             <div className="pt-4 border-t border-neutral-100 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-3 text-xs text-neutral-500 dark:text-neutral-400">
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-full bg-[#b5302d]/10 text-[#b5302d] dark:text-[#f87171] font-bold flex items-center justify-center text-[11px]">
-                  ZC
+                  CB
                 </div>
                 <div>
                   <span className="font-semibold text-neutral-900 dark:text-white">
@@ -2383,11 +2382,12 @@ export function ApiDeveloperPage({
   const payload = buildApiJobPayload(sourceUrl, targetFormat, undefined, webhookUrl);
   const payloadJson = JSON.stringify(payload, null, 2);
 
+  const apiOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://www.convertb.com';
   const snippetByTab: Record<'raw' | 'curl' | 'node' | 'python', string> = {
     raw: `POST /api/v2/jobs\nContent-Type: application/json\n\n${payloadJson}`,
-    curl: `curl -X POST http://localhost:3000/api/v2/jobs \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(payload)}'`,
-    node: `const res = await fetch('/api/v2/jobs', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify(${payloadJson}),\n});\nconst job = await res.json();`,
-    python: `import requests\n\npayload = ${payloadJson}\nres = requests.post("http://localhost:3000/api/v2/jobs", json=payload)\nprint(res.json())`,
+    curl: `curl -X POST ${apiOrigin}/api/v2/jobs \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(payload)}'`,
+    node: `const res = await fetch('${apiOrigin}/api/v2/jobs', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify(${payloadJson}),\n});\nconst job = await res.json();`,
+    python: `import requests\n\npayload = ${payloadJson}\nres = requests.post("${apiOrigin}/api/v2/jobs", json=payload)\nprint(res.json())`,
   };
 
   const handleCopy = async () => {

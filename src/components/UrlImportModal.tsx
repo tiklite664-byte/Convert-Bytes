@@ -18,6 +18,7 @@ interface UrlImportModalProps {
     durationMs: number;
     downloadUrl: string;
     previewUrl: string;
+    inlineDataBase64?: string;
   }) => void;
 }
 

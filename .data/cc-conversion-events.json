@@ -1,5 +1,16 @@
 [
   {
+    "id": "ev-1795890700265-9h198r",
+    "timestamp": 1795890700265,
+    "fromFormat": "SVG",
+    "toFormat": "PNG",
+    "sizeBytes": 971,
+    "success": true,
+    "durationMs": 298,
+    "engineUsed": "Sharp libvips",
+    "isGuest": true
+  },
+  {
     "id": "ev-1795733692730-uyit4m",
     "timestamp": 1795733692730,
     "fromFormat": "SVG",

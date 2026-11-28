@@ -11,6 +11,18 @@ export class EmailDeliveryNotConfiguredError extends Error {
 }
 
 export function isEmailDeliveryConfigured(): boolean {
+  const hasResend = Boolean(process.env.RESEND_API_KEY?.trim());
+  const hasSmtp = Boolean(
+    process.env.SMTP_HOST?.trim() &&
+      process.env.SMTP_USER?.trim() &&
+      process.env.SMTP_PASS?.trim()
+  );
+  if (hasResend || hasSmtp) return true;
+  // In stateless serverless production without outbound email credentials,
+  // signal unconfigured so AuthPages routes email verification to Firebase Inbox.
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    return false;
+  }
   return true;
 }
 

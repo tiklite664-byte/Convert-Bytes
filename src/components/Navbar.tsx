@@ -15,13 +15,11 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { ActiveModalType } from '../types/converter';
 import { API_PAGE_ROUTES, CATEGORY_CONVERTER_ROUTES, TOOL_ROUTES } from '../utils/seo';
 
 interface NavbarProps {
   darkMode: boolean;
   onToggleTheme: () => void;
-  onOpenModal: (modal: ActiveModalType) => void;
   onNavigate: (path: string) => void;
   currentUser?: { email: string; username?: string; role?: 'admin' | 'user'; credits?: number } | null;
   onLogout?: () => void;
@@ -45,7 +43,7 @@ const API_SECTIONS: Array<
   'Documentation',
 ];
 
-export function Navbar({ darkMode, onToggleTheme, onOpenModal, onNavigate, currentUser, onLogout }: NavbarProps) {
+export function Navbar({ darkMode, onToggleTheme, onNavigate, currentUser, onLogout }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<'tools' | 'api' | 'user' | null>(null);
   const navGroupRef = useRef<HTMLDivElement>(null);

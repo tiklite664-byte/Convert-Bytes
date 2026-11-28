@@ -34,6 +34,7 @@ import {
   featuresToTextSummary,
   parseGeoFeatures,
 } from './geoConverter';
+import { sanitizeConversionOptions } from './urlSafety';
 
 const require = createRequire(import.meta.url);
 const { ZipArchive, TarArchive } = require('archiver') as unknown as {
@@ -557,7 +558,6 @@ async function extractDocumentContent(
   if (fromExt === 'MD') {
     const md = fs.readFileSync(inputPath, 'utf8');
     const html = await marked.parse(md);
-    const text = stripHtmlTags(html);
     return { text: md, html, title };
   }
 
@@ -1562,9 +1562,10 @@ async function convertArchive(
 
   if (fromExt === 'ZIP' || fromExt === 'JAR' || fromExt === 'CBZ') {
     const zip = new AdmZip(inputPath);
+    const stageRoot = path.resolve(stageDir);
     for (const entry of zip.getEntries()) {
       const resolved = path.resolve(stageDir, entry.entryName);
-      if (!resolved.startsWith(path.resolve(stageDir))) continue;
+      if (resolved !== stageRoot && !resolved.startsWith(stageRoot + path.sep)) continue;
       if (entry.isDirectory) {
         fs.mkdirSync(resolved, { recursive: true });
       } else {
@@ -1633,9 +1634,10 @@ export async function runRealConversion(
   originalName: string,
   fromExtInput: string,
   toExtInput: string,
-  options: ConversionOptions = {}
+  rawOptions: ConversionOptions = {}
 ): Promise<ConversionResult> {
   const start = Date.now();
+  const options = sanitizeConversionOptions(rawOptions);
   const fromExt = normalizeExtension(fromExtInput || originalName);
   const toExt = normalizeExtension(toExtInput);
 

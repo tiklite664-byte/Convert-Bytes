@@ -1,5 +1,41 @@
 [
   {
+    "id": "ad-1795890561878-l2so",
+    "timestamp": 1795890561878,
+    "slot": "header",
+    "type": "click"
+  },
+  {
+    "id": "ad-1795890561878-c8pt",
+    "timestamp": 1795890561878,
+    "slot": "header",
+    "type": "impression"
+  },
+  {
+    "id": "ad-1795890561878-i8li",
+    "timestamp": 1795890561878,
+    "slot": "header",
+    "type": "impression"
+  },
+  {
+    "id": "ad-1795890209670-hl6l",
+    "timestamp": 1795890209670,
+    "slot": "header",
+    "type": "click"
+  },
+  {
+    "id": "ad-1795890209669-bou3",
+    "timestamp": 1795890209669,
+    "slot": "header",
+    "type": "impression"
+  },
+  {
+    "id": "ad-1795890209669-mmgm",
+    "timestamp": 1795890209669,
+    "slot": "header",
+    "type": "impression"
+  },
+  {
     "id": "ad-1795888054185-b64k",
     "timestamp": 1795888054185,
     "slot": "header",

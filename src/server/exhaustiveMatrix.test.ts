@@ -9,7 +9,7 @@ import zlib from 'node:zlib';
 import AdmZip from 'adm-zip';
 import sharp from 'sharp';
 import * as tar from 'tar';
-import { FORMAT_CATALOG, type FormatEntry } from '../data/formats';
+import { FORMAT_CATALOG } from '../data/formats';
 import { getAllConvertibleSourceFormats, getSupportedTargets } from '../utils/conversionLogic';
 import { buildSeoMetadata, buildSitemapXml, resolveAppRoute } from '../utils/seo';
 import { FFMPEG_BIN, runRealConversion } from './converter';

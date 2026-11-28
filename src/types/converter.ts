@@ -29,6 +29,7 @@ export interface QueueItem {
   durationMs?: number;
   downloadUrl?: string;
   previewUrl?: string;
+  inlineBlobUrl?: string;
   error?: string;
   feedback?: QueueItemFeedback;
 }

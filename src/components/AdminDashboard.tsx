@@ -8,9 +8,6 @@ import {
   Bot,
   Calendar,
   CheckCircle2,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   Compass,
   Cpu,
@@ -19,18 +16,14 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  FileCode,
-  Flame,
   Globe,
   HardDrive,
-  HelpCircle,
   KeyRound,
   Layers,
   Lock,
   LogOut,
   Megaphone,
   Menu,
-  Minus,
   Monitor,
   MousePointer,
   PanelLeftClose,
@@ -39,17 +32,13 @@ import {
   Search,
   Settings,
   Shield,
-  ShieldAlert,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Star,
   Table as TableIcon,
   Trash2,
   TrendingDown,
   TrendingUp,
-  UserCheck,
-  UserX,
   Users,
   Zap,
 } from 'lucide-react';
@@ -600,7 +589,6 @@ export function AdminDashboard({
   const [overview, setOverview] = useState<AdminOverviewResponse | null>(null);
   const [users, setUsers] = useState<AdminUserSummary[]>([]);
   const [activeJobs, setActiveJobs] = useState<ActiveJobItem[]>([]);
-  const [history, setHistory] = useState<AdminHistoryItem[]>([]);
   const [lastFetchedAt, setLastFetchedAt] = useState<Date>(new Date());
 
   // Users tab filtering & inline confirmation
@@ -701,10 +689,8 @@ export function AdminDashboard({
         if (jobsResp.ok) {
           const jData = (await jobsResp.json()) as {
             activeJobs: ActiveJobItem[];
-            history: AdminHistoryItem[];
           };
           setActiveJobs(Array.isArray(jData.activeJobs) ? jData.activeJobs : []);
-          setHistory(Array.isArray(jData.history) ? jData.history : []);
         }
       } catch (err) {
         setErrorMsg((err as Error).message || 'Could not load admin telemetry.');

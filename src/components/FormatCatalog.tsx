@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  FORMAT_CATALOG,
   FORMAT_CATEGORIES,
   type FormatCategoryId,
   type FormatEntry,
