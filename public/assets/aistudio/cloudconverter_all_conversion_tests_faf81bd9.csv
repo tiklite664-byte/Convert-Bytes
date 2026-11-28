@@ -1,0 +1,1146 @@
+source,target,fixture_note,status,http,job_status,engine,duration_ms,output_bytes,download_bytes,result,error
+3G2,3GP,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Video Engine,183,2188,2188,PASS,
+3G2,AAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,10,37,37,PASS,
+3G2,AVI,reused synthetic fixture,,200,finished,FFmpeg Video Engine,28,10770,10770,PASS,
+3G2,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,8389,8389,PASS,
+3G2,FLV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,1461,1461,PASS,
+3G2,GIF,reused synthetic fixture,,200,finished,FFmpeg Palette GIF,39,2094,2094,PASS,
+3G2,M4V,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,2313,2313,PASS,
+3G2,MKV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,1862,1862,PASS,
+3G2,MOV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,2376,2376,PASS,
+3G2,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,9,649,649,PASS,
+3G2,MP4,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,2325,2325,PASS,
+3G2,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,10,2819,2819,PASS,
+3G2,OGV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,6378,6378,PASS,
+3G2,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,338,338,PASS,
+3G2,TS,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,3008,3008,PASS,
+3G2,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,7,2126,2126,PASS,
+3G2,WEBM,reused synthetic fixture,,200,finished,FFmpeg Video Engine,73,1153,1153,PASS,
+3G2,WMV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,4247,4247,PASS,
+3GP,AAC,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Audio Engine,10,37,37,PASS,
+3GP,AVI,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,10770,10770,PASS,
+3GP,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,17,8387,8387,PASS,
+3GP,FLV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,16,1459,1459,PASS,
+3GP,GIF,reused synthetic fixture,,200,finished,FFmpeg Palette GIF,44,2094,2094,PASS,
+3GP,M4V,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,2313,2313,PASS,
+3GP,MKV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,1860,1860,PASS,
+3GP,MOV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,24,2376,2376,PASS,
+3GP,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,9,647,647,PASS,
+3GP,MP4,reused synthetic fixture,,200,finished,FFmpeg Video Engine,21,2325,2325,PASS,
+3GP,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,2817,2817,PASS,
+3GP,OGV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,6374,6374,PASS,
+3GP,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,336,336,PASS,
+3GP,TS,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,3008,3008,PASS,
+3GP,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,8,2126,2126,PASS,
+3GP,WEBM,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,1151,1151,PASS,
+3GP,WMV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,4243,4243,PASS,
+AAC,AC3,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Audio Engine,18,3342,3342,PASS,
+AAC,AIFF,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,8,24630,24630,PASS,
+AAC,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,15,23103,23103,PASS,
+AAC,M4A,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,16,3539,3539,PASS,
+AAC,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,2733,2733,PASS,
+AAC,MP4,reused synthetic fixture,,200,finished,FFmpeg Audio-to-MP4 Engine,76,7363,7363,PASS,
+AAC,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,17,4645,4645,PASS,
+AAC,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,15,3143,3143,PASS,
+AAC,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,9,24654,24654,PASS,
+AAC,WMA,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,6942,6942,PASS,
+ABW,DOCX,synthetic AbiWord XML,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),31,9479,9479,PASS,
+ABW,HTML,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,274,274,PASS,
+ABW,MD,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),6,9,9,PASS,
+ABW,PDF,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),75,932,932,PASS,
+ABW,TXT,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),0,9,9,PASS,
+AC3,AAC,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Audio Engine,19,2844,2844,PASS,
+AC3,AIFF,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,6,24630,24630,PASS,
+AC3,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,22993,22993,PASS,
+AC3,M4A,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,17,3635,3635,PASS,
+AC3,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,9,2733,2733,PASS,
+AC3,MP4,reused synthetic fixture,,200,finished,FFmpeg Audio-to-MP4 Engine,104,7700,7700,PASS,
+AC3,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,16,4162,4162,PASS,
+AC3,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,20,3141,3141,PASS,
+AC3,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,7,24654,24654,PASS,
+AC3,WMA,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,8,6942,6942,PASS,
+AI,JPG,PDF-backed AI fallback,,200,finished,PDF.js + Sharp (PDF-Compatible AI),2130,15245,15245,PASS,
+AI,PDF,reused synthetic fixture,,200,finished,PDF-Lib (PDF-Compatible AI),12,7259,7259,PASS,
+AI,PNG,reused synthetic fixture,,200,finished,PDF.js + Sharp (PDF-Compatible AI),138,15047,15047,PASS,
+AI,TIFF,reused synthetic fixture,,200,finished,PDF.js + Sharp (PDF-Compatible AI),177,37008,37008,PASS,
+AI,WEBP,reused synthetic fixture,,200,finished,PDF.js + Sharp (PDF-Compatible AI),280,5608,5608,PASS,
+AIF,AAC,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Audio Engine,17,2554,2554,PASS,
+AIF,AC3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,8,3342,3342,PASS,
+AIF,AIFF,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,8,22104,22104,PASS,
+AIF,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,14,11432,11432,PASS,
+AIF,M4A,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,18,3324,3324,PASS,
+AIF,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,2524,2524,PASS,
+AIF,MP4,reused synthetic fixture,,200,finished,FFmpeg Audio-to-MP4 Engine,89,7190,7190,PASS,
+AIF,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,15,4043,4043,PASS,
+AIF,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,27,2682,2682,PASS,
+AIF,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,8,22128,22128,PASS,
+AIF,WMA,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,9,6942,6942,PASS,
+AIFC,AAC,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Audio Engine,25,2554,2554,PASS,
+AIFC,AC3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,17,3342,3342,PASS,
+AIFC,AIFF,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,9,22104,22104,PASS,
+AIFC,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,15,11432,11432,PASS,
+AIFC,M4A,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,16,3324,3324,PASS,
+AIFC,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,2524,2524,PASS,
+AIFC,MP4,reused synthetic fixture,,200,finished,FFmpeg Audio-to-MP4 Engine,100,7190,7190,PASS,
+AIFC,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,15,4043,4043,PASS,
+AIFC,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,2682,2682,PASS,
+AIFC,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,9,22128,22128,PASS,
+AIFC,WMA,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,9,6942,6942,PASS,
+AIFF,AAC,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Audio Engine,16,2554,2554,PASS,
+AIFF,AC3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,60,3342,3342,PASS,
+AIFF,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,14,11432,11432,PASS,
+AIFF,M4A,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,18,3324,3324,PASS,
+AIFF,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,2524,2524,PASS,
+AIFF,MP4,reused synthetic fixture,,200,finished,FFmpeg Audio-to-MP4 Engine,103,7190,7190,PASS,
+AIFF,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,15,4043,4043,PASS,
+AIFF,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,15,2682,2682,PASS,
+AIFF,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,7,22128,22128,PASS,
+AIFF,WMA,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,9,6942,6942,PASS,
+AMR,AAC,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Audio Engine,18,2554,2554,PASS,
+AMR,AC3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,10,3342,3342,PASS,
+AMR,AIFF,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,8,22104,22104,PASS,
+AMR,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,14,11432,11432,PASS,
+AMR,M4A,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,18,3324,3324,PASS,
+AMR,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,21,2524,2524,PASS,
+AMR,MP4,reused synthetic fixture,,200,finished,FFmpeg Audio-to-MP4 Engine,44,7190,7190,PASS,
+AMR,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,17,4043,4043,PASS,
+AMR,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,16,2682,2682,PASS,
+AMR,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,9,22128,22128,PASS,
+AMR,WMA,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,6942,6942,PASS,
+ASF,3GP,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Video Engine,14,2278,2278,PASS,
+ASF,AAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,10,48,48,PASS,
+ASF,AVI,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,11034,11034,PASS,
+ASF,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,14,8336,8336,PASS,
+ASF,FLV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,16,1405,1405,PASS,
+ASF,GIF,reused synthetic fixture,,200,finished,FFmpeg Palette GIF,35,2069,2069,PASS,
+ASF,M4V,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,2403,2403,PASS,
+ASF,MKV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,1661,1661,PASS,
+ASF,MOV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,2466,2466,PASS,
+ASF,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,692,692,PASS,
+ASF,MP4,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,2415,2415,PASS,
+ASF,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,2679,2679,PASS,
+ASF,OGV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,6090,6090,PASS,
+ASF,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,218,218,PASS,
+ASF,TS,reused synthetic fixture,,200,finished,FFmpeg Video Engine,17,3008,3008,PASS,
+ASF,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,9,4174,4174,PASS,
+ASF,WEBM,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,1006,1006,PASS,
+ASF,WMV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,7293,7293,PASS,
+AU,AAC,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Audio Engine,18,2554,2554,PASS,
+AU,AC3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,8,3342,3342,PASS,
+AU,AIFF,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,8,22104,22104,PASS,
+AU,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,15,11432,11432,PASS,
+AU,M4A,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,19,3324,3324,PASS,
+AU,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,13,2524,2524,PASS,
+AU,MP4,reused synthetic fixture,,200,finished,FFmpeg Audio-to-MP4 Engine,104,7190,7190,PASS,
+AU,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,16,4043,4043,PASS,
+AU,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,15,2682,2682,PASS,
+AU,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,8,22128,22128,PASS,
+AU,WMA,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,9,6942,6942,PASS,
+AVI,3GP,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Video Engine,14,2315,2315,PASS,
+AVI,AAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,13,48,48,PASS,
+AVI,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,15,8362,8362,PASS,
+AVI,FLV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,1432,1432,PASS,
+AVI,GIF,reused synthetic fixture,,200,finished,FFmpeg Palette GIF,57,2144,2144,PASS,
+AVI,M4V,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,2440,2440,PASS,
+AVI,MKV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,16,1692,1692,PASS,
+AVI,MOV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,2503,2503,PASS,
+AVI,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,726,726,PASS,
+AVI,MP4,reused synthetic fixture,,200,finished,FFmpeg Video Engine,19,2452,2452,PASS,
+AVI,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,14,2705,2705,PASS,
+AVI,OGV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,6142,6142,PASS,
+AVI,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,244,244,PASS,
+AVI,TS,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,3572,3572,PASS,
+AVI,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,10,4174,4174,PASS,
+AVI,WEBM,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,1036,1036,PASS,
+AVI,WMV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,7345,7345,PASS,
+AVIF,BMP,generated image fixture,,200,finished,Sharp + FFmpeg Raster,43,822,822,PASS,
+AVIF,EPS,reused synthetic fixture,,200,finished,PostScript Level 2 Engine,10,1801,1801,PASS,
+AVIF,GIF,reused synthetic fixture,,200,finished,Sharp libvips,12,55,55,PASS,
+AVIF,ICO,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,17,876,876,PASS,
+AVIF,JPEG,reused synthetic fixture,,200,finished,Sharp libvips,15,957,957,PASS,
+AVIF,JPG,reused synthetic fixture,,200,finished,Sharp libvips,12,957,957,PASS,
+AVIF,PDF,reused synthetic fixture,,200,finished,Sharp + PDF-Lib,21,946,946,PASS,
+AVIF,PNG,reused synthetic fixture,,200,finished,Sharp libvips,10,626,626,PASS,
+AVIF,PPM,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,14,781,781,PASS,
+AVIF,TGA,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,17,108,108,PASS,
+AVIF,TIFF,reused synthetic fixture,,200,finished,Sharp libvips,15,1406,1406,PASS,
+AVIF,WEBP,reused synthetic fixture,,200,finished,Sharp libvips,10,770,770,PASS,
+BMP,AVIF,generated image fixture,,200,finished,Sharp libvips,28,1036,1036,PASS,
+BMP,EPS,reused synthetic fixture,,200,finished,PostScript Level 2 Engine,18,1801,1801,PASS,
+BMP,GIF,reused synthetic fixture,,200,finished,Sharp libvips,18,55,55,PASS,
+BMP,ICO,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,25,876,876,PASS,
+BMP,JPEG,reused synthetic fixture,,200,finished,Sharp libvips,17,957,957,PASS,
+BMP,JPG,reused synthetic fixture,,200,finished,Sharp libvips,17,957,957,PASS,
+BMP,PDF,reused synthetic fixture,,200,finished,Sharp + PDF-Lib,18,946,946,PASS,
+BMP,PNG,reused synthetic fixture,,200,finished,Sharp libvips,21,626,626,PASS,
+BMP,PPM,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,22,781,781,PASS,
+BMP,TGA,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,23,108,108,PASS,
+BMP,TIFF,reused synthetic fixture,,200,finished,Sharp libvips,18,1406,1406,PASS,
+BMP,WEBP,reused synthetic fixture,,200,finished,Sharp libvips,17,772,772,PASS,
+BZ2,GZ,synthetic archive fixture,,200,finished,Node Zlib,5,72,72,PASS,
+BZ2,TAR,reused synthetic fixture,,200,finished,Archiver + AdmZip + Tar,14,2048,2048,PASS,
+BZ2,TGZ,reused synthetic fixture,,200,finished,Archiver + AdmZip + Tar,6,146,146,PASS,
+BZ2,ZIP,reused synthetic fixture,,200,finished,Archiver + AdmZip + Tar,7,174,174,PASS,
+CAF,AAC,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Audio Engine,15,2554,2554,PASS,
+CAF,AC3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,9,3342,3342,PASS,
+CAF,AIFF,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,8,22104,22104,PASS,
+CAF,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,11432,11432,PASS,
+CAF,M4A,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,15,3324,3324,PASS,
+CAF,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,14,2524,2524,PASS,
+CAF,MP4,reused synthetic fixture,,200,finished,FFmpeg Audio-to-MP4 Engine,81,7190,7190,PASS,
+CAF,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,17,4043,4043,PASS,
+CAF,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,25,2682,2682,PASS,
+CAF,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,8,22128,22128,PASS,
+CAF,WMA,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,8,6942,6942,PASS,
+CBZ,PDF,generic synthetic fixture,,422,,,,,,FAIL_CONVERSION,ADM-ZIP: Invalid or unsupported zip format. No END header found
+CBZ,TAR,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,ADM-ZIP: Invalid or unsupported zip format. No END header found
+CBZ,ZIP,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,ADM-ZIP: Invalid or unsupported zip format. No END header found
+CSV,HTML,synthetic delimited text,,200,finished,SheetJS + YAML Engine,3,322,322,PASS,
+CSV,JSON,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,1,44,44,PASS,
+CSV,ODS,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,4,7521,7521,PASS,
+CSV,PDF,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,5,969,969,PASS,
+CSV,TSV,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,1,15,15,PASS,
+CSV,TXT,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,0,23,23,PASS,
+CSV,XLSX,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,7,15940,15940,PASS,
+CSV,XML,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,1,117,117,PASS,
+CSV,YAML,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,4,22,22,PASS,
+DOC,HTML,synthetic text (format authenticity limited),,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),0,319,319,PASS,
+DOC,PDF,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),3,979,979,PASS,
+DOC,TXT,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,54,54,PASS,
+DOCM,DOCX,synthetic text (format authenticity limited),,422,,,,,,FAIL_CONVERSION,"Can't find end of central directory : is this a zip file ? If it is, see https://stuk.github.io/jszip/documentation/howto/read_zip.html"
+DOCM,HTML,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Can't find end of central directory : is this a zip file ? If it is, see https://stuk.github.io/jszip/documentation/howto/read_zip.html"
+DOCM,MD,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Can't find end of central directory : is this a zip file ? If it is, see https://stuk.github.io/jszip/documentation/howto/read_zip.html"
+DOCM,PDF,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Can't find end of central directory : is this a zip file ? If it is, see https://stuk.github.io/jszip/documentation/howto/read_zip.html"
+DOCM,RTF,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Can't find end of central directory : is this a zip file ? If it is, see https://stuk.github.io/jszip/documentation/howto/read_zip.html"
+DOCM,TXT,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Can't find end of central directory : is this a zip file ? If it is, see https://stuk.github.io/jszip/documentation/howto/read_zip.html"
+DOCX,EPUB,generated minimal DOCX,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),49,1516,1516,PASS,
+DOCX,HTML,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),31,291,291,PASS,
+DOCX,MD,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),15,25,25,PASS,
+DOCX,ODT,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),9,743,743,PASS,
+DOCX,PDF,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),10,951,951,PASS,
+DOCX,RTF,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),7,76,76,PASS,
+DOCX,TXT,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),8,25,25,PASS,
+DOTX,DOCX,synthetic text (format authenticity limited),,422,,,,,,FAIL_CONVERSION,"Can't find end of central directory : is this a zip file ? If it is, see https://stuk.github.io/jszip/documentation/howto/read_zip.html"
+DOTX,HTML,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Can't find end of central directory : is this a zip file ? If it is, see https://stuk.github.io/jszip/documentation/howto/read_zip.html"
+DOTX,MD,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Can't find end of central directory : is this a zip file ? If it is, see https://stuk.github.io/jszip/documentation/howto/read_zip.html"
+DOTX,PDF,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Can't find end of central directory : is this a zip file ? If it is, see https://stuk.github.io/jszip/documentation/howto/read_zip.html"
+DOTX,TXT,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Can't find end of central directory : is this a zip file ? If it is, see https://stuk.github.io/jszip/documentation/howto/read_zip.html"
+DV,3GP,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Video Engine,12,1608,1608,PASS,
+DV,AAC,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/1d26bdbb-fe23-49ee-84d8-c66552250439/dv.dv -vn -c:a aac -f adts /tmp/cc-jobs/1d26bdbb-fe23-49ee-84d8-c66552250439/out/dv.aac
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gcc"
+DV,AVI,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,6048,6048,PASS,
+DV,FLAC,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/b10e0d01-1e58-4fa0-87de-f4d26d5d7cf2/dv.dv -vn -c:a flac /tmp/cc-jobs/b10e0d01-1e58-4fa0-87de-f4d26d5d7cf2/out/dv.flac
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gcc --ena"
+DV,FLV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,1271,1271,PASS,
+DV,GIF,reused synthetic fixture,,200,finished,FFmpeg Palette GIF,40,2094,2094,PASS,
+DV,M4V,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,1733,1733,PASS,
+DV,MKV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,1595,1595,PASS,
+DV,MOV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,1672,1672,PASS,
+DV,MP3,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/16777bcb-798c-4566-bcde-d1eba6da0290/dv.dv -vn -c:a libmp3lame /tmp/cc-jobs/16777bcb-798c-4566-bcde-d1eba6da0290/out/dv.mp3
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gcc "
+DV,MP4,reused synthetic fixture,,200,finished,FFmpeg Video Engine,10,1725,1725,PASS,
+DV,OGG,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/dcc32f24-7d48-441f-a25b-a35a5300c5e2/dv.dv -vn -c:a libvorbis /tmp/cc-jobs/dcc32f24-7d48-441f-a25b-a35a5300c5e2/out/dv.ogg
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gcc -"
+DV,OGV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,3557,3557,PASS,
+DV,OPUS,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/d0886d6d-5a49-4c68-9cb4-fa1a7d82de3d/dv.dv -vn -c:a libopus /tmp/cc-jobs/d0886d6d-5a49-4c68-9cb4-fa1a7d82de3d/out/dv.opus
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gcc --"
+DV,TS,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,2820,2820,PASS,
+DV,WAV,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/6c21a213-1f61-4dc1-8be3-c65bd491a9c2/dv.dv -vn -c:a pcm_s16le /tmp/cc-jobs/6c21a213-1f61-4dc1-8be3-c65bd491a9c2/out/dv.wav
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gcc -"
+DV,WEBM,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,828,828,PASS,
+DV,WMV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,4073,4073,PASS,
+DXF,JPG,synthetic DXF,,200,finished,Sharp libvips,101,13396,13396,PASS,
+DXF,PDF,reused synthetic fixture,,200,finished,Sharp + PDF-Lib,755,23421,23421,PASS,
+DXF,PNG,reused synthetic fixture,,200,finished,Sharp libvips,74,14588,14588,PASS,
+DXF,SVG,reused synthetic fixture,,200,finished,DXF Geometry Renderer,0,169,169,PASS,
+EPUB,DOCX,minimal EPUB package,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),28,9483,9483,PASS,
+EPUB,FB2,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,353,353,PASS,
+EPUB,HTML,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,343,343,PASS,
+EPUB,MD,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),2,14,14,PASS,
+EPUB,PDF,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),4,939,939,PASS,
+EPUB,TXT,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,14,14,PASS,
+EXR,AVIF,generated image fixture,,200,finished,Sharp libvips,25,1036,1036,PASS,
+EXR,BMP,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,43,822,822,PASS,
+EXR,EPS,reused synthetic fixture,,200,finished,PostScript Level 2 Engine,22,1801,1801,PASS,
+EXR,GIF,reused synthetic fixture,,200,finished,Sharp libvips,24,55,55,PASS,
+EXR,ICO,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,33,876,876,PASS,
+EXR,JPEG,reused synthetic fixture,,200,finished,Sharp libvips,23,957,957,PASS,
+EXR,JPG,reused synthetic fixture,,200,finished,Sharp libvips,27,957,957,PASS,
+EXR,PDF,reused synthetic fixture,,200,finished,Sharp + PDF-Lib,28,946,946,PASS,
+EXR,PNG,reused synthetic fixture,,200,finished,Sharp libvips,26,626,626,PASS,
+EXR,PPM,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,29,781,781,PASS,
+EXR,TGA,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,34,108,108,PASS,
+EXR,TIFF,reused synthetic fixture,,200,finished,Sharp libvips,26,1406,1406,PASS,
+EXR,WEBP,reused synthetic fixture,,200,finished,Sharp libvips,25,770,770,PASS,
+FB2,DOCX,generic synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),13,9508,9508,PASS,
+FB2,EPUB,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,1536,1536,PASS,
+FB2,HTML,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,319,319,PASS,
+FB2,MD,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,54,54,PASS,
+FB2,PDF,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),2,979,979,PASS,
+FB2,TXT,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,54,54,PASS,
+FLAC,AAC,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Audio Engine,19,2554,2554,PASS,
+FLAC,AC3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,9,3342,3342,PASS,
+FLAC,AIFF,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,9,22104,22104,PASS,
+FLAC,M4A,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,18,3324,3324,PASS,
+FLAC,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,13,2524,2524,PASS,
+FLAC,MP4,reused synthetic fixture,,200,finished,FFmpeg Audio-to-MP4 Engine,44,7190,7190,PASS,
+FLAC,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,16,4043,4043,PASS,
+FLAC,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,17,2682,2682,PASS,
+FLAC,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,8,22128,22128,PASS,
+FLAC,WMA,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,10,6942,6942,PASS,
+FLV,3GP,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Video Engine,13,1591,1591,PASS,
+FLV,AAC,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/f4336a2c-e286-4355-b0b7-a4cfe3d4c56f/flv.flv -vn -c:a aac -f adts /tmp/cc-jobs/f4336a2c-e286-4355-b0b7-a4cfe3d4c56f/out/flv.aac
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc="
+FLV,AVI,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,5972,5972,PASS,
+FLV,FLAC,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/7f4cdeca-6cdd-4e6e-b2f7-8ddcaca12a3c/flv.flv -vn -c:a flac /tmp/cc-jobs/7f4cdeca-6cdd-4e6e-b2f7-8ddcaca12a3c/out/flv.flac
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gcc --"
+FLV,GIF,reused synthetic fixture,,200,finished,FFmpeg Palette GIF,38,2094,2094,PASS,
+FLV,M4V,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,1716,1716,PASS,
+FLV,MKV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,17,1526,1526,PASS,
+FLV,MOV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,1655,1655,PASS,
+FLV,MP3,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/3a08fb1d-a647-40c3-8cb3-670d0cfc208c/flv.flv -vn -c:a libmp3lame /tmp/cc-jobs/3a08fb1d-a647-40c3-8cb3-670d0cfc208c/out/flv.mp3
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=g"
+FLV,MP4,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,1708,1708,PASS,
+FLV,OGG,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/95bceffa-8c2d-4048-90a8-b7b7fb959c90/flv.flv -vn -c:a libvorbis /tmp/cc-jobs/95bceffa-8c2d-4048-90a8-b7b7fb959c90/out/flv.ogg
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gc"
+FLV,OGV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,3486,3486,PASS,
+FLV,OPUS,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/12d0a3f4-d1f6-415f-a55a-3ea8e42a8bd0/flv.flv -vn -c:a libopus /tmp/cc-jobs/12d0a3f4-d1f6-415f-a55a-3ea8e42a8bd0/out/flv.opus
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gcc"
+FLV,TS,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,2820,2820,PASS,
+FLV,WAV,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/74f21361-76d2-4509-9d4e-dfd2589d4eb2/flv.flv -vn -c:a pcm_s16le /tmp/cc-jobs/74f21361-76d2-4509-9d4e-dfd2589d4eb2/out/flv.wav
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gc"
+FLV,WEBM,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,756,756,PASS,
+FLV,WMV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,3963,3963,PASS,
+GEOJSON,CSV,synthetic GeoJSON,,200,finished,GeoJSON / KML / GPX Vector Engine,4,59,59,PASS,
+GEOJSON,GPX,reused synthetic fixture,,200,finished,GeoJSON / KML / GPX Vector Engine,1,138,138,PASS,
+GEOJSON,JSON,reused synthetic fixture,,200,finished,GeoJSON / KML / GPX Vector Engine,1,51,51,PASS,
+GEOJSON,KML,reused synthetic fixture,,200,finished,GeoJSON / KML / GPX Vector Engine,1,159,159,PASS,
+GEOJSON,KMZ,reused synthetic fixture,,200,finished,GeoJSON / KML / GPX Vector Engine,1,245,245,PASS,
+GEOJSON,PDF,reused synthetic fixture,,200,finished,GeoJSON / KML / GPX Vector Engine,2,953,953,PASS,
+GEOJSON,TXT,reused synthetic fixture,,200,finished,GeoJSON / KML / GPX Vector Engine,1,25,25,PASS,
+GIF,3GP,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Video Engine,12,1634,1634,PASS,
+GIF,AVI,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,6060,6060,PASS,
+GIF,AVIF,reused synthetic fixture,,200,finished,Sharp libvips,20,1258,1258,PASS,
+GIF,BMP,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,22,3126,3126,PASS,
+GIF,EPS,reused synthetic fixture,,200,finished,PostScript Level 2 Engine,12,6473,6473,PASS,
+GIF,FLV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,1222,1222,PASS,
+GIF,ICO,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,19,4314,4314,PASS,
+GIF,JPEG,reused synthetic fixture,,200,finished,Sharp libvips,11,1032,1032,PASS,
+GIF,JPG,reused synthetic fixture,,200,finished,Sharp libvips,10,1032,1032,PASS,
+GIF,M4V,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,1759,1759,PASS,
+GIF,MKV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,1462,1462,PASS,
+GIF,MOV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,1698,1698,PASS,
+GIF,MP4,reused synthetic fixture,,200,finished,FFmpeg Video Engine,17,1751,1751,PASS,
+GIF,OGV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,3413,3413,PASS,
+GIF,PDF,reused synthetic fixture,,200,finished,Sharp + PDF-Lib,12,978,978,PASS,
+GIF,PNG,reused synthetic fixture,,200,finished,Sharp libvips,12,682,682,PASS,
+GIF,PPM,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,21,3085,3085,PASS,
+GIF,TGA,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,18,504,504,PASS,
+GIF,TIFF,reused synthetic fixture,,200,finished,Sharp libvips,13,1460,1460,PASS,
+GIF,TS,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,2820,2820,PASS,
+GIF,WEBM,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,856,856,PASS,
+GIF,WEBP,reused synthetic fixture,,200,finished,Sharp libvips,11,848,848,PASS,
+GIF,WMV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,20,3923,3923,PASS,
+GPX,CSV,synthetic GPX,,200,finished,GeoJSON / KML / GPX Vector Engine,1,59,59,PASS,
+GPX,GEOJSON,reused synthetic fixture,,200,finished,GeoJSON / KML / GPX Vector Engine,1,51,51,PASS,
+GPX,KML,reused synthetic fixture,,200,finished,GeoJSON / KML / GPX Vector Engine,1,159,159,PASS,
+GPX,PDF,reused synthetic fixture,,200,finished,GeoJSON / KML / GPX Vector Engine,2,953,953,PASS,
+GPX,TXT,reused synthetic fixture,,200,finished,GeoJSON / KML / GPX Vector Engine,1,25,25,PASS,
+GZ,TAR,synthetic archive fixture,,200,finished,Archiver + AdmZip + Tar,7,2048,2048,PASS,
+GZ,TGZ,reused synthetic fixture,,200,finished,Archiver + AdmZip + Tar,6,144,144,PASS,
+GZ,ZIP,reused synthetic fixture,,200,finished,Archiver + AdmZip + Tar,4,172,172,PASS,
+HTM,DOCX,generic synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),15,9509,9509,PASS,
+HTM,EPUB,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,1530,1530,PASS,
+HTM,MD,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,54,54,PASS,
+HTM,PDF,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),2,980,980,PASS,
+HTM,TXT,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,54,54,PASS,
+HTML,DOCX,synthetic HTML,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),13,9492,9492,PASS,
+HTML,EPUB,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),2,1537,1537,PASS,
+HTML,JPG,reused synthetic fixture,,200,finished,Canvas Webpage Capture + Sharp,136,11801,11801,PASS,
+HTML,MD,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,35,35,PASS,
+HTML,ODT,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,751,751,PASS,
+HTML,PDF,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),2,976,976,PASS,
+HTML,PNG,reused synthetic fixture,,200,finished,Canvas Webpage Capture + Sharp,58,11029,11029,PASS,
+HTML,RTF,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,79,79,PASS,
+HTML,TXT,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,24,24,PASS,
+HTML,WEBP,reused synthetic fixture,,200,finished,Canvas Webpage Capture + Sharp,111,3310,3310,PASS,
+HWPX,HTML,minimal HWPX-like package,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,280,280,PASS,
+HWPX,PDF,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),3,938,938,PASS,
+HWPX,TXT,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,14,14,PASS,
+ICO,AVIF,generated image fixture,,200,finished,Sharp libvips,30,1036,1036,PASS,
+ICO,BMP,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,36,822,822,PASS,
+ICO,EPS,reused synthetic fixture,,200,finished,PostScript Level 2 Engine,18,1801,1801,PASS,
+ICO,GIF,reused synthetic fixture,,200,finished,Sharp libvips,35,55,55,PASS,
+ICO,JPEG,reused synthetic fixture,,200,finished,Sharp libvips,20,957,957,PASS,
+ICO,JPG,reused synthetic fixture,,200,finished,Sharp libvips,18,957,957,PASS,
+ICO,PDF,reused synthetic fixture,,200,finished,Sharp + PDF-Lib,17,946,946,PASS,
+ICO,PNG,reused synthetic fixture,,200,finished,Sharp libvips,20,626,626,PASS,
+ICO,PPM,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,22,781,781,PASS,
+ICO,TGA,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,24,108,108,PASS,
+ICO,TIFF,reused synthetic fixture,,200,finished,Sharp libvips,20,1406,1406,PASS,
+ICO,WEBP,reused synthetic fixture,,200,finished,Sharp libvips,19,772,772,PASS,
+JAR,GZ,synthetic archive fixture,,200,finished,Node Zlib,1,72,72,PASS,
+JAR,TAR,reused synthetic fixture,,200,finished,Archiver + AdmZip + Tar,4,2048,2048,PASS,
+JAR,TAR.GZ,reused synthetic fixture,,200,finished,Archiver + AdmZip + Tar,6,147,147,PASS,
+JAR,TGZ,reused synthetic fixture,,200,finished,Archiver + AdmZip + Tar,5,146,146,PASS,
+JFIF,AVIF,generated image fixture,,200,finished,Sharp libvips,13,1036,1036,PASS,
+JFIF,BMP,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,28,822,822,PASS,
+JFIF,EPS,reused synthetic fixture,,200,finished,PostScript Level 2 Engine,10,1801,1801,PASS,
+JFIF,GIF,reused synthetic fixture,,200,finished,Sharp libvips,10,55,55,PASS,
+JFIF,ICO,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,17,876,876,PASS,
+JFIF,JPEG,reused synthetic fixture,,200,finished,Sharp libvips,11,957,957,PASS,
+JFIF,JPG,reused synthetic fixture,,200,finished,Sharp libvips,10,957,957,PASS,
+JFIF,PDF,reused synthetic fixture,,200,finished,Sharp + PDF-Lib,8,946,946,PASS,
+JFIF,PNG,reused synthetic fixture,,200,finished,Sharp libvips,10,626,626,PASS,
+JFIF,PPM,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,19,781,781,PASS,
+JFIF,TGA,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,18,108,108,PASS,
+JFIF,TIFF,reused synthetic fixture,,200,finished,Sharp libvips,11,1406,1406,PASS,
+JFIF,WEBP,reused synthetic fixture,,200,finished,Sharp libvips,12,772,772,PASS,
+JPEG,AVIF,generated image fixture,,200,finished,Sharp libvips,12,1036,1036,PASS,
+JPEG,BMP,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,19,822,822,PASS,
+JPEG,EPS,reused synthetic fixture,,200,finished,PostScript Level 2 Engine,11,1801,1801,PASS,
+JPEG,GIF,reused synthetic fixture,,200,finished,Sharp libvips,12,55,55,PASS,
+JPEG,ICO,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,16,876,876,PASS,
+JPEG,JPG,reused synthetic fixture,,200,finished,Sharp libvips,11,957,957,PASS,
+JPEG,PDF,reused synthetic fixture,,200,finished,Sharp + PDF-Lib,9,946,946,PASS,
+JPEG,PNG,reused synthetic fixture,,200,finished,Sharp libvips,10,626,626,PASS,
+JPEG,PPM,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,15,781,781,PASS,
+JPEG,TGA,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,19,108,108,PASS,
+JPEG,TIFF,reused synthetic fixture,,200,finished,Sharp libvips,11,1406,1406,PASS,
+JPEG,WEBP,reused synthetic fixture,,200,finished,Sharp libvips,14,772,772,PASS,
+JPG,AVIF,generated image fixture,,200,finished,Sharp libvips,14,1036,1036,PASS,
+JPG,BMP,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,20,822,822,PASS,
+JPG,EPS,reused synthetic fixture,,200,finished,PostScript Level 2 Engine,11,1801,1801,PASS,
+JPG,GIF,reused synthetic fixture,,200,finished,Sharp libvips,11,55,55,PASS,
+JPG,ICO,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,17,876,876,PASS,
+JPG,JPEG,reused synthetic fixture,,200,finished,Sharp libvips,11,957,957,PASS,
+JPG,PDF,reused synthetic fixture,,200,finished,Sharp + PDF-Lib,8,946,946,PASS,
+JPG,PNG,reused synthetic fixture,,200,finished,Sharp libvips,10,626,626,PASS,
+JPG,PPM,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,31,781,781,PASS,
+JPG,TGA,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,22,108,108,PASS,
+JPG,TIFF,reused synthetic fixture,,200,finished,Sharp libvips,14,1406,1406,PASS,
+JPG,WEBP,reused synthetic fixture,,200,finished,Sharp libvips,10,772,772,PASS,
+JSON,CSV,synthetic JSON,,200,finished,SheetJS + YAML Engine,1,18,18,PASS,
+JSON,HTML,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,1,322,322,PASS,
+JSON,ODS,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,1,7521,7521,PASS,
+JSON,PDF,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,2,970,970,PASS,
+JSON,TSV,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,1,15,15,PASS,
+JSON,TXT,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,1,23,23,PASS,
+JSON,XLSX,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,3,15940,15940,PASS,
+JSON,XML,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,1,117,117,PASS,
+JSON,YAML,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,2,18,18,PASS,
+KML,CSV,synthetic KML,,200,finished,GeoJSON / KML / GPX Vector Engine,1,59,59,PASS,
+KML,GEOJSON,reused synthetic fixture,,200,finished,GeoJSON / KML / GPX Vector Engine,1,51,51,PASS,
+KML,GPX,reused synthetic fixture,,200,finished,GeoJSON / KML / GPX Vector Engine,1,138,138,PASS,
+KML,KMZ,reused synthetic fixture,,200,finished,GeoJSON / KML / GPX Vector Engine,1,245,245,PASS,
+KML,PDF,reused synthetic fixture,,200,finished,GeoJSON / KML / GPX Vector Engine,2,952,952,PASS,
+KML,SVG,reused synthetic fixture,,200,finished,GeoJSON / KML / GPX Vector Engine,1,140,140,PASS,
+KML,TXT,reused synthetic fixture,,200,finished,GeoJSON / KML / GPX Vector Engine,1,25,25,PASS,
+KMZ,GEOJSON,synthetic KMZ,,200,finished,GeoJSON / KML / GPX Vector Engine,1,51,51,PASS,
+KMZ,GPX,reused synthetic fixture,,200,finished,GeoJSON / KML / GPX Vector Engine,1,138,138,PASS,
+KMZ,KML,reused synthetic fixture,,200,finished,GeoJSON / KML / GPX Vector Engine,1,159,159,PASS,
+KMZ,PDF,reused synthetic fixture,,200,finished,GeoJSON / KML / GPX Vector Engine,2,952,952,PASS,
+KMZ,ZIP,reused synthetic fixture,,200,finished,Archiver + AdmZip + Tar,4,253,253,PASS,
+M4A,AAC,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Audio Engine,28,2590,2590,PASS,
+M4A,AC3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,3342,3342,PASS,
+M4A,AIFF,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,22582,22582,PASS,
+M4A,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,18,22063,22063,PASS,
+M4A,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,14,2623,2623,PASS,
+M4A,MP4,reused synthetic fixture,,200,finished,FFmpeg Audio-to-MP4 Engine,62,6989,6989,PASS,
+M4A,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,22,4490,4490,PASS,
+M4A,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,16,3007,3007,PASS,
+M4A,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,22606,22606,PASS,
+M4A,WMA,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,7092,7092,PASS,
+M4B,AAC,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Audio Engine,18,2590,2590,PASS,
+M4B,AC3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,3342,3342,PASS,
+M4B,AIFF,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,13,22582,22582,PASS,
+M4B,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,14,22063,22063,PASS,
+M4B,M4A,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,16,3352,3352,PASS,
+M4B,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,14,2623,2623,PASS,
+M4B,MP4,reused synthetic fixture,,200,finished,FFmpeg Audio-to-MP4 Engine,108,6989,6989,PASS,
+M4B,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,19,4490,4490,PASS,
+M4B,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,18,3007,3007,PASS,
+M4B,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,22606,22606,PASS,
+M4B,WMA,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,7092,7092,PASS,
+M4V,3GP,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Video Engine,18,2188,2188,PASS,
+M4V,AAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,37,37,PASS,
+M4V,AVI,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,10770,10770,PASS,
+M4V,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,15,8387,8387,PASS,
+M4V,FLV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,19,1459,1459,PASS,
+M4V,GIF,reused synthetic fixture,,200,finished,FFmpeg Palette GIF,40,2094,2094,PASS,
+M4V,MKV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,1860,1860,PASS,
+M4V,MOV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,2376,2376,PASS,
+M4V,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,16,647,647,PASS,
+M4V,MP4,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,2325,2325,PASS,
+M4V,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,2817,2817,PASS,
+M4V,OGV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,6374,6374,PASS,
+M4V,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,336,336,PASS,
+M4V,TS,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,3008,3008,PASS,
+M4V,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,2126,2126,PASS,
+M4V,WEBM,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,1151,1151,PASS,
+M4V,WMV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,4243,4243,PASS,
+MD,DOCX,synthetic Markdown,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),34,9498,9498,PASS,
+MD,EPUB,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),5,1519,1519,PASS,
+MD,HTML,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,298,298,PASS,
+MD,ODT,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,755,755,PASS,
+MD,PDF,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),2,979,979,PASS,
+MD,RTF,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,91,91,PASS,
+MD,TXT,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,28,28,PASS,
+MKV,3GP,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Video Engine,14,2278,2278,PASS,
+MKV,AAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,48,48,PASS,
+MKV,AVI,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,11034,11034,PASS,
+MKV,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,14,8336,8336,PASS,
+MKV,FLV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,18,1405,1405,PASS,
+MKV,GIF,reused synthetic fixture,,200,finished,FFmpeg Palette GIF,40,2069,2069,PASS,
+MKV,M4V,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,2403,2403,PASS,
+MKV,MOV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,21,2466,2466,PASS,
+MKV,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,692,692,PASS,
+MKV,MP4,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,2415,2415,PASS,
+MKV,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,16,2710,2710,PASS,
+MKV,OGV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,26,6152,6152,PASS,
+MKV,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,15,249,249,PASS,
+MKV,TS,reused synthetic fixture,,200,finished,FFmpeg Video Engine,18,3008,3008,PASS,
+MKV,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,4174,4174,PASS,
+MKV,WEBM,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,1006,1006,PASS,
+MKV,WMV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,17,7293,7293,PASS,
+MOD,3GP,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Video Engine,14,1608,1608,PASS,
+MOD,AAC,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/c424bbb5-ee87-4cb0-9f5d-a883e7760ff4/mod.mod -vn -c:a aac -f adts /tmp/cc-jobs/c424bbb5-ee87-4cb0-9f5d-a883e7760ff4/out/mod.aac
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc="
+MOD,AVI,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,6048,6048,PASS,
+MOD,FLAC,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/06f34d45-f4cc-4579-be0a-6ae0edbb67f5/mod.mod -vn -c:a flac /tmp/cc-jobs/06f34d45-f4cc-4579-be0a-6ae0edbb67f5/out/mod.flac
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gcc --"
+MOD,FLV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,1271,1271,PASS,
+MOD,GIF,reused synthetic fixture,,200,finished,FFmpeg Palette GIF,38,2094,2094,PASS,
+MOD,M4V,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,1733,1733,PASS,
+MOD,MKV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,1595,1595,PASS,
+MOD,MOV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,1672,1672,PASS,
+MOD,MP3,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/f516385b-b375-45d0-97cf-2b06fedfcd71/mod.mod -vn -c:a libmp3lame /tmp/cc-jobs/f516385b-b375-45d0-97cf-2b06fedfcd71/out/mod.mp3
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=g"
+MOD,MP4,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,1725,1725,PASS,
+MOD,OGG,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/5b6f5327-3a54-4df8-b527-61fd80af310d/mod.mod -vn -c:a libvorbis /tmp/cc-jobs/5b6f5327-3a54-4df8-b527-61fd80af310d/out/mod.ogg
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gc"
+MOD,OGV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,3557,3557,PASS,
+MOD,OPUS,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/01f59c09-71ff-489a-8d1d-3a8967f487b4/mod.mod -vn -c:a libopus /tmp/cc-jobs/01f59c09-71ff-489a-8d1d-3a8967f487b4/out/mod.opus
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gcc"
+MOD,TS,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,2820,2820,PASS,
+MOD,WAV,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/ffcd6dd4-1992-43d3-9e08-0468d301038a/mod.mod -vn -c:a pcm_s16le /tmp/cc-jobs/ffcd6dd4-1992-43d3-9e08-0468d301038a/out/mod.wav
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gc"
+MOD,WEBM,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,828,828,PASS,
+MOD,WMV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,4073,4073,PASS,
+MOV,3GP,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Video Engine,16,2188,2188,PASS,
+MOV,AAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,37,37,PASS,
+MOV,AVI,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,10770,10770,PASS,
+MOV,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,14,8379,8379,PASS,
+MOV,FLV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,16,1451,1451,PASS,
+MOV,GIF,reused synthetic fixture,,200,finished,FFmpeg Palette GIF,46,2094,2094,PASS,
+MOV,M4V,reused synthetic fixture,,200,finished,FFmpeg Video Engine,16,2313,2313,PASS,
+MOV,MKV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,1844,1844,PASS,
+MOV,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,13,639,639,PASS,
+MOV,MP4,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,2325,2325,PASS,
+MOV,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,13,2793,2793,PASS,
+MOV,OGV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,17,6318,6318,PASS,
+MOV,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,26,312,312,PASS,
+MOV,TS,reused synthetic fixture,,200,finished,FFmpeg Video Engine,17,3008,3008,PASS,
+MOV,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,13,2126,2126,PASS,
+MOV,WEBM,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,1135,1135,PASS,
+MOV,WMV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,4227,4227,PASS,
+MP3,AAC,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Audio Engine,21,2574,2574,PASS,
+MP3,AC3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,3342,3342,PASS,
+MP3,AIFF,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,9,22104,22104,PASS,
+MP3,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,17,20966,20966,PASS,
+MP3,M4A,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,19,3344,3344,PASS,
+MP3,MP4,reused synthetic fixture,,200,finished,FFmpeg Audio-to-MP4 Engine,57,7439,7439,PASS,
+MP3,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,17,4139,4139,PASS,
+MP3,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,15,2634,2634,PASS,
+MP3,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,10,22128,22128,PASS,
+MP3,WMA,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,10,6942,6942,PASS,
+MP4,3GP,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Video Engine,15,2188,2188,PASS,
+MP4,AAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,37,37,PASS,
+MP4,AVI,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,10770,10770,PASS,
+MP4,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,15,8387,8387,PASS,
+MP4,FLV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,1459,1459,PASS,
+MP4,GIF,reused synthetic fixture,,200,finished,FFmpeg Palette GIF,46,2094,2094,PASS,
+MP4,M4V,reused synthetic fixture,,200,finished,FFmpeg Video Engine,17,2313,2313,PASS,
+MP4,MKV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,1860,1860,PASS,
+MP4,MOV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,2376,2376,PASS,
+MP4,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,647,647,PASS,
+MP4,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,14,2817,2817,PASS,
+MP4,OGV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,6374,6374,PASS,
+MP4,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,336,336,PASS,
+MP4,TS,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,3008,3008,PASS,
+MP4,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,13,2126,2126,PASS,
+MP4,WEBM,reused synthetic fixture,,200,finished,FFmpeg Video Engine,17,1151,1151,PASS,
+MP4,WMV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,4243,4243,PASS,
+MPEG,3GP,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Video Engine,14,1609,1609,PASS,
+MPEG,AAC,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/3bc7fa36-fa79-4108-91c1-7ea778cdba32/mpeg.mpeg -vn -c:a aac -f adts /tmp/cc-jobs/3bc7fa36-fa79-4108-91c1-7ea778cdba32/out/mpeg.aac
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --"
+MPEG,AVI,reused synthetic fixture,,200,finished,FFmpeg Video Engine,21,6048,6048,PASS,
+MPEG,FLAC,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/999ccb77-d986-4a16-a036-69fa52f61079/mpeg.mpeg -vn -c:a flac /tmp/cc-jobs/999ccb77-d986-4a16-a036-69fa52f61079/out/mpeg.flac
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gcc"
+MPEG,FLV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,1197,1197,PASS,
+MPEG,GIF,reused synthetic fixture,,200,finished,FFmpeg Palette GIF,45,2094,2094,PASS,
+MPEG,M4V,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,1734,1734,PASS,
+MPEG,MKV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,1452,1452,PASS,
+MPEG,MOV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,1673,1673,PASS,
+MPEG,MP3,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/ca500640-88ff-43e0-89d1-f0aaf9823520/mpeg.mpeg -vn -c:a libmp3lame /tmp/cc-jobs/ca500640-88ff-43e0-89d1-f0aaf9823520/out/mpeg.mp3
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --c"
+MPEG,MP4,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,1726,1726,PASS,
+MPEG,OGG,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/b50b5a2a-ec39-4416-8237-f9292216159b/mpeg.mpeg -vn -c:a libvorbis /tmp/cc-jobs/b50b5a2a-ec39-4416-8237-f9292216159b/out/mpeg.ogg
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc"
+MPEG,OGV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,3411,3411,PASS,
+MPEG,OPUS,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/b9fced67-4f63-4c34-aa54-1b0a7f17d472/mpeg.mpeg -vn -c:a libopus /tmp/cc-jobs/b9fced67-4f63-4c34-aa54-1b0a7f17d472/out/mpeg.opus
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc="
+MPEG,TS,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,2820,2820,PASS,
+MPEG,WAV,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/7179f7da-4f1b-43cb-9efd-0a46ab40b39c/mpeg.mpeg -vn -c:a pcm_s16le /tmp/cc-jobs/7179f7da-4f1b-43cb-9efd-0a46ab40b39c/out/mpeg.wav
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc"
+MPEG,WEBM,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,683,683,PASS,
+MPEG,WMV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,3923,3923,PASS,
+MPG,3GP,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Video Engine,12,1609,1609,PASS,
+MPG,AAC,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/6dfec0aa-9f3d-4132-a3fb-2c7133ef790f/mpg.mpg -vn -c:a aac -f adts /tmp/cc-jobs/6dfec0aa-9f3d-4132-a3fb-2c7133ef790f/out/mpg.aac
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc="
+MPG,AVI,reused synthetic fixture,,200,finished,FFmpeg Video Engine,10,6048,6048,PASS,
+MPG,FLAC,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/651fb6a7-3148-47f0-bbd1-d404099cde79/mpg.mpg -vn -c:a flac /tmp/cc-jobs/651fb6a7-3148-47f0-bbd1-d404099cde79/out/mpg.flac
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gcc --"
+MPG,FLV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,1197,1197,PASS,
+MPG,GIF,reused synthetic fixture,,200,finished,FFmpeg Palette GIF,39,2094,2094,PASS,
+MPG,M4V,reused synthetic fixture,,200,finished,FFmpeg Video Engine,10,1734,1734,PASS,
+MPG,MKV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,1452,1452,PASS,
+MPG,MOV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,1673,1673,PASS,
+MPG,MP3,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/a1b069e6-3181-4050-9353-ff251e95cd0c/mpg.mpg -vn -c:a libmp3lame /tmp/cc-jobs/a1b069e6-3181-4050-9353-ff251e95cd0c/out/mpg.mp3
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=g"
+MPG,MP4,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,1726,1726,PASS,
+MPG,OGG,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/f7831886-9747-47d5-9572-a260eb810a87/mpg.mpg -vn -c:a libvorbis /tmp/cc-jobs/f7831886-9747-47d5-9572-a260eb810a87/out/mpg.ogg
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gc"
+MPG,OGV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,3411,3411,PASS,
+MPG,OPUS,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/92be97cc-90ac-41fb-8de9-b544e16e54a0/mpg.mpg -vn -c:a libopus /tmp/cc-jobs/92be97cc-90ac-41fb-8de9-b544e16e54a0/out/mpg.opus
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gcc"
+MPG,TS,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,2820,2820,PASS,
+MPG,WAV,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/f0b746b4-d200-4309-8a97-ac729a3e1215/mpg.mpg -vn -c:a pcm_s16le /tmp/cc-jobs/f0b746b4-d200-4309-8a97-ac729a3e1215/out/mpg.wav
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gc"
+MPG,WEBM,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,683,683,PASS,
+MPG,WMV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,10,3923,3923,PASS,
+MXF,3GP,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Video Engine,11,1608,1608,PASS,
+MXF,AAC,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/625e2ad4-3ee9-4dd8-b6ac-b77b4a690fd2/mxf.mxf -vn -c:a aac -f adts /tmp/cc-jobs/625e2ad4-3ee9-4dd8-b6ac-b77b4a690fd2/out/mxf.aac
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc="
+MXF,AVI,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,6068,6068,PASS,
+MXF,FLAC,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/d5dbc628-0634-462f-907f-c61598647019/mxf.mxf -vn -c:a flac /tmp/cc-jobs/d5dbc628-0634-462f-907f-c61598647019/out/mxf.flac
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gcc --"
+MXF,FLV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,16,1636,1636,PASS,
+MXF,GIF,reused synthetic fixture,,200,finished,FFmpeg Palette GIF,41,2094,2094,PASS,
+MXF,M4V,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,1733,1733,PASS,
+MXF,MKV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,2021,2021,PASS,
+MXF,MOV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,2290,2290,PASS,
+MXF,MP3,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/9aa080b8-5e57-41fc-a86e-c06671205fc2/mxf.mxf -vn -c:a libmp3lame /tmp/cc-jobs/9aa080b8-5e57-41fc-a86e-c06671205fc2/out/mxf.mp3
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=g"
+MXF,MP4,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,2181,2181,PASS,
+MXF,OGG,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/9e8e65ed-5606-48ec-8001-a004a8a5186e/mxf.mxf -vn -c:a libvorbis /tmp/cc-jobs/9e8e65ed-5606-48ec-8001-a004a8a5186e/out/mxf.ogg
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gc"
+MXF,OGV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,3941,3941,PASS,
+MXF,OPUS,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/7b80725d-a664-41dd-b1d0-bfcd29bc6927/mxf.mxf -vn -c:a libopus /tmp/cc-jobs/7b80725d-a664-41dd-b1d0-bfcd29bc6927/out/mxf.opus
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gcc"
+MXF,TS,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,2820,2820,PASS,
+MXF,WAV,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/d8eaf6fb-b4a8-4611-b230-2ef4b666120c/mxf.mxf -vn -c:a pcm_s16le /tmp/cc-jobs/d8eaf6fb-b4a8-4611-b230-2ef4b666120c/out/mxf.wav
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gc"
+MXF,WEBM,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,1254,1254,PASS,
+MXF,WMV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,4803,4803,PASS,
+ODP,DOCX,minimal ODP package,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),18,9473,9473,PASS,
+ODP,HTML,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,265,265,PASS,
+ODP,MD,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),2,0,0,FAIL_DOWNLOAD,
+ODP,PDF,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),3,879,879,PASS,
+ODP,TXT,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,0,0,FAIL_DOWNLOAD,
+ODS,CSV,LibreOffice generated spreadsheet,,200,finished,SheetJS + YAML Engine,11,18,18,PASS,
+ODS,HTML,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,3,322,322,PASS,
+ODS,JSON,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,2,44,44,PASS,
+ODS,PDF,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,4,969,969,PASS,
+ODS,TSV,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,2,15,15,PASS,
+ODS,TXT,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,2,23,23,PASS,
+ODS,XLSX,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,4,15940,15940,PASS,
+ODS,XML,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,2,117,117,PASS,
+ODS,YAML,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,3,22,22,PASS,
+ODT,DOCX,synthetic text (format authenticity limited),,422,,,,,,FAIL_CONVERSION,ADM-ZIP: Invalid or unsupported zip format. No END header found
+ODT,EPUB,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,ADM-ZIP: Invalid or unsupported zip format. No END header found
+ODT,HTML,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,ADM-ZIP: Invalid or unsupported zip format. No END header found
+ODT,MD,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,ADM-ZIP: Invalid or unsupported zip format. No END header found
+ODT,PDF,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,ADM-ZIP: Invalid or unsupported zip format. No END header found
+ODT,RTF,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,ADM-ZIP: Invalid or unsupported zip format. No END header found
+ODT,TXT,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,ADM-ZIP: Invalid or unsupported zip format. No END header found
+OGA,AAC,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Audio Engine,20,2554,2554,PASS,
+OGA,AC3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,3342,3342,PASS,
+OGA,AIFF,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,8,22104,22104,PASS,
+OGA,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,13,11432,11432,PASS,
+OGA,M4A,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,17,3324,3324,PASS,
+OGA,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,17,2524,2524,PASS,
+OGA,MP4,reused synthetic fixture,,200,finished,FFmpeg Audio-to-MP4 Engine,82,7190,7190,PASS,
+OGA,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,18,4043,4043,PASS,
+OGA,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,15,2682,2682,PASS,
+OGA,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,8,22128,22128,PASS,
+OGA,WMA,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,6942,6942,PASS,
+OGG,AAC,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Audio Engine,15,2550,2550,PASS,
+OGG,AC3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,9,3342,3342,PASS,
+OGG,AIFF,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,10,21848,21848,PASS,
+OGG,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,16,20531,20531,PASS,
+OGG,M4A,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,17,3320,3320,PASS,
+OGG,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,14,2524,2524,PASS,
+OGG,MP4,reused synthetic fixture,,200,finished,FFmpeg Audio-to-MP4 Engine,64,7215,7215,PASS,
+OGG,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,19,2828,2828,PASS,
+OGG,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,10,21872,21872,PASS,
+OGG,WMA,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,6942,6942,PASS,
+OGV,3GP,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Video Engine,12,1439,1439,PASS,
+OGV,AAC,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/895e5bb8-fb7e-4fe0-9534-15694bc4fcc5/ogv.ogv -vn -c:a aac -f adts /tmp/cc-jobs/895e5bb8-fb7e-4fe0-9534-15694bc4fcc5/out/ogv.aac
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc="
+OGV,AVI,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,5868,5868,PASS,
+OGV,FLAC,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/d34413e1-b416-4e28-a087-b1a00942c40e/ogv.ogv -vn -c:a flac /tmp/cc-jobs/d34413e1-b416-4e28-a087-b1a00942c40e/out/ogv.flac
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gcc --"
+OGV,FLV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,1035,1035,PASS,
+OGV,GIF,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/b9f88469-2418-4652-9759-8eb2e170a36a/ogv.ogv -vf fps=12,scale=480:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse /tmp/cc-jobs/b9f88469-2418-4652-9759-8eb2e170a36a/out/ogv.gif
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug "
+OGV,M4V,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,1564,1564,PASS,
+OGV,MKV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,1507,1507,PASS,
+OGV,MOV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,14,1503,1503,PASS,
+OGV,MP3,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/ddac1200-9425-4d10-a696-84cf38cc1782/ogv.ogv -vn -c:a libmp3lame /tmp/cc-jobs/ddac1200-9425-4d10-a696-84cf38cc1782/out/ogv.mp3
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=g"
+OGV,MP4,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,1556,1556,PASS,
+OGV,OGG,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/9fe29043-63f8-4851-8108-e5507d8c8868/ogv.ogv -vn -c:a libvorbis /tmp/cc-jobs/9fe29043-63f8-4851-8108-e5507d8c8868/out/ogv.ogg
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gc"
+OGV,OPUS,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/4e84c489-f537-407f-813b-4e73bc0e0821/ogv.ogv -vn -c:a libopus /tmp/cc-jobs/4e84c489-f537-407f-813b-4e73bc0e0821/out/ogv.opus
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gcc"
+OGV,TS,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,1504,1504,PASS,
+OGV,WAV,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/f261e090-6590-4a5b-a4f9-8f5dd54694f7/ogv.ogv -vn -c:a pcm_s16le /tmp/cc-jobs/f261e090-6590-4a5b-a4f9-8f5dd54694f7/out/ogv.wav
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gc"
+OGV,WEBM,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,715,715,PASS,
+OGV,WMV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,3923,3923,PASS,
+OPUS,AAC,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Audio Engine,19,2616,2616,PASS,
+OPUS,AC3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,3072,3072,PASS,
+OPUS,AIFF,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,9,24054,24054,PASS,
+OPUS,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,17,22604,22604,PASS,
+OPUS,M4A,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,16,3383,3383,PASS,
+OPUS,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,2540,2540,PASS,
+OPUS,MP4,reused synthetic fixture,,200,finished,FFmpeg Audio-to-MP4 Engine,104,7579,7579,PASS,
+OPUS,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,17,4158,4158,PASS,
+OPUS,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,13,24078,24078,PASS,
+OPUS,WMA,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,6942,6942,PASS,
+OTF,JPG,system OTF font,,,,,,,,ERROR,"('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"
+OTF,PDF,reused synthetic fixture,,,,,,,,ERROR,"('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"
+OTF,PNG,reused synthetic fixture,,,,,,,,ERROR,"('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"
+OTF,WOFF,reused synthetic fixture,,,,,,,,ERROR,"('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"
+PDF,DOCX,generic synthetic fixture,,422,,,,,,FAIL_CONVERSION,Invalid PDF structure.
+PDF,EPUB,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,Invalid PDF structure.
+PDF,HTML,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,Invalid PDF structure.
+PDF,JPG,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,Invalid PDF structure.
+PDF,MD,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,Invalid PDF structure.
+PDF,ODT,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,Invalid PDF structure.
+PDF,PNG,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,Invalid PDF structure.
+PDF,RTF,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,Invalid PDF structure.
+PDF,TIFF,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,Invalid PDF structure.
+PDF,TXT,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,Invalid PDF structure.
+PDF,WEBP,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,Invalid PDF structure.
+PNG,AVIF,generated image fixture,,200,finished,Sharp libvips,15,1036,1036,PASS,
+PNG,BMP,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,25,822,822,PASS,
+PNG,EPS,reused synthetic fixture,,200,finished,PostScript Level 2 Engine,11,1801,1801,PASS,
+PNG,GIF,reused synthetic fixture,,200,finished,Sharp libvips,11,55,55,PASS,
+PNG,ICO,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,28,876,876,PASS,
+PNG,JPEG,reused synthetic fixture,,200,finished,Sharp libvips,11,957,957,PASS,
+PNG,JPG,reused synthetic fixture,,200,finished,Sharp libvips,10,957,957,PASS,
+PNG,PDF,reused synthetic fixture,,200,finished,Sharp + PDF-Lib,8,946,946,PASS,
+PNG,PPM,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,14,781,781,PASS,
+PNG,TGA,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,17,108,108,PASS,
+PNG,TIFF,reused synthetic fixture,,200,finished,Sharp libvips,10,1406,1406,PASS,
+PNG,WEBP,reused synthetic fixture,,200,finished,Sharp libvips,17,772,772,PASS,
+POTX,DOCX,minimal OpenXML presentation package,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),15,9483,9483,PASS,
+POTX,HTML,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),2,259,259,PASS,
+POTX,MD,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,0,0,FAIL_DOWNLOAD,
+POTX,PDF,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),3,945,945,PASS,
+POTX,TXT,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,18,18,PASS,
+PPM,AVIF,generated image fixture,,200,finished,Sharp libvips,20,1036,1036,PASS,
+PPM,BMP,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,27,822,822,PASS,
+PPM,EPS,reused synthetic fixture,,200,finished,PostScript Level 2 Engine,17,1801,1801,PASS,
+PPM,GIF,reused synthetic fixture,,200,finished,Sharp libvips,17,55,55,PASS,
+PPM,ICO,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,22,876,876,PASS,
+PPM,JPEG,reused synthetic fixture,,200,finished,Sharp libvips,18,957,957,PASS,
+PPM,JPG,reused synthetic fixture,,200,finished,Sharp libvips,19,957,957,PASS,
+PPM,PDF,reused synthetic fixture,,200,finished,Sharp + PDF-Lib,16,946,946,PASS,
+PPM,PNG,reused synthetic fixture,,200,finished,Sharp libvips,20,626,626,PASS,
+PPM,TGA,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,25,108,108,PASS,
+PPM,TIFF,reused synthetic fixture,,200,finished,Sharp libvips,23,1406,1406,PASS,
+PPM,WEBP,reused synthetic fixture,,200,finished,Sharp libvips,18,772,772,PASS,
+PPSX,DOCX,minimal OpenXML presentation package,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),17,9483,9483,PASS,
+PPSX,HTML,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),2,259,259,PASS,
+PPSX,MD,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,0,0,FAIL_DOWNLOAD,
+PPSX,PDF,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),3,944,944,PASS,
+PPSX,TXT,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),2,18,18,PASS,
+PPTX,DOCX,minimal OpenXML presentation package,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),23,9484,9484,PASS,
+PPTX,HTML,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,259,259,PASS,
+PPTX,MD,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,0,0,FAIL_DOWNLOAD,
+PPTX,PDF,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,943,943,PASS,
+PPTX,TXT,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,18,18,PASS,
+RST,DOCX,synthetic RST,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),12,9501,9501,PASS,
+RST,HTML,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),2,329,329,PASS,
+RST,MD,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),2,37,37,PASS,
+RST,PDF,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),2,1005,1005,PASS,
+RST,TXT,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,36,36,PASS,
+RTF,DOCX,synthetic RTF,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),12,9473,9473,PASS,
+RTF,HTML,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,265,265,PASS,
+RTF,MD,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,0,0,FAIL_DOWNLOAD,
+RTF,PDF,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,879,879,PASS,
+RTF,TXT,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,0,0,FAIL_DOWNLOAD,
+SVG,AVIF,generated image fixture,,200,finished,Sharp libvips,12,1036,1036,PASS,
+SVG,BMP,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,19,822,822,PASS,
+SVG,EPS,reused synthetic fixture,,200,finished,PostScript Level 2 Engine,16,1801,1801,PASS,
+SVG,GIF,reused synthetic fixture,,200,finished,Sharp libvips,10,55,55,PASS,
+SVG,ICO,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,17,876,876,PASS,
+SVG,JPEG,reused synthetic fixture,,200,finished,Sharp libvips,21,957,957,PASS,
+SVG,JPG,reused synthetic fixture,,200,finished,Sharp libvips,10,957,957,PASS,
+SVG,PDF,reused synthetic fixture,,200,finished,Sharp + PDF-Lib,9,946,946,PASS,
+SVG,PNG,reused synthetic fixture,,200,finished,Sharp libvips,10,626,626,PASS,
+SVG,PPM,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,18,781,781,PASS,
+SVG,PS,reused synthetic fixture,,200,finished,PostScript Level 2 Engine,10,1792,1792,PASS,
+SVG,TGA,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,16,108,108,PASS,
+SVG,TIFF,reused synthetic fixture,,200,finished,Sharp libvips,12,1406,1406,PASS,
+SVG,WEBP,reused synthetic fixture,,200,finished,Sharp libvips,8,772,772,PASS,
+TAR,GZ,synthetic archive fixture,,200,finished,Node Zlib,7,72,72,PASS,
+TAR,TAR.GZ,reused synthetic fixture,,200,finished,Archiver + AdmZip + Tar,7,142,142,PASS,
+TAR,TGZ,reused synthetic fixture,,200,finished,Archiver + AdmZip + Tar,4,142,142,PASS,
+TAR,ZIP,reused synthetic fixture,,200,finished,Archiver + AdmZip + Tar,5,180,180,PASS,
+TAR.GZ,GZ,synthetic archive fixture,,200,finished,Node Zlib,3,72,72,PASS,
+TAR.GZ,TAR,reused synthetic fixture,,200,finished,Archiver + AdmZip + Tar,4,2048,2048,PASS,
+TAR.GZ,ZIP,reused synthetic fixture,,200,finished,Archiver + AdmZip + Tar,3,180,180,PASS,
+TEX,DOCX,synthetic text (format authenticity limited),,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),11,9509,9509,PASS,
+TEX,HTML,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,327,327,PASS,
+TEX,MD,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,54,54,PASS,
+TEX,PDF,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),2,981,981,PASS,
+TEX,TXT,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),2,55,55,PASS,
+TGA,AVIF,generated image fixture,,200,finished,Sharp libvips,27,1036,1036,PASS,
+TGA,BMP,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,32,822,822,PASS,
+TGA,EPS,reused synthetic fixture,,200,finished,PostScript Level 2 Engine,23,1801,1801,PASS,
+TGA,GIF,reused synthetic fixture,,200,finished,Sharp libvips,23,55,55,PASS,
+TGA,ICO,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,28,876,876,PASS,
+TGA,JPEG,reused synthetic fixture,,200,finished,Sharp libvips,23,957,957,PASS,
+TGA,JPG,reused synthetic fixture,,200,finished,Sharp libvips,26,957,957,PASS,
+TGA,PDF,reused synthetic fixture,,200,finished,Sharp + PDF-Lib,17,946,946,PASS,
+TGA,PNG,reused synthetic fixture,,200,finished,Sharp libvips,21,626,626,PASS,
+TGA,PPM,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,27,781,781,PASS,
+TGA,TIFF,reused synthetic fixture,,200,finished,Sharp libvips,18,1406,1406,PASS,
+TGA,WEBP,reused synthetic fixture,,200,finished,Sharp libvips,19,772,772,PASS,
+TGZ,GZ,synthetic archive fixture,,200,finished,Node Zlib,1,72,72,PASS,
+TGZ,TAR,reused synthetic fixture,,200,finished,Archiver + AdmZip + Tar,6,2048,2048,PASS,
+TGZ,ZIP,reused synthetic fixture,,200,finished,Archiver + AdmZip + Tar,5,180,180,PASS,
+TIF,AVIF,generated image fixture,,200,finished,Sharp libvips,36,1036,1036,PASS,
+TIF,BMP,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,18,822,822,PASS,
+TIF,EPS,reused synthetic fixture,,200,finished,PostScript Level 2 Engine,10,1801,1801,PASS,
+TIF,GIF,reused synthetic fixture,,200,finished,Sharp libvips,10,55,55,PASS,
+TIF,ICO,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,18,876,876,PASS,
+TIF,JPEG,reused synthetic fixture,,200,finished,Sharp libvips,12,957,957,PASS,
+TIF,JPG,reused synthetic fixture,,200,finished,Sharp libvips,9,957,957,PASS,
+TIF,PDF,reused synthetic fixture,,200,finished,Sharp + PDF-Lib,11,946,946,PASS,
+TIF,PNG,reused synthetic fixture,,200,finished,Sharp libvips,12,626,626,PASS,
+TIF,PPM,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,17,781,781,PASS,
+TIF,TGA,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,18,108,108,PASS,
+TIF,TIFF,reused synthetic fixture,,200,finished,Sharp libvips,11,1406,1406,PASS,
+TIF,WEBP,reused synthetic fixture,,200,finished,Sharp libvips,13,772,772,PASS,
+TIFF,AVIF,generated image fixture,,200,finished,Sharp libvips,14,1036,1036,PASS,
+TIFF,BMP,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,33,822,822,PASS,
+TIFF,EPS,reused synthetic fixture,,200,finished,PostScript Level 2 Engine,14,1801,1801,PASS,
+TIFF,GIF,reused synthetic fixture,,200,finished,Sharp libvips,11,55,55,PASS,
+TIFF,ICO,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,14,876,876,PASS,
+TIFF,JPEG,reused synthetic fixture,,200,finished,Sharp libvips,10,957,957,PASS,
+TIFF,JPG,reused synthetic fixture,,200,finished,Sharp libvips,9,957,957,PASS,
+TIFF,PDF,reused synthetic fixture,,200,finished,Sharp + PDF-Lib,9,946,946,PASS,
+TIFF,PNG,reused synthetic fixture,,200,finished,Sharp libvips,11,626,626,PASS,
+TIFF,PPM,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,15,781,781,PASS,
+TIFF,TGA,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,16,108,108,PASS,
+TIFF,WEBP,reused synthetic fixture,,200,finished,Sharp libvips,12,772,772,PASS,
+TSV,CSV,synthetic delimited text,,200,finished,SheetJS + YAML Engine,1,18,18,PASS,
+TSV,HTML,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,1,322,322,PASS,
+TSV,JSON,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,1,44,44,PASS,
+TSV,ODS,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,1,7521,7521,PASS,
+TSV,PDF,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,2,968,968,PASS,
+TSV,TXT,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,1,23,23,PASS,
+TSV,XLSX,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,3,15940,15940,PASS,
+TSV,XML,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,2,117,117,PASS,
+TSV,YAML,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,1,22,22,PASS,
+TTF,JPG,system TTF font,,200,finished,Sharp libvips,39,23720,23720,PASS,
+TTF,PDF,reused synthetic fixture,,200,finished,Sharp + PDF-Lib,111,20681,20681,PASS,
+TTF,PNG,reused synthetic fixture,,200,finished,Sharp libvips,46,20302,20302,PASS,
+TTF,WOFF,reused synthetic fixture,,200,finished,SFNT-to-WOFF Zlib,246,4275388,4275388,PASS,
+TXT,DOCX,synthetic text (format authenticity limited),,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),14,9510,9510,PASS,
+TXT,EPUB,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,1533,1533,PASS,
+TXT,HTML,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,327,327,PASS,
+TXT,MD,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,54,54,PASS,
+TXT,ODT,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),1,768,768,PASS,
+TXT,PDF,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),4,978,978,PASS,
+TXT,RTF,reused synthetic fixture,,200,finished,Document Engine (PDF-Parse / Mammoth / DOCX / PDF-Lib),2,110,110,PASS,
+VOB,3GP,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Video Engine,12,1608,1608,PASS,
+VOB,AAC,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/9a9af229-2e70-42a7-a6df-7a1e89a47d3a/vob.vob -vn -c:a aac -f adts /tmp/cc-jobs/9a9af229-2e70-42a7-a6df-7a1e89a47d3a/out/vob.aac
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc="
+VOB,AVI,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,6048,6048,PASS,
+VOB,FLAC,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/68f8ce7b-26af-4d53-8a6c-10f1ac998a2b/vob.vob -vn -c:a flac /tmp/cc-jobs/68f8ce7b-26af-4d53-8a6c-10f1ac998a2b/out/vob.flac
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gcc --"
+VOB,FLV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,1196,1196,PASS,
+VOB,GIF,reused synthetic fixture,,200,finished,FFmpeg Palette GIF,40,2094,2094,PASS,
+VOB,M4V,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,1733,1733,PASS,
+VOB,MKV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,1451,1451,PASS,
+VOB,MOV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,1672,1672,PASS,
+VOB,MP3,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/13e7e1bb-aa34-4576-b47e-cc1ee1ad0742/vob.vob -vn -c:a libmp3lame /tmp/cc-jobs/13e7e1bb-aa34-4576-b47e-cc1ee1ad0742/out/vob.mp3
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=g"
+VOB,MP4,reused synthetic fixture,,200,finished,FFmpeg Video Engine,10,1725,1725,PASS,
+VOB,OGG,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/4264a742-8424-4200-a836-0612c7c6f189/vob.vob -vn -c:a libvorbis /tmp/cc-jobs/4264a742-8424-4200-a836-0612c7c6f189/out/vob.ogg
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gc"
+VOB,OGV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,3411,3411,PASS,
+VOB,OPUS,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/8f4c3f6f-885d-41ef-b77f-f3275f4442ff/vob.vob -vn -c:a libopus /tmp/cc-jobs/8f4c3f6f-885d-41ef-b77f-f3275f4442ff/out/vob.opus
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gcc"
+VOB,TS,reused synthetic fixture,,200,finished,FFmpeg Video Engine,11,2820,2820,PASS,
+VOB,WAV,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/bc5d8284-1cba-4566-b11c-3fbcb99ec204/vob.vob -vn -c:a pcm_s16le /tmp/cc-jobs/bc5d8284-1cba-4566-b11c-3fbcb99ec204/out/vob.wav
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gc"
+VOB,WEBM,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,683,683,PASS,
+VOB,WMV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,3923,3923,PASS,
+VOC,AAC,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Audio Engine,15,2554,2554,PASS,
+VOC,AC3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,9,3342,3342,PASS,
+VOC,AIFF,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,8,22104,22104,PASS,
+VOC,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,11432,11432,PASS,
+VOC,M4A,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,21,3324,3324,PASS,
+VOC,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,2524,2524,PASS,
+VOC,MP4,reused synthetic fixture,,200,finished,FFmpeg Audio-to-MP4 Engine,54,7190,7190,PASS,
+VOC,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,16,4043,4043,PASS,
+VOC,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,14,2682,2682,PASS,
+VOC,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,22128,22128,PASS,
+VOC,WMA,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,22,6942,6942,PASS,
+WAV,AAC,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Audio Engine,19,2554,2554,PASS,
+WAV,AC3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,10,3342,3342,PASS,
+WAV,AIFF,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,15,22104,22104,PASS,
+WAV,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,16,11432,11432,PASS,
+WAV,M4A,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,17,3324,3324,PASS,
+WAV,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,13,2524,2524,PASS,
+WAV,MP4,reused synthetic fixture,,200,finished,FFmpeg Audio-to-MP4 Engine,48,7190,7190,PASS,
+WAV,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,17,4043,4043,PASS,
+WAV,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,20,2682,2682,PASS,
+WAV,WMA,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,6942,6942,PASS,
+WEBA,AAC,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Audio Engine,18,2554,2554,PASS,
+WEBA,AC3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,13,3342,3342,PASS,
+WEBA,AIFF,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,10,22104,22104,PASS,
+WEBA,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,13,11432,11432,PASS,
+WEBA,M4A,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,18,3324,3324,PASS,
+WEBA,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,12,2524,2524,PASS,
+WEBA,MP4,reused synthetic fixture,,200,finished,FFmpeg Audio-to-MP4 Engine,44,7190,7190,PASS,
+WEBA,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,18,4043,4043,PASS,
+WEBA,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,16,2682,2682,PASS,
+WEBA,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,9,22128,22128,PASS,
+WEBA,WMA,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,6942,6942,PASS,
+WEBM,3GP,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Video Engine,15,1608,1608,PASS,
+WEBM,AAC,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/12380439-a494-439e-b11c-f103050776dc/webm.webm -vn -c:a aac -f adts /tmp/cc-jobs/12380439-a494-439e-b11c-f103050776dc/out/webm.aac
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --"
+WEBM,AVI,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,6048,6048,PASS,
+WEBM,FLAC,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/2164b7c5-c844-431c-84a1-9a731c99c570/webm.webm -vn -c:a flac /tmp/cc-jobs/2164b7c5-c844-431c-84a1-9a731c99c570/out/webm.flac
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc=gcc"
+WEBM,FLV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,1271,1271,PASS,
+WEBM,GIF,reused synthetic fixture,,200,finished,FFmpeg Palette GIF,47,2094,2094,PASS,
+WEBM,M4V,reused synthetic fixture,,200,finished,FFmpeg Video Engine,18,1733,1733,PASS,
+WEBM,MKV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,1599,1599,PASS,
+WEBM,MOV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,1672,1672,PASS,
+WEBM,MP3,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/080cfcb2-65b1-44b8-ad4f-8c66db344cfe/webm.webm -vn -c:a libmp3lame /tmp/cc-jobs/080cfcb2-65b1-44b8-ad4f-8c66db344cfe/out/webm.mp3
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --c"
+WEBM,MP4,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,1725,1725,PASS,
+WEBM,OGG,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/a7023117-a528-4538-b882-c7dfb02f770c/webm.webm -vn -c:a libvorbis /tmp/cc-jobs/a7023117-a528-4538-b882-c7dfb02f770c/out/webm.ogg
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc"
+WEBM,OGV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,3572,3572,PASS,
+WEBM,OPUS,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/5326178b-2621-4e41-b979-43926867d558/webm.webm -vn -c:a libopus /tmp/cc-jobs/5326178b-2621-4e41-b979-43926867d558/out/webm.opus
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc="
+WEBM,TS,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,2820,2820,PASS,
+WEBM,WAV,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,"Command failed: /workspace/node_modules/ffmpeg-static/ffmpeg -y -i /tmp/cc-jobs/c599ec06-69dd-4d89-9c70-95f34df64047/webm.webm -vn -c:a pcm_s16le /tmp/cc-jobs/c599ec06-69dd-4d89-9c70-95f34df64047/out/webm.wav
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 8 (Debian 8.3.0-6)
+  configuration: --enable-gpl --enable-version3 --enable-static --disable-debug --disable-ffplay --disable-indev=sndio --disable-outdev=sndio --cc"
+WEBM,WMV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,12,4073,4073,PASS,
+WEBP,AVIF,generated image fixture,,200,finished,Sharp libvips,19,1042,1042,PASS,
+WEBP,BMP,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,22,822,822,PASS,
+WEBP,EPS,reused synthetic fixture,,200,finished,PostScript Level 2 Engine,11,1801,1801,PASS,
+WEBP,GIF,reused synthetic fixture,,200,finished,Sharp libvips,11,157,157,PASS,
+WEBP,ICO,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,16,876,876,PASS,
+WEBP,JPEG,reused synthetic fixture,,200,finished,Sharp libvips,12,967,967,PASS,
+WEBP,JPG,reused synthetic fixture,,200,finished,Sharp libvips,9,967,967,PASS,
+WEBP,PDF,reused synthetic fixture,,200,finished,Sharp + PDF-Lib,10,1003,1003,PASS,
+WEBP,PNG,reused synthetic fixture,,200,finished,Sharp libvips,10,684,684,PASS,
+WEBP,PPM,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,19,781,781,PASS,
+WEBP,TGA,reused synthetic fixture,,200,finished,Sharp + FFmpeg Raster,18,311,311,PASS,
+WEBP,TIFF,reused synthetic fixture,,200,finished,Sharp libvips,10,1408,1408,PASS,
+WMA,AAC,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Audio Engine,15,2386,2386,PASS,
+WMA,AC3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,9,2924,2924,PASS,
+WMA,AIFF,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,13,20534,20534,PASS,
+WMA,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,13,19663,19663,PASS,
+WMA,M4A,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,16,3195,3195,PASS,
+WMA,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,15,2315,2315,PASS,
+WMA,MP4,reused synthetic fixture,,200,finished,FFmpeg Audio-to-MP4 Engine,91,6970,6970,PASS,
+WMA,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,28,3971,3971,PASS,
+WMA,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,16,2616,2616,PASS,
+WMA,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,10,20558,20558,PASS,
+WMV,3GP,ffmpeg synthetic media (extension may be fallback),,200,finished,FFmpeg Video Engine,17,2278,2278,PASS,
+WMV,AAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,48,48,PASS,
+WMV,AVI,reused synthetic fixture,,200,finished,FFmpeg Video Engine,16,11034,11034,PASS,
+WMV,FLAC,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,18,8336,8336,PASS,
+WMV,FLV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,1405,1405,PASS,
+WMV,GIF,reused synthetic fixture,,200,finished,FFmpeg Palette GIF,38,2069,2069,PASS,
+WMV,M4V,reused synthetic fixture,,200,finished,FFmpeg Video Engine,16,2403,2403,PASS,
+WMV,MKV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,22,1661,1661,PASS,
+WMV,MOV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,17,2466,2466,PASS,
+WMV,MP3,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,11,692,692,PASS,
+WMV,MP4,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,2415,2415,PASS,
+WMV,OGG,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,15,2679,2679,PASS,
+WMV,OGV,reused synthetic fixture,,200,finished,FFmpeg Video Engine,15,6090,6090,PASS,
+WMV,OPUS,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,14,218,218,PASS,
+WMV,TS,reused synthetic fixture,,200,finished,FFmpeg Video Engine,18,3008,3008,PASS,
+WMV,WAV,reused synthetic fixture,,200,finished,FFmpeg Audio Engine,16,4174,4174,PASS,
+WMV,WEBM,reused synthetic fixture,,200,finished,FFmpeg Video Engine,13,1006,1006,PASS,
+WOFF,PDF,generated WOFF from system TTF,,200,finished,Sharp + PDF-Lib,376,20680,20680,PASS,
+WOFF,PNG,reused synthetic fixture,,200,finished,Sharp libvips,77,20302,20302,PASS,
+WOFF,TTF,reused synthetic fixture,,200,finished,WOFF-to-SFNT Zlib,41,6235344,6235344,PASS,
+XLS,CSV,LibreOffice generated spreadsheet,,200,finished,SheetJS + YAML Engine,7,18,18,PASS,
+XLS,HTML,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,2,322,322,PASS,
+XLS,JSON,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,2,44,44,PASS,
+XLS,ODS,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,2,7521,7521,PASS,
+XLS,PDF,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,5,969,969,PASS,
+XLS,TSV,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,1,15,15,PASS,
+XLS,TXT,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,2,23,23,PASS,
+XLS,XLSX,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,4,16095,16095,PASS,
+XLS,XML,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,2,117,117,PASS,
+XLS,YAML,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,3,22,22,PASS,
+XLSX,CSV,generated XLSX,,200,finished,SheetJS + YAML Engine,8,18,18,PASS,
+XLSX,HTML,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,5,322,322,PASS,
+XLSX,JSON,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,3,44,44,PASS,
+XLSX,ODS,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,2,7521,7521,PASS,
+XLSX,PDF,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,4,970,970,PASS,
+XLSX,TSV,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,1,15,15,PASS,
+XLSX,TXT,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,2,23,23,PASS,
+XLSX,XML,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,2,117,117,PASS,
+XLSX,YAML,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,3,22,22,PASS,
+XML,CSV,synthetic XML,,200,finished,SheetJS + YAML Engine,1,18,18,PASS,
+XML,HTML,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,1,322,322,PASS,
+XML,JSON,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,2,54,54,PASS,
+XML,ODS,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,2,7505,7505,PASS,
+XML,PDF,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,2,968,968,PASS,
+XML,TSV,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,1,15,15,PASS,
+XML,TXT,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,1,23,23,PASS,
+XML,XLSX,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,2,15948,15948,PASS,
+XML,YAML,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,1,30,30,PASS,
+YAML,CSV,synthetic YAML,,200,finished,SheetJS + YAML Engine,3,18,18,PASS,
+YAML,HTML,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,1,322,322,PASS,
+YAML,JSON,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,1,32,32,PASS,
+YAML,ODS,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,1,7521,7521,PASS,
+YAML,PDF,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,2,969,969,PASS,
+YAML,TSV,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,1,15,15,PASS,
+YAML,TXT,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,2,23,23,PASS,
+YAML,XLSX,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,3,15940,15940,PASS,
+YAML,XML,reused synthetic fixture,,200,finished,SheetJS + YAML Engine,2,117,117,PASS,
+ZABW,HTML,synthetic text (format authenticity limited),,422,,,,,,FAIL_CONVERSION,incorrect header check
+ZABW,PDF,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,incorrect header check
+ZABW,TXT,reused synthetic fixture,,422,,,,,,FAIL_CONVERSION,incorrect header check
+ZIP,GZ,synthetic archive fixture,,200,finished,Node Zlib,2,72,72,PASS,
+ZIP,TAR,reused synthetic fixture,,200,finished,Archiver + AdmZip + Tar,4,2048,2048,PASS,
+ZIP,TAR.GZ,reused synthetic fixture,,200,finished,Archiver + AdmZip + Tar,3,147,147,PASS,
+ZIP,TGZ,reused synthetic fixture,,200,finished,Archiver + AdmZip + Tar,3,147,147,PASS,

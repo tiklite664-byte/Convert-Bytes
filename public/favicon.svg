@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="16" fill="#18181b" />
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="none" stroke="#b5302d" stroke-opacity="0.55" stroke-width="2" />
+  <!-- Crimson ZeloConvert conversion core -->
+  <rect x="12" y="12" width="40" height="40" rx="11" fill="#b5302d" />
+  <!-- Crisp geometric Z / bidirectional swap mark -->
+  <path
+    d="M21 23h21l-18 18h20"
+    stroke="#ffffff"
+    stroke-width="4.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    fill="none"
+  />
+  <path
+    d="M38 19l5 4-5 4M26 37l-5 4 5 4"
+    stroke="#ffffff"
+    stroke-width="2.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    fill="none"
+  />
+</svg>

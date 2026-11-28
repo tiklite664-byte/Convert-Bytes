@@ -1,0 +1,215 @@
+import { Moon, Sun } from 'lucide-react';
+
+interface FooterProps {
+  darkMode: boolean;
+  onToggleTheme: () => void;
+  onNavigate: (path: string) => void;
+}
+
+export function Footer({ darkMode, onToggleTheme, onNavigate }: FooterProps) {
+  const handleLink = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    onNavigate(path);
+  };
+
+  return (
+    <footer className="bg-[#ededed] dark:bg-[#191919] border-t border-neutral-200/80 dark:border-white/[0.06] py-12 px-5 sm:px-8 text-sm">
+      <div className="max-w-[1140px] mx-auto flex flex-col md:flex-row items-start justify-between gap-10">
+        <div className="space-y-1.5 shrink-0">
+          <p className="text-[13px] font-semibold text-neutral-900 dark:text-white">
+            &copy; 2026 ZeloConvert
+          </p>
+          <p className="text-[12.5px] text-neutral-500 dark:text-neutral-400">
+            Self-contained open-engine file converter · zeloconvert.ai.studio
+          </p>
+        </div>
+
+        <nav aria-label="Footer navigation" className="grid grid-cols-2 sm:grid-cols-4 gap-8 sm:gap-12 text-left flex-1 md:max-w-[560px]">
+          <div>
+            <h3 className="font-semibold text-neutral-900 dark:text-white mb-3 text-[13px]">
+              Company
+            </h3>
+            <ul className="space-y-2 text-[13px]">
+              <li>
+                <a
+                  href="/about"
+                  onClick={(e) => handleLink(e, '/about')}
+                  className="text-[#c84844] hover:underline"
+                >
+                  About Us
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/security"
+                  onClick={(e) => handleLink(e, '/security')}
+                  className="text-[#c84844] hover:underline"
+                >
+                  Security
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="font-semibold text-neutral-900 dark:text-white mb-3 text-[13px]">
+              Resources
+            </h3>
+            <ul className="space-y-2 text-[13px]">
+              <li>
+                <a
+                  href="/blog"
+                  onClick={(e) => handleLink(e, '/blog')}
+                  className="text-[#c84844] hover:underline"
+                >
+                  Blog
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/pricing"
+                  onClick={(e) => handleLink(e, '/pricing')}
+                  className="text-[#c84844] hover:underline"
+                >
+                  Pricing
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/status"
+                  onClick={(e) => handleLink(e, '/status')}
+                  className="text-[#c84844] hover:underline"
+                >
+                  Status
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="font-semibold text-neutral-900 dark:text-white mb-3 text-[13px]">
+              Legal
+            </h3>
+            <ul className="space-y-2 text-[13px]">
+              <li>
+                <a
+                  href="/privacy"
+                  onClick={(e) => handleLink(e, '/privacy')}
+                  className="text-[#c84844] hover:underline"
+                >
+                  Privacy
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/terms"
+                  onClick={(e) => handleLink(e, '/terms')}
+                  className="text-[#c84844] hover:underline"
+                >
+                  Terms
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/cookies"
+                  onClick={(e) => handleLink(e, '/cookies')}
+                  className="text-[#c84844] hover:underline"
+                >
+                  Cookies
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/dmca"
+                  onClick={(e) => handleLink(e, '/dmca')}
+                  className="text-[#c84844] hover:underline"
+                >
+                  DMCA
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/about#imprint"
+                  onClick={(e) => handleLink(e, '/about#imprint')}
+                  className="text-[#c84844] hover:underline"
+                >
+                  Imprint
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="font-semibold text-neutral-900 dark:text-white mb-3 text-[13px]">
+              Contact
+            </h3>
+            <ul className="space-y-2 text-[13px]">
+              <li>
+                <a
+                  href="/contact"
+                  onClick={(e) => handleLink(e, '/contact')}
+                  className="text-[#c84844] hover:underline"
+                >
+                  Contact Us
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/sitemap.xml"
+                  className="text-neutral-500 dark:text-neutral-400 hover:text-[#c84844] hover:underline"
+                >
+                  Sitemap
+                </a>
+              </li>
+            </ul>
+          </div>
+        </nav>
+
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+          className="w-9 h-9 rounded-full inline-flex items-center justify-center text-neutral-700 dark:text-neutral-300 hover:bg-black/5 dark:hover:bg-white/10 transition-colors shrink-0 self-end md:self-start"
+        >
+          {darkMode ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+        </button>
+      </div>
+
+      <div className="max-w-[1140px] mx-auto mt-8 pt-6 border-t border-neutral-300/70 dark:border-white/[0.06] flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px]">
+        <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-neutral-500 dark:text-neutral-400 mr-1">
+          Popular Converters
+        </span>
+        {[
+          ['/pdf-converter', 'PDF Converter'],
+          ['/image-converter', 'Image Converter'],
+          ['/video-converter', 'Video Converter'],
+          ['/audio-converter', 'Audio Converter'],
+          ['/jfif-to-jpg', 'JFIF to JPG'],
+          ['/mp4-to-mp3', 'MP4 to MP3'],
+          ['/mov-to-mp4', 'MOV to MP4'],
+          ['/pdf-to-jpg', 'PDF to JPG'],
+          ['/compress-video', 'Compress Video'],
+          ['/save-website-pdf', 'Save Website PDF'],
+          ['/compress-pdf', 'Compress PDF'],
+          ['/compress-png', 'Compress PNG'],
+          ['/compress-jpg', 'Compress JPG'],
+          ['/mp3-to-mp4', 'MP3 to MP4'],
+          ['/mp4-to-gif', 'MP4 to GIF'],
+          ['/webp-to-png', 'WEBP to PNG'],
+          ['/png-to-webp', 'PNG to WEBP'],
+          ['/webp-to-jpg', 'WEBP to JPG'],
+        ].map(([href, label]) => (
+          <a
+            key={href}
+            href={href}
+            onClick={(e) => handleLink(e, href)}
+            className="text-neutral-600 dark:text-neutral-400 hover:text-[#c84844] transition-colors whitespace-nowrap"
+          >
+            {label}
+          </a>
+        ))}
+      </div>
+    </footer>
+  );
+}

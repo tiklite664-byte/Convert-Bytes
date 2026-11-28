@@ -1,0 +1,566 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  API_PAGE_ROUTES,
+  buildFaqPageJsonLd,
+  buildLlmsTxt,
+  validateJsonLd,
+  buildRobotsTxt,
+  buildRssFeedXml,
+  buildSeoMetadata,
+  buildSitemapXml,
+  buildWebManifest,
+  CATEGORY_CONVERTER_ROUTES,
+  INFO_PAGE_META,
+  injectSeoIntoHtml,
+  PUBLIC_PAGE_H1_MAP,
+  resolveAppRoute,
+  TOOL_ROUTES,
+} from './seo';
+import { isConversionSupported } from './conversionLogic';
+
+test('resolveAppRoute handles home, pair, format, category, tool, and api routes cleanly', () => {
+  assert.equal(resolveAppRoute('/').kind, 'home');
+
+  const pair = resolveAppRoute('/docx-to-pdf');
+  assert.equal(pair.kind, 'pair');
+  if (pair.kind === 'pair') {
+    assert.equal(pair.from, 'DOCX');
+    assert.equal(pair.to, 'PDF');
+  }
+
+  const ttfWoff = resolveAppRoute('/ttf-to-woff');
+  assert.equal(ttfWoff.kind, 'pair');
+  if (ttfWoff.kind === 'pair') {
+    assert.equal(ttfWoff.from, 'TTF');
+    assert.equal(ttfWoff.to, 'WOFF');
+  }
+
+  const fmt = resolveAppRoute('/pdf-converter');
+  assert.equal(fmt.kind, 'format');
+  if (fmt.kind === 'format') {
+    assert.equal(fmt.ext, 'PDF');
+  }
+
+  const cat = resolveAppRoute('/document-converter');
+  assert.equal(cat.kind, 'category');
+  if (cat.kind === 'category') {
+    assert.equal(cat.category.id, 'documents');
+  }
+
+  const apiInfo = resolveAppRoute('/apis/file-conversion');
+  assert.equal(apiInfo.kind, 'info');
+  if (apiInfo.kind === 'info') {
+    assert.equal(apiInfo.page, 'api');
+  }
+
+  for (const tool of TOOL_ROUTES) {
+    const resolved = resolveAppRoute(tool.path);
+    assert.equal(resolved.kind, 'tool', `Expected tool route for ${tool.path}`);
+    assert.equal(
+      isConversionSupported(tool.defaultFrom, tool.defaultTo),
+      true,
+      `Expected valid pair ${tool.defaultFrom}->${tool.defaultTo} for ${tool.path}`
+    );
+  }
+
+  for (const apiPage of API_PAGE_ROUTES) {
+    const resolved = resolveAppRoute(apiPage.path);
+    assert.equal(resolved.kind, 'info', `Expected info/api route for ${apiPage.path}`);
+    assert.equal(
+      isConversionSupported(apiPage.defaultFrom, apiPage.defaultTo),
+      true,
+      `Expected valid pair ${apiPage.defaultFrom}->${apiPage.defaultTo} for ${apiPage.path}`
+    );
+  }
+});
+
+test('buildSeoMetadata produces tailored title, description, canonical, and Schema.org JSON-LD', () => {
+  const route = resolveAppRoute('/docx-to-pdf');
+  const meta = buildSeoMetadata(route, 'https://example.com');
+  assert.equal(meta.title, 'DOCX to PDF Converter | ZeloConvert');
+  assert.equal(meta.canonicalUrl, 'https://example.com/docx-to-pdf');
+  assert.equal(meta.h1, 'DOCX to PDF Converter');
+  assert.equal(meta.description.length >= 90 && meta.description.length <= 160, true);
+  assert.equal(meta.jsonLd[0]['@type'], 'WebApplication');
+  assert.equal(meta.jsonLd[1]['@type'], 'BreadcrumbList');
+
+  const compressPng = buildSeoMetadata(resolveAppRoute('/compress-png'), 'https://example.com');
+  assert.equal(compressPng.title, 'Compress PNG | ZeloConvert');
+  assert.equal(compressPng.h1, 'Compress PNG Images');
+
+  const docs = buildSeoMetadata(resolveAppRoute('/docs'), 'https://example.com');
+  assert.equal(docs.title, 'REST v2 API Documentation | ZeloConvert');
+  assert.equal(docs.canonicalUrl, 'https://example.com/docs');
+});
+
+test('injectSeoIntoHtml updates metadata while preserving Google verification tag', () => {
+  const baseHtml = `<!doctype html><html><head><meta name="google-site-verification" content="ZXsIyC5SlwHVOOvG15hfZrUMlkbi6F3hxYQ_324fej0" /><title>Old</title><meta name="description" content="Old desc" /><meta property="og:title" content="Old" /><meta property="og:description" content="Old" /></head><body></body></html>`;
+  const route = resolveAppRoute('/ttf-to-woff');
+  const injected = injectSeoIntoHtml(baseHtml, route, 'https://example.com');
+
+  assert.equal(injected.includes('ZXsIyC5SlwHVOOvG15hfZrUMlkbi6F3hxYQ_324fej0'), true);
+  assert.equal(injected.includes('<title>TTF to WOFF Converter | ZeloConvert</title>'), true);
+  assert.equal(injected.includes('<link rel="canonical" href="https://example.com/ttf-to-woff" />'), true);
+  assert.equal(injected.includes('application/ld+json'), true);
+  assert.equal(injected.includes('noindex'), false);
+
+  const dashboardHtml = injectSeoIntoHtml(baseHtml, resolveAppRoute('/dashboard'), 'https://example.com');
+  assert.equal(dashboardHtml.includes('<meta name="robots" content="noindex, nofollow" />'), true);
+});
+
+test('buildRobotsTxt and buildSitemapXml expose all categories, tools, apis, formats, and pair URLs', () => {
+  const robots = buildRobotsTxt('https://example.com');
+  assert.equal(robots.includes('Sitemap: https://example.com/sitemap.xml'), true);
+  assert.equal(robots.includes('Disallow: /dashboard'), true);
+  assert.equal(robots.includes('Disallow: /api/'), true);
+
+  const xml = buildSitemapXml('https://example.com');
+  assert.equal(xml.includes('/dashboard'), false);
+  assert.equal(xml.startsWith('<?xml version="1.0"'), true);
+  for (const cat of CATEGORY_CONVERTER_ROUTES) {
+    assert.equal(xml.includes(`https://example.com/${cat.slug}</loc>`), true);
+  }
+  for (const tool of TOOL_ROUTES) {
+    assert.equal(xml.includes(`https://example.com${tool.path}</loc>`), true);
+  }
+  for (const apiPage of API_PAGE_ROUTES) {
+    assert.equal(xml.includes(`https://example.com${apiPage.path}</loc>`), true);
+  }
+  assert.equal(xml.includes('https://example.com/pdf-converter</loc>'), true);
+  assert.equal(xml.includes('https://example.com/docx-to-pdf</loc>'), true);
+  assert.equal(xml.includes('https://example.com/ttf-to-woff</loc>'), true);
+  assert.equal(xml.includes('https://example.com/apis/file-conversion</loc>'), true);
+
+  assert.equal(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'), true);
+  assert.equal(xml.trimEnd().endsWith('</urlset>'), true);
+  assert.equal(/<html|<!doctype/i.test(xml), false);
+
+  const locs = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
+  assert.equal(new Set(locs).size, locs.length);
+
+  const ampXml = buildSitemapXml('https://example.com?a=1&b=2');
+  assert.equal(ampXml.includes('&amp;'), true);
+
+  assert.equal(robots.includes('Disallow: /admin'), true);
+  assert.equal(xml.includes('/admin'), false);
+
+  const adminRoute = resolveAppRoute('/admin');
+  assert.equal(adminRoute.kind, 'info');
+  if (adminRoute.kind === 'info') {
+    assert.equal(adminRoute.page, 'admin');
+  }
+  const adminSubRoute = resolveAppRoute('/admin/users');
+  assert.equal(adminSubRoute.kind, 'info');
+  if (adminSubRoute.kind === 'info') {
+    assert.equal(adminSubRoute.page, 'admin');
+  }
+  const adminMeta = buildSeoMetadata(adminRoute, 'https://example.com');
+  assert.equal(adminMeta.robots, 'noindex, nofollow');
+});
+
+test('AI to PDF and unsupported catalog pair routes never leak homepage metadata', () => {
+  const aiToPdfRoute = resolveAppRoute('/ai-to-pdf');
+  assert.equal(aiToPdfRoute.kind, 'pair');
+  if (aiToPdfRoute.kind === 'pair') {
+    assert.equal(aiToPdfRoute.from, 'AI');
+    assert.equal(aiToPdfRoute.to, 'PDF');
+    assert.equal(aiToPdfRoute.directSupported, true);
+  }
+  const aiToPdfMeta = buildSeoMetadata(aiToPdfRoute, 'https://example.com');
+  assert.equal(aiToPdfMeta.title, 'AI to PDF Converter | ZeloConvert');
+  assert.equal(aiToPdfMeta.canonicalUrl, 'https://example.com/ai-to-pdf');
+  assert.equal(aiToPdfMeta.robots?.startsWith('index, follow'), true);
+
+  const xml = buildSitemapXml('https://example.com');
+  assert.equal(xml.includes('https://example.com/ai-to-pdf</loc>'), true);
+  assert.equal(xml.includes('https://example.com/xml-converter</loc>'), true);
+  assert.equal(xml.includes('https://example.com/xml-to-json</loc>'), true);
+  assert.match(xml, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
+
+  const xmlJsonRoute = resolveAppRoute('/xml-to-json');
+  assert.equal(xmlJsonRoute.kind, 'pair');
+  if (xmlJsonRoute.kind === 'pair') {
+    assert.equal(xmlJsonRoute.directSupported, true);
+  }
+  const xmlJsonMeta = buildSeoMetadata(xmlJsonRoute, 'https://example.com');
+  assert.equal(xmlJsonMeta.title, 'XML to JSON Converter | ZeloConvert');
+  assert.equal(xmlJsonMeta.robots?.startsWith('index, follow'), true);
+
+  const cavsFmtMeta = buildSeoMetadata(resolveAppRoute('/cavs-converter'), 'https://example.com');
+  assert.match(cavsFmtMeta.title, /Archive Packaging & Compatibility/);
+  assert.match(cavsFmtMeta.h1, /Compatibility & Packaging/);
+
+  const cavsMp4Meta = buildSeoMetadata(resolveAppRoute('/cavs-to-mp4'), 'https://example.com');
+  assert.equal(cavsMp4Meta.title, 'CAVS to MP4 Compatibility | ZeloConvert');
+  assert.equal(cavsMp4Meta.robots, 'noindex, follow');
+
+  const heicRoute = resolveAppRoute('/heic-to-jpg');
+  assert.equal(heicRoute.kind, 'pair');
+  if (heicRoute.kind === 'pair') {
+    assert.equal(heicRoute.directSupported, false);
+  }
+  const heicMeta = buildSeoMetadata(heicRoute, 'https://example.com');
+  assert.equal(heicMeta.title, 'HEIC to JPG Compatibility | ZeloConvert');
+  assert.equal(heicMeta.canonicalUrl, 'https://example.com/heic-to-jpg');
+  assert.equal(heicMeta.robots, 'noindex, follow');
+
+  const csvXmlRoute = resolveAppRoute('/csv-to-xml');
+  assert.equal(csvXmlRoute.kind, 'pair');
+  const csvXmlMeta = buildSeoMetadata(csvXmlRoute, 'https://example.com');
+  assert.equal(csvXmlMeta.title, 'CSV to XML Converter | ZeloConvert');
+  assert.equal(csvXmlMeta.canonicalUrl, 'https://example.com/csv-to-xml');
+  assert.equal(csvXmlMeta.robots?.startsWith('index, follow'), true);
+
+  const locs = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
+  for (const loc of locs) {
+    const pathname = new URL(loc).pathname;
+    if (pathname === '/') continue;
+    const r = resolveAppRoute(pathname);
+    const m = buildSeoMetadata(r, 'https://example.com');
+    assert.notEqual(r.kind, 'home', `Sitemap URL ${loc} fell back to home`);
+    assert.equal(m.canonicalUrl, loc, `Canonical mismatch for ${loc}`);
+    assert.equal(m.robots?.includes('noindex'), false, `Unexpected noindex directive on sitemap URL ${loc}`);
+  }
+
+  const unknownMeta = buildSeoMetadata(resolveAppRoute('/does-not-exist-xyz'), 'https://example.com');
+  assert.equal(unknownMeta.robots, 'noindex, follow');
+});
+
+test('all 13 target SEO keyword routes resolve cleanly with tailored titles, 120-160 char descriptions, canonical URLs, and sitemap entries', () => {
+  const checks: Array<{ path: string; expectedCanonicalPath: string; titleMatch: RegExp; h1Match: RegExp }> = [
+    { path: '/mp3-converter', expectedCanonicalPath: '/mp3-converter', titleMatch: /ZeloConvert MP3/i, h1Match: /ZeloConvert MP3/i },
+    { path: '/mp4-converter', expectedCanonicalPath: '/mp4-converter', titleMatch: /ZeloConvert to MP4 Free/i, h1Match: /ZeloConvert MP4 Free/i },
+    { path: '/to-mp4', expectedCanonicalPath: '/mp4-converter', titleMatch: /ZeloConvert to MP4 Free/i, h1Match: /ZeloConvert MP4 Free/i },
+    { path: '/pdf-converter', expectedCanonicalPath: '/pdf-converter', titleMatch: /ZeloConvert PDF/i, h1Match: /ZeloConvert PDF/i },
+    { path: '/mp3-to-mp4', expectedCanonicalPath: '/mp3-to-mp4', titleMatch: /ZeloConvert MP3 to MP4/i, h1Match: /MP3 to MP4/i },
+    { path: '/mov-to-mp4', expectedCanonicalPath: '/mov-to-mp4', titleMatch: /ZeloConvert MOV to MP4/i, h1Match: /MOV to MP4/i },
+    { path: '/compress-video', expectedCanonicalPath: '/compress-video', titleMatch: /ZeloConvert Compress Video/i, h1Match: /Compress Video Free/i },
+    { path: '/pdf-to-jpg', expectedCanonicalPath: '/pdf-to-jpg', titleMatch: /ZeloConvert PDF to JPG/i, h1Match: /PDF to JPG/i },
+    { path: '/mp4-to-mp3', expectedCanonicalPath: '/mp4-to-mp3', titleMatch: /MP4 to MP3 Converter/i, h1Match: /MP4 to MP3/i },
+    { path: '/webp-to-png', expectedCanonicalPath: '/webp-to-png', titleMatch: /WEBP to PNG Converter/i, h1Match: /WEBP to PNG/i },
+    { path: '/png-to-webp', expectedCanonicalPath: '/png-to-webp', titleMatch: /PNG to WEBP Converter/i, h1Match: /PNG to WEBP/i },
+    { path: '/webp-to-jpg', expectedCanonicalPath: '/webp-to-jpg', titleMatch: /WEBP to JPG Converter/i, h1Match: /WEBP to JPG/i },
+    { path: '/mp4-to-gif', expectedCanonicalPath: '/mp4-to-gif', titleMatch: /MP4 to GIF Converter/i, h1Match: /MP4 to GIF/i },
+    { path: '/video-converter', expectedCanonicalPath: '/video-converter', titleMatch: /MOV to MP4 Free.*Compress Video/i, h1Match: /Video Converter/i },
+  ];
+
+  for (const item of checks) {
+    const r = resolveAppRoute(item.path);
+    assert.notEqual(r.kind, 'home', `Expected non-home resolution for ${item.path}`);
+    const meta = buildSeoMetadata(r, 'https://example.com');
+    assert.match(meta.title, item.titleMatch, `Title mismatch for ${item.path}`);
+    assert.match(meta.h1, item.h1Match, `H1 mismatch for ${item.path}`);
+    assert.equal(meta.canonicalUrl, `https://example.com${item.expectedCanonicalPath}`, `Canonical mismatch for ${item.path}`);
+    assert.equal(meta.robots?.startsWith('index, follow'), true, `Expected indexable route for ${item.path}`);
+    assert.equal(
+      meta.description.length >= 120 && meta.description.length <= 160,
+      true,
+      `Expected description length 120-160 for ${item.path}, got ${meta.description.length}: "${meta.description}"`
+    );
+  }
+
+  const toMp4Route = resolveAppRoute('/to-mp4');
+  assert.equal(toMp4Route.kind, 'format');
+  if (toMp4Route.kind === 'format') {
+    assert.equal(toMp4Route.defaultFrom, 'MOV');
+    assert.equal(toMp4Route.defaultTo, 'MP4');
+  }
+
+  const xml = buildSitemapXml('https://example.com');
+  assert.equal(xml.includes('https://example.com/compress-video</loc>'), true);
+  assert.equal(xml.includes('https://example.com/mp3-to-mp4</loc>'), true);
+  assert.equal(xml.includes('https://example.com/mov-to-mp4</loc>'), true);
+  assert.equal(xml.includes('https://example.com/pdf-to-jpg</loc>'), true);
+  assert.equal(xml.includes('https://example.com/mp4-to-mp3</loc>'), true);
+  assert.equal(xml.includes('https://example.com/webp-to-png</loc>'), true);
+  assert.equal(xml.includes('https://example.com/png-to-webp</loc>'), true);
+  assert.equal(xml.includes('https://example.com/webp-to-jpg</loc>'), true);
+  assert.equal(xml.includes('https://example.com/mp4-to-gif</loc>'), true);
+  assert.equal(xml.includes('https://example.com/jfif-to-jpg</loc>'), true);
+});
+
+test('home SERP metadata emits WebSite, SiteNavigationElement sitelinks, og:image, JFIF->JPG, and crawlable SSR shell', () => {
+  const homeMeta = buildSeoMetadata(resolveAppRoute('/'), 'https://example.com');
+  assert.equal(homeMeta.title, 'ZeloConvert: File Converter — 200+ Formats Free');
+  assert.equal(homeMeta.description.length >= 120 && homeMeta.description.length <= 160, true);
+  assert.equal(homeMeta.jsonLd.some((d) => d['@type'] === 'WebSite' && d['name'] === 'ZeloConvert'), true);
+  assert.equal(homeMeta.jsonLd.some((d) => d['@type'] === 'WebApplication' && d['name'] === 'ZeloConvert'), true);
+  assert.equal(homeMeta.jsonLd.some((d) => d['@type'] === 'HowTo'), true);
+  assert.equal(homeMeta.jsonLd.some((d) => d['@type'] === 'FAQPage'), true);
+  assert.equal(homeMeta.howToSteps.length, 3);
+  assert.equal(homeMeta.faqItems.length, 4);
+  const sitelinksList = homeMeta.jsonLd.find((d) => d['@type'] === 'ItemList') as
+    | { itemListElement?: Array<{ name?: string; url?: string }> }
+    | undefined;
+  assert.ok(sitelinksList?.itemListElement && sitelinksList.itemListElement.length >= 6);
+  assert.ok(sitelinksList.itemListElement.some((s) => s.url === 'https://example.com/jfif-to-jpg'));
+  assert.ok(sitelinksList.itemListElement.some((s) => s.url === 'https://example.com/mp4-to-mp3'));
+  assert.ok(sitelinksList.itemListElement.some((s) => s.url === 'https://example.com/image-converter'));
+  assert.ok(sitelinksList.itemListElement.some((s) => s.url === 'https://example.com/mov-to-mp4'));
+  assert.ok(sitelinksList.itemListElement.some((s) => s.url === 'https://example.com/pdf-converter'));
+
+  const jfifMeta = buildSeoMetadata(resolveAppRoute('/jfif-to-jpg'), 'https://example.com');
+  assert.equal(jfifMeta.title, 'JFIF to JPG Converter Online Free | ZeloConvert');
+  assert.equal(jfifMeta.robots?.startsWith('index, follow'), true);
+  assert.equal(jfifMeta.jsonLd.some((d) => d['@type'] === 'HowTo'), true);
+  assert.equal(jfifMeta.jsonLd.some((d) => d['@type'] === 'FAQPage'), true);
+  assert.equal(jfifMeta.description.length >= 120 && jfifMeta.description.length <= 160, true);
+
+  const shellHtml = `<!doctype html><html><head><title>Old</title><meta name="description" content="Old" /><meta property="og:title" content="Old" /><meta property="og:description" content="Old" /></head><body><div id="root"></div></body></html>`;
+  const rendered = injectSeoIntoHtml(shellHtml, resolveAppRoute('/'), 'https://example.com');
+  assert.equal(rendered.includes('<meta name="application-name" content="ZeloConvert" />'), true);
+  assert.equal(rendered.includes('<meta property="og:image" content="https://example.com/og-image.png" />'), true);
+  assert.equal(rendered.includes('<meta property="og:image:width" content="1200" />'), true);
+  assert.equal(rendered.includes('<meta property="og:image:height" content="630" />'), true);
+  assert.equal(rendered.includes('<a href="/jfif-to-jpg">JFIF to JPG Converter</a>'), true);
+  assert.equal(rendered.includes('<a href="/mp4-to-mp3">MP4 to MP3 Converter</a>'), true);
+  assert.equal(rendered.includes('<h1>Convert Any File</h1>'), true);
+  assert.equal(rendered.includes('Frequently Asked Questions'), true);
+
+  const cadMeta = buildSeoMetadata(resolveAppRoute('/cad-converter'), 'https://example.com');
+  assert.equal(cadMeta.description.includes('0 more'), false);
+  for (const cat of CATEGORY_CONVERTER_ROUTES) {
+    const m = buildSeoMetadata(resolveAppRoute(`/${cat.slug}`), 'https://example.com');
+    assert.equal(m.description.length >= 120 && m.description.length <= 160, true, `${cat.slug} desc len ${m.description.length}`);
+  }
+  for (const tool of TOOL_ROUTES) {
+    const m = buildSeoMetadata(resolveAppRoute(tool.path), 'https://example.com');
+    assert.equal(m.description.length >= 120 && m.description.length <= 160, true, `${tool.path} desc len ${m.description.length}`);
+  }
+  for (const apiPage of API_PAGE_ROUTES) {
+    const m = buildSeoMetadata(resolveAppRoute(apiPage.path), 'https://example.com');
+    assert.equal(m.description.length >= 120 && m.description.length <= 160, true, `${apiPage.path} desc len ${m.description.length}`);
+  }
+});
+
+test('Organization, SearchAction, hreflang, ?q= parameter hygiene, llms.txt, and webmanifest work cleanly', () => {
+  const homeMeta = buildSeoMetadata(resolveAppRoute('/'), 'https://example.com');
+  assert.equal(homeMeta.jsonLd.some((d) => d['@type'] === 'Organization' && d.name === 'ZeloConvert'), true);
+  const webSite = homeMeta.jsonLd.find((d) => d['@type'] === 'WebSite') as
+    | { potentialAction?: { '@type'?: string; target?: string } }
+    | undefined;
+  assert.equal(webSite?.potentialAction?.['@type'], 'SearchAction');
+  assert.equal(webSite?.potentialAction?.target, 'https://example.com/?q={search_term_string}');
+
+  const shellHtml = `<!doctype html><html><head><title>Old</title><meta name="description" content="Old" /><meta property="og:title" content="Old" /><meta property="og:description" content="Old" /></head><body><div id="root"></div></body></html>`;
+  const rendered = injectSeoIntoHtml(shellHtml, resolveAppRoute('/'), 'https://example.com');
+  assert.equal(rendered.includes('<link rel="alternate" hreflang="en" href="https://example.com/" />'), true);
+  assert.equal(rendered.includes('<link rel="alternate" hreflang="x-default" href="https://example.com/" />'), true);
+
+  const searchRoute = resolveAppRoute('/', '?q=webp');
+  assert.equal(searchRoute.kind, 'home');
+  if (searchRoute.kind === 'home') {
+    assert.equal(searchRoute.searchQuery, 'webp');
+  }
+  const searchMeta = buildSeoMetadata(searchRoute, 'https://example.com');
+  assert.equal(searchMeta.canonicalUrl, 'https://example.com/');
+  assert.equal(searchMeta.robots, 'noindex, follow');
+
+  const llms = buildLlmsTxt('https://example.com');
+  assert.equal(llms.includes('# ZeloConvert'), true);
+  assert.equal(llms.includes('https://example.com/jfif-to-jpg'), true);
+  assert.equal(llms.includes('https://example.com/sitemap.xml'), true);
+
+  const manifest = JSON.parse(buildWebManifest('https://example.com')) as {
+    short_name: string;
+    theme_color: string;
+    icons: Array<{ src: string }>;
+  };
+  assert.equal(manifest.short_name, 'ZeloConvert');
+  assert.equal(manifest.theme_color, '#b5302d');
+  assert.equal(manifest.icons[0].src, 'https://example.com/favicon.svg');
+});
+
+test('info/legal/blog routes emit unique H1s (never Convert Any File), RSS includes blog posts, and sitemap excludes noindex wrapper guides', () => {
+  const origin = 'https://example.com';
+  const shellHtml =
+    '<!doctype html><html><head><title>Old</title><meta name="description" content="Old" /><meta property="og:title" content="Old" /><meta property="og:description" content="Old" /></head><body><div id="root"></div></body></html>';
+
+  // Ensure every configured INFO_PAGE_META entry has a unique, non-generic H1
+  const allMetaH1s = Object.values(INFO_PAGE_META).map((m) => m.h1);
+  assert.equal(new Set(allMetaH1s).size, allMetaH1s.length);
+  for (const h1Val of allMetaH1s) {
+    assert.notEqual(h1Val, 'Convert Any File');
+  }
+
+  const auditedInfoPaths: Array<[string, string, string]> = [
+    ['/pricing', 'Free & Transparent Access', `${origin}/pricing`],
+    ['/security', 'Security & File Isolation', `${origin}/security`],
+    ['/about', 'About ZeloConvert', `${origin}/about`],
+    ['/blog', 'Format Conversion Guides & Technical Blog', `${origin}/blog`],
+    ['/privacy', 'Privacy Policy', `${origin}/privacy`],
+    ['/terms', 'Terms of Service', `${origin}/terms`],
+    ['/cookies', 'Cookie & Privacy Preferences', `${origin}/cookies`],
+    ['/dmca', 'DMCA & Copyright Policy', `${origin}/dmca`],
+    ['/contact', 'Contact Support', `${origin}/contact`],
+    ['/status', 'Conversion Engine Status', `${origin}/status`],
+    ['/imprint', 'Imprint & Independent Operator Notice', `${origin}/imprint`],
+  ];
+
+  const seenH1s = new Set<string>();
+  for (const [path, expectedH1, expectedCanonical] of auditedInfoPaths) {
+    const route = resolveAppRoute(path);
+    assert.equal(route.kind, 'info', `Expected info route for ${path}`);
+    const meta = buildSeoMetadata(route, origin);
+    assert.equal(meta.h1, expectedH1, `H1 mismatch for ${path}`);
+    assert.equal(meta.canonicalUrl, expectedCanonical, `Canonical mismatch for ${path}`);
+    assert.notEqual(meta.h1, 'Convert Any File', `${path} leaked homepage H1`);
+    assert.equal(seenH1s.has(meta.h1), false, `Duplicate H1 on ${path}`);
+    seenH1s.add(meta.h1);
+
+    const rendered = injectSeoIntoHtml(shellHtml, route, origin);
+    assert.equal(rendered.includes('<h1>Convert Any File</h1>'), false, `${path} SSR HTML leaked Convert Any File`);
+    assert.equal(rendered.includes(`<h1>${expectedH1.replace(/&/g, '&amp;')}</h1>`), true, `${path} missing expected H1 in SSR HTML`);
+  }
+
+  // Verify hash-based /about#imprint and alias paths resolve cleanly with unique H1s & fragment-free canonicals
+  const imprintHashRoute = resolveAppRoute('/about', '', '#imprint');
+  assert.equal(imprintHashRoute.kind, 'info');
+  if (imprintHashRoute.kind === 'info') {
+    assert.equal(imprintHashRoute.page, 'imprint');
+  }
+  const imprintHashMeta = buildSeoMetadata(imprintHashRoute, origin);
+  assert.equal(imprintHashMeta.h1, 'Imprint & Independent Operator Notice');
+  assert.equal(imprintHashMeta.canonicalUrl, `${origin}/about`);
+
+  for (const [aliasPath, expectedPage] of [
+    ['/about-us', 'about'],
+    ['/contact-us', 'contact'],
+    ['/privacy-policy', 'privacy'],
+    ['/terms-of-service', 'terms'],
+    ['/cookie-policy', 'cookies'],
+    ['/copyright', 'dmca'],
+    ['/api', 'api'],
+  ] as const) {
+    const r = resolveAppRoute(aliasPath);
+    assert.equal(r.kind, 'info', `Expected info route for alias ${aliasPath}`);
+    if (r.kind === 'info') {
+      assert.equal(r.page, expectedPage);
+    }
+    const m = buildSeoMetadata(r, origin);
+    assert.notEqual(m.h1, 'Convert Any File');
+  }
+
+  // Verify all 11 public pages in PUBLIC_PAGE_H1_MAP return unique, non-fallback H1s via buildSeoMetadata
+  const public11Paths = [
+    '/pricing',
+    '/about',
+    '/security',
+    '/privacy',
+    '/terms',
+    '/cookies',
+    '/dmca',
+    '/contact',
+    '/status',
+    '/blog',
+    '/api',
+  ] as const;
+  assert.equal(Object.keys(PUBLIC_PAGE_H1_MAP).length, 11);
+  const seenPublicH1s = new Set<string>();
+  for (const p of public11Paths) {
+    const r = resolveAppRoute(p);
+    const m = buildSeoMetadata(r, origin);
+    assert.equal(m.h1, PUBLIC_PAGE_H1_MAP[p], `PUBLIC_PAGE_H1_MAP mismatch for ${p}`);
+    assert.notEqual(m.h1, 'Convert Any File', `${p} leaked generic H1`);
+    assert.equal(seenPublicH1s.has(m.h1), false, `Duplicate H1 for ${p}`);
+    seenPublicH1s.add(m.h1);
+  }
+
+  // Homepage retains 'Convert Any File'
+  const homeMeta = buildSeoMetadata(resolveAppRoute('/'), origin);
+  assert.equal(homeMeta.h1, 'Convert Any File');
+
+  // Pair & format SSR HTML links to corresponding format guides
+  const docxPdfHtml = injectSeoIntoHtml(shellHtml, resolveAppRoute('/docx-to-pdf'), origin);
+  assert.equal(docxPdfHtml.includes('href="/blog/docx-to-pdf"'), true);
+
+  const pdfFmtHtml = injectSeoIntoHtml(shellHtml, resolveAppRoute('/pdf-converter'), origin);
+  assert.equal(pdfFmtHtml.includes('href="/blog/pdf-to-docx"'), true);
+
+  // RSS feed includes curated blog posts, enclosures, and direct guides
+  const rss = buildRssFeedXml(origin);
+  assert.equal(rss.includes('https://example.com/blog/pdf-to-word-complete-guide</link>'), true);
+  assert.equal(rss.includes('https://example.com/blog-cover/pdf-to-word-complete-guide.png'), true);
+  assert.equal(rss.includes('https://example.com/blog/'), true);
+
+  // Sitemap excludes non-direct & archive-wrapper blog URLs
+  const xml = buildSitemapXml(origin);
+  assert.equal(xml.includes('https://example.com/blog/heic-to-jpg</loc>'), false);
+  assert.equal(xml.includes('https://example.com/blog/docx-to-tgz</loc>'), false);
+  assert.equal(xml.includes('<changefreq>daily</changefreq>'), false);
+
+  // Zero legacy brand leakage across default-domain metadata, shell HTML, robots, llms, RSS, manifest, and sitemap
+  const defaultOrigin = 'https://zeloconvert.ai.studio';
+  const defaultHomeHtml = injectSeoIntoHtml(shellHtml, resolveAppRoute('/'), defaultOrigin);
+  const defaultBlogHtml = injectSeoIntoHtml(shellHtml, resolveAppRoute('/blog/pdf-to-docx'), defaultOrigin);
+  const combinedArtifacts = [
+    defaultHomeHtml,
+    defaultBlogHtml,
+    buildRobotsTxt(defaultOrigin),
+    buildLlmsTxt(defaultOrigin),
+    buildRssFeedXml(defaultOrigin),
+    buildWebManifest(defaultOrigin),
+    buildSitemapXml(defaultOrigin),
+  ].join('\n');
+  assert.equal(/cloudconvert|lunaweb/i.test(combinedArtifacts), false, 'Unexpected legacy brand leak in generated SEO artifacts');
+  assert.equal(buildSeoMetadata(resolveAppRoute('/')).canonicalUrl, 'https://zeloconvert.ai.studio/');
+});
+
+test('buildFaqPageJsonLd converts FAQ items into valid Schema.org FAQPage object', () => {
+  const items = [
+    { question: 'Is it free?', answer: 'Yes, 100% free.' },
+    { question: 'Are files secure?', answer: 'Deleted in 15 minutes.' },
+  ];
+  const ld = buildFaqPageJsonLd(items);
+  assert.ok(ld);
+  assert.equal(ld['@context'], 'https://schema.org');
+  assert.equal(ld['@type'], 'FAQPage');
+  const mainEntity = ld['mainEntity'] as Array<any>;
+  assert.equal(mainEntity.length, 2);
+  assert.equal(mainEntity[0]['@type'], 'Question');
+  assert.equal(mainEntity[0]['name'], 'Is it free?');
+  assert.equal(mainEntity[0]['acceptedAnswer']['@type'], 'Answer');
+  assert.equal(mainEntity[0]['acceptedAnswer']['text'], 'Yes, 100% free.');
+
+  assert.equal(buildFaqPageJsonLd([]), null);
+});
+
+test('validateJsonLd checks schema fields and logs errors on invalid payloads', () => {
+  assert.equal(validateJsonLd({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: [{ '@type': 'Question', name: 'Q', acceptedAnswer: { '@type': 'Answer', text: 'A' } }] }), true);
+  assert.equal(validateJsonLd({}), false);
+  assert.equal(validateJsonLd([]), false);
+  assert.equal(validateJsonLd({ '@context': 'https://schema.org' }), false);
+  assert.equal(validateJsonLd({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: [] }), false);
+  assert.equal(validateJsonLd({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: [{ '@type': 'Question', name: ' ', acceptedAnswer: { '@type': 'Answer', text: 'A' } }] }), false);
+  assert.equal(validateJsonLd({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [] }), false);
+  assert.equal(validateJsonLd({ '@context': 'https://schema.org', '@type': 'BlogPosting', headline: '' }), false);
+
+  for (const routePath of ['/', '/docx-to-pdf', '/blog/pdf-to-word-complete-guide', '/about']) {
+    const meta = buildSeoMetadata(resolveAppRoute(routePath), 'https://example.com');
+    assert.ok(meta.jsonLd.length > 0);
+    for (const ld of meta.jsonLd) {
+      assert.equal(validateJsonLd(ld), true, `Expected valid JSON-LD for ${routePath}: ${String(ld['@type'])}`);
+    }
+  }
+});
+
+test('buildSitemapXml includes optional lastmod for every URL defaulting to current date', () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const defaultXml = buildSitemapXml('https://example.com');
+  const urlCount = [...defaultXml.matchAll(/<url>/g)].length;
+  const todayLastmods = [...defaultXml.matchAll(new RegExp(`<lastmod>${today}</lastmod>`, 'g'))].length;
+  assert.ok(urlCount > 1000);
+  assert.equal(todayLastmods, urlCount);
+
+  const customXml = buildSitemapXml('https://example.com', { lastmod: '2026-12-01' });
+  const customLastmods = [...customXml.matchAll(/<lastmod>2026-12-01<\/lastmod>/g)].length;
+  assert.equal(customLastmods, urlCount);
+
+  const omittedXml = buildSitemapXml('https://example.com', { includeLastmod: false });
+  assert.equal(omittedXml.includes('<lastmod>'), false);
+  assert.equal([...omittedXml.matchAll(/<url>/g)].length, urlCount);
+});
+
+
+

@@ -1,0 +1,2443 @@
+import {
+  FORMAT_CATALOG,
+  type FormatCategoryId,
+  type FormatEntry,
+} from '../data/formats';
+import type { ActiveModalType } from '../types/converter';
+import {
+  getAllConvertibleSourceFormats,
+  getCatalogSummary,
+  getDefaultTargetForSource,
+  getFormatEntry,
+  getSupportedTargets,
+  isConversionSupported,
+  normalizeExtension,
+} from './conversionLogic';
+import {
+  BLOG_POSTS,
+  buildPairBlogArticle,
+  getAllPairBlogEntries,
+  isDirectPairConversion,
+  resolveBlogArticleBySlug,
+  type BlogPost,
+} from './blogData';
+
+export const BRAND_NAME = 'ZeloConvert';
+export const BRAND_SITE_URL = 'https://zeloconvert.ai.studio';
+export const BRAND_SUPPORT_EMAIL = 'support@zeloconvert.ai.studio';
+
+export function getResolvedFormatEntry(ext: string): FormatEntry | undefined {
+  return getFormatEntry(ext);
+}
+
+export interface CategoryRouteMeta {
+  id: FormatCategoryId;
+  slug: string;
+  title: string;
+  label: string;
+  defaultFrom: string;
+  defaultTo: string;
+}
+
+export interface ToolRouteMeta {
+  path: string;
+  section: 'Capture Websites' | 'PDF Tools' | 'Archives' | 'Compress Media';
+  title: string;
+  h1: string;
+  description: string;
+  heroLead: string;
+  defaultFrom: string;
+  defaultTo: string;
+  openUrlImport?: boolean;
+}
+
+export interface ApiPageRouteMeta {
+  path: string;
+  section:
+    | 'Convert Files'
+    | 'Capture Websites'
+    | 'Optimize Files'
+    | 'Other APIs'
+    | 'Integrations'
+    | 'Documentation';
+  label: string;
+  title: string;
+  h1: string;
+  description: string;
+  heroLead: string;
+  defaultFrom: string;
+  defaultTo: string;
+}
+
+export const CATEGORY_CONVERTER_ROUTES: CategoryRouteMeta[] = [
+  { id: 'documents', slug: 'document-converter', title: 'Document Converter', label: 'Documents', defaultFrom: 'DOCX', defaultTo: 'PDF' },
+  { id: 'images', slug: 'image-converter', title: 'Image Converter', label: 'Images', defaultFrom: 'PNG', defaultTo: 'JPG' },
+  { id: 'video', slug: 'video-converter', title: 'Video Converter', label: 'Video', defaultFrom: 'MP4', defaultTo: 'WEBM' },
+  { id: 'audio', slug: 'audio-converter', title: 'Audio Converter', label: 'Audio', defaultFrom: 'WAV', defaultTo: 'MP3' },
+  { id: 'spreadsheets', slug: 'spreadsheet-converter', title: 'Spreadsheet Converter', label: 'Spreadsheets', defaultFrom: 'CSV', defaultTo: 'XLSX' },
+  { id: 'slides', slug: 'presentation-converter', title: 'Presentation Converter', label: 'Slides', defaultFrom: 'PPTX', defaultTo: 'PDF' },
+  { id: 'ebooks', slug: 'ebook-converter', title: 'E-Book Converter', label: 'E-books', defaultFrom: 'EPUB', defaultTo: 'PDF' },
+  { id: 'archives', slug: 'archive-converter', title: 'Archive Converter', label: 'Archives', defaultFrom: 'ZIP', defaultTo: 'TAR' },
+  { id: 'vector', slug: 'vector-converter', title: 'Vector Converter', label: 'Vector', defaultFrom: 'SVG', defaultTo: 'PNG' },
+  { id: 'cad', slug: 'cad-converter', title: 'CAD Converter', label: 'CAD', defaultFrom: 'DXF', defaultTo: 'SVG' },
+  { id: 'fonts', slug: 'font-converter', title: 'Font Converter', label: 'Fonts', defaultFrom: 'TTF', defaultTo: 'WOFF' },
+];
+
+export const TOOL_ROUTES: ToolRouteMeta[] = [
+  {
+    path: '/save-website-pdf',
+    section: 'Capture Websites',
+    title: 'Save Website as PDF | ZeloConvert',
+    h1: 'Save Website as PDF',
+    description:
+      'Convert any web page or HTML markup file into a clean, print-ready PDF document online with customizable page size and layout.',
+    heroLead:
+      'Import a webpage URL or upload HTML markup to export clean, portable PDF files right from your browser.',
+    defaultFrom: 'HTML',
+    defaultTo: 'PDF',
+    openUrlImport: true,
+  },
+  {
+    path: '/website-png-screenshot',
+    section: 'Capture Websites',
+    title: 'Website PNG Screenshot | ZeloConvert',
+    h1: 'Website PNG Screenshot',
+    description:
+      'Render crisp lossless PNG captures and full-resolution images from documents, vector pages, and imported web URLs directly in your browser.',
+    heroLead:
+      'Capture and export sharp transparent or full-resolution PNG output from uploaded files or web URLs.',
+    defaultFrom: 'HTML',
+    defaultTo: 'PNG',
+    openUrlImport: true,
+  },
+  {
+    path: '/website-jpg-screenshot',
+    section: 'Capture Websites',
+    title: 'Website JPG Screenshot | ZeloConvert',
+    h1: 'Website JPG Screenshot',
+    description:
+      'Generate lightweight JPG snapshots from web URLs, HTML pages, and rendered PDF documents with adjustable quality controls.',
+    heroLead:
+      'Convert imported web URLs and PDF pages into compressed, share-ready JPG screenshots.',
+    defaultFrom: 'HTML',
+    defaultTo: 'JPG',
+    openUrlImport: true,
+  },
+  {
+    path: '/pdf-a',
+    section: 'PDF Tools',
+    title: 'Convert to PDF/A | ZeloConvert',
+    h1: 'Convert to PDF/A',
+    description:
+      'Turn Word DOCX, Markdown, HTML, images, and spreadsheets into standardized archival PDF documents straight from your browser free.',
+    heroLead:
+      'Produce self-contained, archival-grade PDF output from DOCX, TXT, HTML, Markdown, and raster images.',
+    defaultFrom: 'DOCX',
+    defaultTo: 'PDF',
+  },
+  {
+    path: '/compress-pdf',
+    section: 'PDF Tools',
+    title: 'Compress PDF | ZeloConvert',
+    h1: 'Compress PDF',
+    description:
+      'Optimize PDF file size or export high-efficiency raster and document outputs with per-job DPI, rendering, and quality settings free.',
+    heroLead:
+      'Optimize document output size and rendering DPI before downloading clean, self-contained files.',
+    defaultFrom: 'PDF',
+    defaultTo: 'DOCX',
+  },
+  {
+    path: '/merge-pdf',
+    section: 'PDF Tools',
+    title: 'Merge & Package PDF | ZeloConvert',
+    h1: 'Merge & Package PDF',
+    description:
+      'Queue multiple PDF files and batch-package or convert them together into a single ZIP bundle or clean document output free online.',
+    heroLead:
+      'Add multiple PDFs to package cleanly or convert your document queue in a single batch workflow.',
+    defaultFrom: 'PDF',
+    defaultTo: 'ZIP',
+  },
+  {
+    path: '/pdf-ocr',
+    section: 'PDF Tools',
+    title: 'PDF Text & OCR Extraction | ZeloConvert',
+    h1: 'PDF Text Extraction',
+    description:
+      'Extract searchable plain text, clean Markdown, and editable DOCX content directly from uploaded PDF files in seconds right in your browser.',
+    heroLead:
+      'Extract text and structured content from PDF documents into clean TXT, Markdown, or DOCX output.',
+    defaultFrom: 'PDF',
+    defaultTo: 'TXT',
+  },
+  {
+    path: '/create-zip-archive',
+    section: 'Archives',
+    title: 'Create ZIP Archive | ZeloConvert',
+    h1: 'Create ZIP Archive',
+    description:
+      'Package documents, images, audio, fonts, or existing TAR/TGZ archives into standard portable ZIP containers online free in your browser.',
+    heroLead:
+      'Bundle files or repackage TAR/GZIP inputs into portable, ZipSlip-safe ZIP archives.',
+    defaultFrom: 'TAR',
+    defaultTo: 'ZIP',
+  },
+  {
+    path: '/extract-zip-archive',
+    section: 'Archives',
+    title: 'Extract & Convert Archive | ZeloConvert',
+    h1: 'Extract & Repackage Archive',
+    description:
+      'Unpack and safely convert ZIP, TAR, TGZ, and GZ archives online free with strict ZipSlip path-traversal checks inside isolated job folders.',
+    heroLead:
+      'Convert and safely inspect ZIP, TAR, and GZ archives inside isolated temporary server sandboxes.',
+    defaultFrom: 'ZIP',
+    defaultTo: 'TAR',
+  },
+  {
+    path: '/compress-png',
+    section: 'Compress Media',
+    title: 'Compress PNG | ZeloConvert',
+    h1: 'Compress PNG Images',
+    description:
+      'Reduce PNG image file size using lossless optimization or high-efficiency WEBP encoding powered by bundled Sharp & libvips free in browser.',
+    heroLead:
+      'Shrink heavy PNG graphics into crisp WEBP or tuned raster files with per-job quality sliders.',
+    defaultFrom: 'PNG',
+    defaultTo: 'WEBP',
+  },
+  {
+    path: '/compress-jpg',
+    section: 'Compress Media',
+    title: 'Compress JPG | ZeloConvert',
+    h1: 'Compress JPG Images',
+    description:
+      'Optimize JPG photographs online free with custom compression quality, resizing dimensions, and EXIF metadata stripping right in your browser.',
+    heroLead:
+      'Compress large JPG photos to lightweight WEBP or strip EXIF overhead while keeping sharp detail.',
+    defaultFrom: 'JPG',
+    defaultTo: 'WEBP',
+  },
+  {
+    path: '/compress-video',
+    section: 'Compress Media',
+    title: 'ZeloConvert Compress Video Online — Reduce MP4 Free',
+    h1: 'Compress Video Free',
+    description:
+      'Reduce MP4, MOV, MKV, and AVI file sizes online with ZeloConvert compress video tool. Downscale to 720p or 480p and tune CRF bitrate free.',
+    heroLead:
+      'Shrink large MP4, MOV, and MKV clips with ZeloConvert compress video — adjust CRF quality, 720p/480p/360p resolution, and FPS free without watermarks.',
+    defaultFrom: 'MP4',
+    defaultTo: 'WEBM',
+  },
+];
+
+export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
+  {
+    path: '/apis/file-conversion',
+    section: 'Convert Files',
+    label: 'File Conversion API',
+    title: 'File Conversion REST API (/v2/jobs) | ZeloConvert',
+    h1: 'File Conversion API',
+    description:
+      'Automate import/url, convert, and export/url pipelines across 99 live engines and 218 cataloged entries using POST /api/v2/jobs.',
+    heroLead:
+      'Run automated import, convert, and export tasks programmatically via our live REST v2 jobs endpoint.',
+    defaultFrom: 'DOCX',
+    defaultTo: 'PDF',
+  },
+  {
+    path: '/apis/office-to-pdf',
+    section: 'Convert Files',
+    label: 'Office to PDF API',
+    title: 'Office to PDF API | ZeloConvert',
+    h1: 'Office to PDF API',
+    description:
+      'Convert DOCX, XLSX, PPTX, RTF, and ODT office files into clean PDF documents programmatically with custom DPI via POST /api/v2/jobs.',
+    heroLead:
+      'Automate server-side DOCX, XLSX, and PPTX to PDF pipelines using single-call JSON job definitions.',
+    defaultFrom: 'DOCX',
+    defaultTo: 'PDF',
+  },
+  {
+    path: '/apis/iwork-to-pdf',
+    section: 'Convert Files',
+    label: 'iWork to PDF API',
+    title: 'iWork & Document Packaging API | ZeloConvert',
+    h1: 'iWork & Document Packaging API',
+    description:
+      'Integrate document archival, metadata inspection, and automated PDF conversion workflows programmatically using our unified REST v2 Jobs API.',
+    heroLead:
+      'Submit structured document tasks and automated archive packaging jobs through /api/v2/jobs.',
+    defaultFrom: 'ODT',
+    defaultTo: 'PDF',
+  },
+  {
+    path: '/apis/pdf-to-office',
+    section: 'Convert Files',
+    label: 'PDF to Office API',
+    title: 'PDF to Office API | ZeloConvert',
+    h1: 'PDF to Office API',
+    description:
+      'Extract editable DOCX documents, clean HTML, Markdown, and plain text from PDF files programmatically using the ZeloConvert REST v2 API.',
+    heroLead:
+      'Turn fixed-layout PDF inputs into structured DOCX, TXT, or Markdown via simple REST tasks.',
+    defaultFrom: 'PDF',
+    defaultTo: 'DOCX',
+  },
+  {
+    path: '/apis/video-encoding',
+    section: 'Convert Files',
+    label: 'Video Encoding API',
+    title: 'Video Encoding API | ZeloConvert',
+    h1: 'Video Encoding API',
+    description:
+      'Transcode MP4, WEBM, MKV, MOV, and audio streams programmatically with custom codec, bitrate, resolution, and CRF flags via POST /api/v2/jobs.',
+    heroLead:
+      'Automate FFmpeg video transcoding, resolution scaling, and audio extraction through /api/v2/jobs.',
+    defaultFrom: 'MP4',
+    defaultTo: 'WEBM',
+  },
+  {
+    path: '/apis/markdown-for-llms',
+    section: 'Convert Files',
+    label: 'Markdown for LLMs',
+    title: 'Markdown for LLMs API | ZeloConvert',
+    h1: 'Markdown Conversion API',
+    description:
+      'Transform DOCX, PDF, HTML, EPUB, and TXT sources into clean normalized Markdown pipelines over REST using POST /api/v2/jobs workflows.',
+    heroLead:
+      'Ingest documents, ebooks, and HTML into structured Markdown automatically with import/convert/export jobs.',
+    defaultFrom: 'PDF',
+    defaultTo: 'MD',
+  },
+  {
+    path: '/apis/html-to-pdf',
+    section: 'Capture Websites',
+    label: 'HTML to PDF API',
+    title: 'HTML to PDF API | ZeloConvert',
+    h1: 'HTML to PDF API',
+    description:
+      'Fetch HTML files or remote web URLs and convert them into paginated PDF documents programmatically via POST /api/v2/jobs with SSRF checks.',
+    heroLead:
+      'Convert remote HTML and markup payloads into downloadable PDF files with automatic SSRF validation.',
+    defaultFrom: 'HTML',
+    defaultTo: 'PDF',
+  },
+  {
+    path: '/apis/website-screenshot',
+    section: 'Capture Websites',
+    label: 'Website Screenshot API',
+    title: 'Website Screenshot API | ZeloConvert',
+    h1: 'Website Screenshot API',
+    description:
+      'Capture and render crisp PNG or JPG previews from web imports and document assets programmatically via POST /api/v2/jobs REST pipelines.',
+    heroLead:
+      'Automate raster PNG and JPG image generation from URL imports and vector/document sources.',
+    defaultFrom: 'PDF',
+    defaultTo: 'PNG',
+  },
+  {
+    path: '/apis/compress-pdf',
+    section: 'Optimize Files',
+    label: 'Compress PDF API',
+    title: 'Compress PDF API | ZeloConvert',
+    h1: 'Compress PDF API',
+    description:
+      'Control rendering DPI, target format, and document payload efficiency programmatically using REST v2 jobs with automatic 15-minute deletion.',
+    heroLead:
+      'Tune DPI and target format options on document pipelines directly inside /api/v2/jobs requests.',
+    defaultFrom: 'DOCX',
+    defaultTo: 'PDF',
+  },
+  {
+    path: '/apis/compress-images',
+    section: 'Optimize Files',
+    label: 'Compress Images API',
+    title: 'Compress Images API | ZeloConvert',
+    h1: 'Compress Images API',
+    description:
+      'Batch resize images, re-encode to WEBP/AVIF, and strip EXIF metadata via Sharp & libvips programmatically using our REST conversion Jobs API.',
+    heroLead:
+      'Run high-speed WEBP, AVIF, PNG, and JPEG optimization workflows with exact quality and dimension flags.',
+    defaultFrom: 'PNG',
+    defaultTo: 'WEBP',
+  },
+  {
+    path: '/apis/merge-pdf',
+    section: 'Other APIs',
+    label: 'Merge PDF API',
+    title: 'Merge & Batch PDF API | ZeloConvert',
+    h1: 'Batch PDF & Archive API',
+    description:
+      'Combine and package multi-file conversion jobs or bundle finished PDF outputs into clean ZIP downloads via POST /api/v2/jobs REST pipelines.',
+    heroLead:
+      'Orchestrate multi-file tasks and batch ZIP exports inside isolated per-job workspaces.',
+    defaultFrom: 'PDF',
+    defaultTo: 'ZIP',
+  },
+  {
+    path: '/apis/thumbnails',
+    section: 'Other APIs',
+    label: 'Thumbnail API',
+    title: 'Thumbnail Generation API | ZeloConvert',
+    h1: 'Thumbnail API',
+    description:
+      'Generate sized PNG, JPG, and WEBP thumbnails from PDF documents, SVG vectors, and high-res images programmatically over POST /api/v2/jobs.',
+    heroLead:
+      'Create fast custom-width raster thumbnails for PDFs, SVGs, and media assets via /api/v2/jobs.',
+    defaultFrom: 'SVG',
+    defaultTo: 'PNG',
+  },
+  {
+    path: '/apis/watermark',
+    section: 'Other APIs',
+    label: 'Watermark & Transforms API',
+    title: 'Image & Media Transforms API | ZeloConvert',
+    h1: 'Image & Media Transforms API',
+    description:
+      'Apply rotation, grayscale filters, quality tuning, dimensions, and format transcoding in automated conversion pipelines via POST /api/v2/jobs.',
+    heroLead:
+      'Pass image transform options such as rotation, grayscale, width, height, and quality inside JSON jobs.',
+    defaultFrom: 'PNG',
+    defaultTo: 'JPG',
+  },
+  {
+    path: '/integrations',
+    section: 'Integrations',
+    label: 'No-Code Automation',
+    title: 'Webhook & No-Code Integrations | ZeloConvert',
+    h1: 'Automation & Integrations',
+    description:
+      'Connect POST /api/v2/jobs HTTP webhooks and standard JSON payloads directly with your Zapier, Make, n8n workflows, and cloud pipelines.',
+    heroLead:
+      'Connect standard HTTP POST /api/v2/jobs payloads directly to Zapier, Make, n8n, or backend queues.',
+    defaultFrom: 'DOCX',
+    defaultTo: 'PDF',
+  },
+  {
+    path: '/mcp-server',
+    section: 'Integrations',
+    label: 'MCP Server',
+    title: 'Model Context Protocol Tooling API | ZeloConvert',
+    h1: 'Programmatic Tooling & REST Schema',
+    description:
+      'Discover structured JSON input/output schemas and conversion capabilities from our open /api/formats and /api/v2/jobs endpoints.',
+    heroLead:
+      'Inspect live conversion formats and trigger deterministic file conversion tasks over standard REST JSON.',
+    defaultFrom: 'JSON',
+    defaultTo: 'CSV',
+  },
+  {
+    path: '/docs',
+    section: 'Documentation',
+    label: 'API Documentation',
+    title: 'REST v2 API Documentation | ZeloConvert',
+    h1: 'API Documentation',
+    description:
+      'Complete task schema, multipart file upload, import/url, and export/url API documentation for the live ZeloConvert REST v2 jobs endpoint.',
+    heroLead:
+      'Test live JSON requests and explore supported format parameters right inside the API Console.',
+    defaultFrom: 'DOCX',
+    defaultTo: 'PDF',
+  },
+  {
+    path: '/docs/getting-started/quickstart-guide',
+    section: 'Documentation',
+    label: 'Quickstart Guide',
+    title: 'API Quickstart Guide | ZeloConvert',
+    h1: 'API Quickstart Guide',
+    description:
+      'Send your first import/url, convert, and export/url conversion job to POST /api/v2/jobs in under a minute with live interactive examples.',
+    heroLead:
+      'Follow a three-step task pipeline (import/url -> convert -> export/url) and run it live below.',
+    defaultFrom: 'TXT',
+    defaultTo: 'PDF',
+  },
+  {
+    path: '/job-builder',
+    section: 'Documentation',
+    label: 'Job Builder',
+    title: 'Interactive API Job Builder | ZeloConvert',
+    h1: 'Interactive Job Builder',
+    description:
+      'Build, customize, and execute multi-task /api/v2/jobs JSON payloads visually from your browser with instant live download previews.',
+    heroLead:
+      'Configure conversion formats, preview generated JSON requests, and execute real jobs live.',
+    defaultFrom: 'DOCX',
+    defaultTo: 'PDF',
+  },
+];
+
+export type InfoRouteSlug =
+  | 'pricing'
+  | 'security'
+  | 'api'
+  | 'about'
+  | 'blog'
+  | 'privacy'
+  | 'terms'
+  | 'cookies'
+  | 'dmca'
+  | 'imprint'
+  | 'contact'
+  | 'status'
+  | 'login'
+  | 'register'
+  | 'verifyEmail'
+  | 'dashboard'
+  | 'admin';
+
+export interface InfoPageMeta {
+  title: string;
+  description: string;
+  h1: string;
+  heroLead: string;
+}
+
+const CATALOG_SUMMARY_SNAPSHOT = getCatalogSummary();
+
+export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
+  pricing: {
+    title: 'Free & Unlimited Access | ZeloConvert',
+    description:
+      '100% free unlimited browser file conversions, 150 MB upload cap, and free workspace API keys with zero credits, subscriptions, or paywalls.',
+    h1: 'Free & Transparent Access',
+    heroLead:
+      'ZeloConvert is 100% free with zero paid subscriptions, credit card prompts, or paywalls across browser queues and workspace API keys.',
+  },
+  security: {
+    title: 'Security & File Isolation | ZeloConvert',
+    description:
+      'Isolated per-job server directories, SSRF/ZipSlip protection, and 15-minute auto-deletion. Independent workspace with explicit scope boundaries.',
+    h1: 'Security & File Isolation',
+    heroLead:
+      'Technical safeguards built into ZeloConvert protect temporary job artifacts, archive extractions, and remote URL imports with 15-minute auto-deletion.',
+  },
+  api: {
+    title: 'File Conversion REST API (/v2/jobs) | ZeloConvert',
+    description: `Automate import/url, convert, and export/url pipelines across ${CATALOG_SUMMARY_SNAPSHOT.convertibleSourceFormatsCount} live conversion engines (${CATALOG_SUMMARY_SNAPSHOT.totalCatalogedFormats} cataloged entries) via POST /api/v2/jobs.`,
+    h1: 'File Conversion API',
+    heroLead: `Automate import, convert, and export pipelines across ${CATALOG_SUMMARY_SNAPSHOT.convertibleSourceFormatsCount} live conversion engines via REST v2 POST /api/v2/jobs.`,
+  },
+  about: {
+    title: 'About ZeloConvert | ZeloConvert',
+    description:
+      'Independent open-engine conversion platform running bundled Sharp, PDF.js, PDF-Lib, SheetJS, Mammoth, Archiver and static FFmpeg engines.',
+    h1: 'About ZeloConvert',
+    heroLead: `Independent open-engine conversion workspace supporting ${CATALOG_SUMMARY_SNAPSHOT.uniqueFormatsCount} unique formats (${CATALOG_SUMMARY_SNAPSHOT.convertibleSourceFormatsCount} live engines across 11 categories).`,
+  },
+  blog: {
+    title: 'Format Conversion Guides & Technical Blog | ZeloConvert',
+    description:
+      'In-depth file format comparisons, technical specs, SEO guides, and conversion workflows covering every direct format pair on ZeloConvert.',
+    h1: 'Format Conversion Guides & Technical Blog',
+    heroLead:
+      'Technical format comparisons, encoding tradeoffs, and step-by-step workflows covering verified direct conversion pairs across ZeloConvert.',
+  },
+  privacy: {
+    title: 'Privacy Policy | ZeloConvert',
+    description:
+      'Your files stay private inside ephemeral isolated job folders for at most 15 minutes and are never mined, profiled, or fingerprinted.',
+    h1: 'Privacy Policy',
+    heroLead:
+      'How ZeloConvert processes uploaded documents inside isolated 15-minute job folders with privacy-first, zero-fingerprinting analytics.',
+  },
+  terms: {
+    title: 'Terms of Service | ZeloConvert',
+    description:
+      'Best-effort usage terms, 150 MB upload size limits, 15-minute automatic file retention, and REST API rules for ZeloConvert.',
+    h1: 'Terms of Service',
+    heroLead:
+      'Usage rules, 150 MB upload boundaries, 15-minute ephemeral retention terms, and REST v2 Jobs API guidelines for ZeloConvert.',
+  },
+  cookies: {
+    title: 'Cookie & Privacy Preferences | ZeloConvert',
+    description:
+      'Zero invasive tracking cookies or device fingerprinting. Manage analytics opt-out preferences and read Google AdSense cookie disclosures.',
+    h1: 'Cookie & Privacy Preferences',
+    heroLead:
+      'Manage your privacy preferences and review how ZeloConvert uses minimal functional browser storage without cross-site fingerprinting.',
+  },
+  dmca: {
+    title: 'DMCA & Copyright Policy | ZeloConvert',
+    description:
+      'Copyright compliance notice, DMCA takedown instructions, and 15-minute automated ephemeral file removal for ZeloConvert.',
+    h1: 'DMCA & Copyright Policy',
+    heroLead:
+      'Copyright compliance notice, DMCA takedown procedures, and confirmation of automated 15-minute ephemeral file removal.',
+  },
+  imprint: {
+    title: 'Imprint & Operator Notice | ZeloConvert',
+    description:
+      'Independent operator disclosure, open-engine service scope, and support contact details for ZeloConvert (zeloconvert.ai.studio).',
+    h1: 'Imprint & Independent Operator Notice',
+    heroLead:
+      'Independent operator disclosure, domain ownership, and support contact details for ZeloConvert (zeloconvert.ai.studio).',
+  },
+  contact: {
+    title: 'Contact Support | ZeloConvert',
+    description:
+      'Reach ZeloConvert support at support@zeloconvert.ai.studio or submit a tracked support inquiry with an instant reference ID online.',
+    h1: 'Contact Support',
+    heroLead:
+      'Submit bug reports, conversion questions, API inquiries, or copyright notices directly to ZeloConvert support.',
+  },
+  status: {
+    title: 'Conversion Engine Status | ZeloConvert',
+    description:
+      'Real-time live health telemetry and queue metrics for bundled FFmpeg, Sharp/libvips, PDF.js, SheetJS, and archive conversion workers.',
+    h1: 'Conversion Engine Status',
+    heroLead:
+      'Live server readiness, bundled worker engine checks, memory telemetry, and queue diagnostics across ZeloConvert.',
+  },
+  login: {
+    title: 'Sign In to Account | ZeloConvert',
+    description:
+      'Sign in to your ZeloConvert account to view real conversion history, manage saved presets, configure webhooks, and copy free API keys.',
+    h1: 'Sign In to ZeloConvert',
+    heroLead:
+      'Sign in to access saved conversion presets, live webhook logs, and your free workspace API key.',
+  },
+  register: {
+    title: 'Create Free Account | ZeloConvert',
+    description:
+      'Create a free verified ZeloConvert account to access unlimited conversions, saved format presets, live webhooks, and secret API keys.',
+    h1: 'Create Free ZeloConvert Account',
+    heroLead:
+      'Create a free account to organize conversion presets, track job history, and manage workspace API credentials.',
+  },
+  verifyEmail: {
+    title: 'Verify Your Email | ZeloConvert',
+    description:
+      'Confirm your email address using the verification link or 6-digit code sent to your inbox before opening your free ZeloConvert Dashboard.',
+    h1: 'Verify Your Email Address',
+    heroLead:
+      'Confirm your 6-digit verification code or email link to activate your free ZeloConvert Dashboard.',
+  },
+  dashboard: {
+    title: 'Account Dashboard | ZeloConvert',
+    description:
+      'Free unlimited conversion dashboard with real job activity charts, saved format presets, live webhooks, API key rotation, and settings.',
+    h1: 'Workspace Account Dashboard',
+    heroLead:
+      'Inspect your recent conversion history, saved format presets, webhook endpoints, and workspace API keys.',
+  },
+  admin: {
+    title: 'Admin Console | ZeloConvert',
+    description:
+      'Restricted platform administration workspace for managing users, roles, conversion queues, Firestore directory, and runtime limits.',
+    h1: 'Platform Admin Console',
+    heroLead:
+      'Restricted administration workspace for platform operations, user directory management, and runtime monitoring.',
+  },
+};
+
+export const PUBLIC_PAGE_H1_MAP = {
+  '/pricing': INFO_PAGE_META.pricing.h1,
+  '/about': INFO_PAGE_META.about.h1,
+  '/security': INFO_PAGE_META.security.h1,
+  '/privacy': INFO_PAGE_META.privacy.h1,
+  '/terms': INFO_PAGE_META.terms.h1,
+  '/cookies': INFO_PAGE_META.cookies.h1,
+  '/dmca': INFO_PAGE_META.dmca.h1,
+  '/contact': INFO_PAGE_META.contact.h1,
+  '/status': INFO_PAGE_META.status.h1,
+  '/blog': INFO_PAGE_META.blog.h1,
+  '/api': INFO_PAGE_META.api.h1,
+} as const satisfies Record<string, string>;
+
+export function getInfoPageMeta(page: InfoRouteSlug, apiPage?: ApiPageRouteMeta): InfoPageMeta {
+  if (apiPage) {
+    return {
+      title: apiPage.title,
+      description: apiPage.description,
+      h1: apiPage.h1,
+      heroLead: apiPage.heroLead,
+    };
+  }
+  return INFO_PAGE_META[page];
+}
+
+export const INFO_ROUTE_PATHS: Record<InfoRouteSlug, string> = {
+  pricing: '/pricing',
+  security: '/security',
+  api: '/apis/file-conversion',
+  about: '/about',
+  blog: '/blog',
+  privacy: '/privacy',
+  terms: '/terms',
+  cookies: '/cookies',
+  dmca: '/dmca',
+  imprint: '/about#imprint',
+  contact: '/contact',
+  status: '/status',
+  login: '/login',
+  register: '/register',
+  verifyEmail: '/verify-email',
+  dashboard: '/dashboard',
+  admin: '/admin',
+};
+
+export type ResolvedAppRoute =
+  | { kind: 'home'; path: '/'; defaultFrom: 'DOCX'; defaultTo: 'PDF'; isFallback?: boolean; searchQuery?: string }
+  | { kind: 'pair'; path: string; from: string; to: string; fromEntry?: FormatEntry; toEntry?: FormatEntry; directSupported?: boolean }
+  | { kind: 'format'; path: string; ext: string; entry: FormatEntry; defaultFrom: string; defaultTo: string }
+  | { kind: 'category'; path: string; category: CategoryRouteMeta; defaultFrom: string; defaultTo: string }
+  | { kind: 'tool'; path: string; tool: ToolRouteMeta; defaultFrom: string; defaultTo: string }
+  | {
+      kind: 'info';
+      path: string;
+      page: InfoRouteSlug;
+      modal?: ActiveModalType;
+      scrollTarget?: string;
+      apiPage?: ApiPageRouteMeta;
+    }
+  | { kind: 'blogArticle'; path: string; articleId: string; article: BlogPost; page: 'blog' }
+  | { kind: 'blogPairArticle'; path: string; from: string; to: string; page: 'blog' };
+
+export interface SeoHowToStep {
+  name: string;
+  text: string;
+}
+
+export interface SeoFaqItem {
+  question: string;
+  answer: string;
+}
+
+export function validateJsonLd(obj: unknown): boolean {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+    console.error('JSON-LD validation failed: Object is null, an array, or not an object', obj);
+    return false;
+  }
+
+  const record = obj as Record<string, unknown>;
+  const context = record['@context'];
+  const schemaType = record['@type'];
+  if (
+    typeof context !== 'string' ||
+    context.trim().length === 0 ||
+    typeof schemaType !== 'string' ||
+    schemaType.trim().length === 0
+  ) {
+    console.error('JSON-LD validation failed: Missing @context or @type', obj);
+    return false;
+  }
+
+  if (schemaType === 'FAQPage') {
+    const mainEntity = record['mainEntity'];
+    if (!Array.isArray(mainEntity) || mainEntity.length === 0) {
+      console.error('FAQPage JSON-LD validation failed: mainEntity array is missing or empty', obj);
+      return false;
+    }
+    for (const q of mainEntity) {
+      if (!q || typeof q !== 'object' || Array.isArray(q)) {
+        console.error('FAQPage JSON-LD validation failed: Invalid Question entity', q);
+        return false;
+      }
+      const qRec = q as Record<string, unknown>;
+      if (
+        qRec['@type'] !== 'Question' ||
+        typeof qRec['name'] !== 'string' ||
+        qRec['name'].trim().length === 0 ||
+        !Object.prototype.hasOwnProperty.call(qRec, 'acceptedAnswer')
+      ) {
+        console.error('FAQPage JSON-LD validation failed: Invalid Question entity', q);
+        return false;
+      }
+      const ans = qRec['acceptedAnswer'];
+      if (!ans || typeof ans !== 'object' || Array.isArray(ans)) {
+        console.error('FAQPage JSON-LD validation failed: Invalid Answer entity', ans);
+        return false;
+      }
+      const ansRec = ans as Record<string, unknown>;
+      if (
+        ansRec['@type'] !== 'Answer' ||
+        typeof ansRec['text'] !== 'string' ||
+        ansRec['text'].trim().length === 0
+      ) {
+        console.error('FAQPage JSON-LD validation failed: Invalid Answer entity', ans);
+        return false;
+      }
+    }
+  } else if (schemaType === 'BreadcrumbList') {
+    if (!Array.isArray(record['itemListElement']) || record['itemListElement'].length === 0) {
+      console.error('BreadcrumbList JSON-LD validation failed: itemListElement array is missing or empty', obj);
+      return false;
+    }
+  } else if (schemaType === 'HowTo') {
+    if (
+      typeof record['name'] !== 'string' ||
+      record['name'].trim().length === 0 ||
+      !Array.isArray(record['step']) ||
+      record['step'].length === 0
+    ) {
+      console.error('HowTo JSON-LD validation failed: Missing name or non-empty step array', obj);
+      return false;
+    }
+  } else if (schemaType === 'BlogPosting') {
+    if (typeof record['headline'] !== 'string' || record['headline'].trim().length === 0) {
+      console.error('BlogPosting JSON-LD validation failed: Missing headline', obj);
+      return false;
+    }
+  } else if (
+    schemaType === 'WebApplication' ||
+    schemaType === 'Organization' ||
+    schemaType === 'WebSite' ||
+    schemaType === 'ItemList' ||
+    schemaType === 'WebPage' ||
+    schemaType === 'AboutPage' ||
+    schemaType === 'ContactPage'
+  ) {
+    if (typeof record['name'] !== 'string' || record['name'].trim().length === 0) {
+      console.error(`${schemaType} JSON-LD validation failed: Missing name`, obj);
+      return false;
+    }
+  }
+
+  return true;
+}
+
+export function buildFaqPageJsonLd(faqItems: SeoFaqItem[]): Record<string, unknown> | null {
+  if (!faqItems || faqItems.length === 0) {
+    return null;
+  }
+  const obj = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqItems.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.answer,
+      },
+    })),
+  };
+  if (!validateJsonLd(obj)) {
+    return null;
+  }
+  return obj;
+}
+
+export interface SeoMetadata {
+  title: string;
+  description: string;
+  canonicalUrl: string;
+  ogTitle: string;
+  ogDescription: string;
+  ogUrl: string;
+  ogType: 'website' | 'article';
+  ogImageUrl?: string;
+  ogSiteName: string;
+  twitterCard: 'summary_large_image';
+  twitterTitle: string;
+  twitterDescription: string;
+  keywords?: string[];
+  h1: string;
+  heroLead: string;
+  howToTitle: string;
+  howToSteps: SeoHowToStep[];
+  faqTitle: string;
+  faqItems: SeoFaqItem[];
+  jsonLd: Array<Record<string, unknown>>;
+  robots?: string;
+}
+
+export function getCategorySlug(id: FormatCategoryId): string {
+  return CATEGORY_CONVERTER_ROUTES.find((c) => c.id === id)?.slug ?? 'document-converter';
+}
+
+export function getCategoryRouteMeta(id: FormatCategoryId): CategoryRouteMeta {
+  return CATEGORY_CONVERTER_ROUTES.find((c) => c.id === id) ?? CATEGORY_CONVERTER_ROUTES[0];
+}
+
+export function getFormatPath(ext: string): string {
+  return `/${normalizeExtension(ext).toLowerCase()}-converter`;
+}
+
+export function getPairPath(from: string, to: string): string {
+  return `/${normalizeExtension(from).toLowerCase()}-to-${normalizeExtension(to).toLowerCase()}`;
+}
+
+export function resolveAppRoute(pathname: string, search = '', hash = ''): ResolvedAppRoute {
+  let searchQuery = '';
+  try {
+    const params = new URLSearchParams(search);
+    const qFrom = params.get('from');
+    const qTo = params.get('to');
+    searchQuery = (params.get('q') || '').trim();
+    if (qFrom && qTo) {
+      const from = normalizeExtension(qFrom);
+      const to = normalizeExtension(qTo);
+      if (isConversionSupported(from, to)) {
+        return {
+          kind: 'pair',
+          path: getPairPath(from, to),
+          from,
+          to,
+          fromEntry: getResolvedFormatEntry(from),
+          toEntry: getResolvedFormatEntry(to),
+          directSupported: true,
+        };
+      }
+    }
+  } catch {
+    // ignore malformed query strings
+  }
+
+  const rawHashFromPath = pathname.includes('#') ? pathname.slice(pathname.indexOf('#')) : '';
+  const cleanHash = (hash || rawHashFromPath).replace(/^#/, '').trim().toLowerCase();
+  const clean = pathname.split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
+  const lower = clean.toLowerCase();
+
+  if (lower === '/') {
+    return {
+      kind: 'home',
+      path: '/',
+      defaultFrom: 'DOCX',
+      defaultTo: 'PDF',
+      ...(searchQuery ? { searchQuery } : {}),
+    };
+  }
+
+  // Dedicated tool pages (/save-website-pdf, /compress-pdf, /compress-png, ...)
+  const toolMatch = TOOL_ROUTES.find((t) => t.path === lower);
+  if (toolMatch) {
+    return {
+      kind: 'tool',
+      path: toolMatch.path,
+      tool: toolMatch,
+      defaultFrom: toolMatch.defaultFrom,
+      defaultTo: toolMatch.defaultTo,
+    };
+  }
+
+  // Dedicated API, integration, and docs routes (/apis/*, /integrations, /mcp-server, /docs*, /job-builder)
+  const apiMatch = API_PAGE_ROUTES.find((a) => a.path === lower);
+  if (apiMatch) {
+    return {
+      kind: 'info',
+      path: apiMatch.path,
+      page: 'api',
+      modal: 'api',
+      apiPage: apiMatch,
+    };
+  }
+
+  // Pair route: /:from-to-:to or /convert/:from-to-:to
+  const pairMatch = lower.match(/^(?:\/convert)?\/([a-z0-9]+(?:\.[a-z0-9]+)*)-to-([a-z0-9]+(?:\.[a-z0-9]+)*)$/);
+  if (pairMatch) {
+    const from = normalizeExtension(pairMatch[1]);
+    const to = normalizeExtension(pairMatch[2]);
+    const fromEntry = getResolvedFormatEntry(from);
+    const toEntry = getResolvedFormatEntry(to);
+    const directSupported = isConversionSupported(from, to);
+    if (from !== to && ((fromEntry && toEntry) || directSupported)) {
+      return {
+        kind: 'pair',
+        path: getPairPath(from, to),
+        from,
+        to,
+        fromEntry,
+        toEntry,
+        directSupported,
+      };
+    }
+  }
+
+  // Category converter route: /document-converter, /image-converter, ...
+  const slug = lower.replace(/^\//, '');
+  const cat = CATEGORY_CONVERTER_ROUTES.find((c) => c.slug === slug);
+  if (cat) {
+    return {
+      kind: 'category',
+      path: `/${cat.slug}`,
+      category: cat,
+      defaultFrom: cat.defaultFrom,
+      defaultTo: cat.defaultTo,
+    };
+  }
+
+  // Alias route /to-mp4 resolving to canonical /mp4-converter with MOV -> MP4 pre-selected
+  if (lower === '/to-mp4') {
+    const mp4Entry = getResolvedFormatEntry('MP4');
+    if (mp4Entry) {
+      return {
+        kind: 'format',
+        path: '/mp4-converter',
+        ext: 'MP4',
+        entry: mp4Entry,
+        defaultFrom: 'MOV',
+        defaultTo: 'MP4',
+      };
+    }
+  }
+
+  // Single format converter route: /pdf-converter, /docx-converter, /ttf-converter, ...
+  const fmtMatch = slug.match(/^([a-z0-9]+(?:\.[a-z0-9]+)*)-converter$/);
+  if (fmtMatch) {
+    const ext = normalizeExtension(fmtMatch[1]);
+    const entry = getResolvedFormatEntry(ext);
+    if (entry) {
+      const defaultFrom = entry.targets.length > 0 ? entry.ext : 'DOCX';
+      const defaultTo = entry.targets.length > 0 ? getDefaultTargetForSource(entry.ext) : 'PDF';
+      return {
+        kind: 'format',
+        path: getFormatPath(entry.ext),
+        ext: entry.ext,
+        entry,
+        defaultFrom,
+        defaultTo,
+      };
+    }
+  }
+
+  // Info & public utility paths
+  if (lower === '/pricing') return { kind: 'info', path: '/pricing', page: 'pricing' };
+  if (lower === '/security') return { kind: 'info', path: '/security', page: 'security' };
+  if (lower === '/api') {
+    return { kind: 'info', path: '/apis/file-conversion', page: 'api', apiPage: API_PAGE_ROUTES[0] };
+  }
+  if (lower === '/about' || lower === '/about-us') {
+    if (cleanHash === 'imprint') {
+      return { kind: 'info', path: '/about#imprint', page: 'imprint', scrollTarget: 'imprint' };
+    }
+    return { kind: 'info', path: '/about', page: 'about' };
+  }
+  if (lower === '/imprint') {
+    return { kind: 'info', path: '/imprint', page: 'imprint', scrollTarget: 'imprint' };
+  }
+  if (lower === '/blog') return { kind: 'info', path: '/blog', page: 'blog' };
+  if (lower.startsWith('/blog/')) {
+    const slug = lower.slice(6).split('/')[0]?.trim();
+    const article = BLOG_POSTS.find((p) => p.id === slug || p.slug === slug);
+    if (article) {
+      return { kind: 'blogArticle', path: `/blog/${article.id}`, articleId: article.id, article, page: 'blog' };
+    }
+    const pairMatch = slug.match(/^([a-z0-9]+(?:\.[a-z0-9]+)*)-to-([a-z0-9]+(?:\.[a-z0-9]+)*)$/);
+    if (pairMatch) {
+      const from = normalizeExtension(pairMatch[1]);
+      const to = normalizeExtension(pairMatch[2]);
+      const fromEntry = getResolvedFormatEntry(from);
+      const toEntry = getResolvedFormatEntry(to);
+      if (from !== to && (isConversionSupported(from, to) || (fromEntry && toEntry))) {
+        return {
+          kind: 'blogPairArticle',
+          path: `/blog/${from.toLowerCase()}-to-${to.toLowerCase()}`,
+          from,
+          to,
+          page: 'blog',
+        };
+      }
+    }
+    return { kind: 'info', path: '/blog', page: 'blog' };
+  }
+  if (lower === '/privacy' || lower === '/privacy-policy') return { kind: 'info', path: '/privacy', page: 'privacy' };
+  if (lower === '/terms' || lower === '/terms-of-service') return { kind: 'info', path: '/terms', page: 'terms' };
+  if (lower === '/cookies' || lower === '/cookie-policy') return { kind: 'info', path: '/cookies', page: 'cookies' };
+  if (lower === '/dmca' || lower === '/copyright') return { kind: 'info', path: '/dmca', page: 'dmca' };
+  if (lower === '/contact' || lower === '/contact-us') return { kind: 'info', path: '/contact', page: 'contact' };
+  if (lower === '/status') return { kind: 'info', path: '/status', page: 'status' };
+  if (lower === '/login') return { kind: 'info', path: '/login', page: 'login' };
+  if (lower === '/register') return { kind: 'info', path: '/register', page: 'register' };
+  if (lower === '/verify-email') return { kind: 'info', path: '/verify-email', page: 'verifyEmail' };
+  if (lower === '/dashboard' || lower.startsWith('/dashboard/')) {
+    return { kind: 'info', path: '/dashboard', page: 'dashboard' };
+  }
+  if (lower === '/admin' || lower.startsWith('/admin/')) {
+    return { kind: 'info', path: '/admin', page: 'admin' };
+  }
+
+  return { kind: 'home', path: '/', defaultFrom: 'DOCX', defaultTo: 'PDF', isFallback: true };
+}
+
+function clampDescription(text: string): string {
+  if (text.length <= 160) return text;
+  return `${text.slice(0, 157).trimEnd()}...`;
+}
+
+export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_URL): SeoMetadata {
+  const cleanOrigin = origin.replace(/\/+$/, '');
+  const canonicalPath = route.path.split('#')[0] || '/';
+  const canonicalUrl = `${cleanOrigin}${canonicalPath}`;
+
+  const catalogStats = getCatalogSummary();
+
+  let title = 'ZeloConvert: File Converter — 200+ Formats Free';
+  let description =
+    'Drop a file and pick what to turn it into. ZeloConvert converts 211 unique formats across documents, images, audio, video, archives and more in your browser.';
+  let h1 = 'Convert Any File';
+  let heroLead =
+    `Drop a file and pick what to turn it into. ZeloConvert handles ${catalogStats.convertibleSourceFormatsCount} live engines across ${catalogStats.uniqueFormatsCount} unique formats (${catalogStats.totalCatalogedFormats} entries in 11 categories) — straight from your browser.`;
+  let ogType: 'website' | 'article' = 'website';
+  let ogImageUrl = `${cleanOrigin}/og-image.png`;
+  let keywords: string[] | undefined;
+
+  const breadcrumbs: Array<{ name: string; item: string }> = [
+    { name: 'ZeloConvert', item: `${cleanOrigin}/` },
+  ];
+
+  const PAIR_SEO_OVERRIDES: Record<string, { title: string; h1: string; description: string; heroLead: string }> = {
+    'MP3->MP4': {
+      title: 'ZeloConvert MP3 to MP4 Converter — Free Audio to Video',
+      h1: 'MP3 to MP4 Converter',
+      description:
+        'Turn MP3 audio into shareable H.264 MP4 video online with ZeloConvert MP3 to MP4 converter. Fast AAC audio encoding, custom bitrate, no watermarks.',
+      heroLead:
+        'Convert MP3 audio tracks into universally playable H.264/AAC MP4 video files using ZeloConvert MP3 to MP4 converter right in your browser.',
+    },
+    'MOV->MP4': {
+      title: 'ZeloConvert MOV to MP4 Converter — Free H.264 Video',
+      h1: 'MOV to MP4 Converter',
+      description:
+        'Convert QuickTime MOV videos to universal H.264 MP4 free with ZeloConvert MOV to MP4 converter. Customize resolution, FPS, and CRF compression.',
+      heroLead:
+        'Convert Apple QuickTime MOV recordings into compact, stream-ready H.264 MP4 video using ZeloConvert MOV to MP4 converter without watermarks.',
+    },
+    'PDF->JPG': {
+      title: 'ZeloConvert PDF to JPG Converter — Free High-DPI Export',
+      h1: 'PDF to JPG Converter',
+      description:
+        'Render every page of a PDF to crisp JPG images free with ZeloConvert PDF to JPG converter. Pick 72, 150, or 300 DPI and export clean files or ZIP.',
+      heroLead:
+        'Turn single or multi-page PDF files into sharp JPG images using ZeloConvert PDF to JPG converter with selectable 72, 150, or 300 DPI rendering.',
+    },
+    'MP4->MP3': {
+      title: 'MP4 to MP3 Converter Online Free | ZeloConvert',
+      h1: 'MP4 to MP3 Converter',
+      description:
+        'Extract crisp stereo MP3 audio from MP4 video files online free. Pick 96k to 320k bitrate and 44.1/48 kHz sample rates via bundled FFmpeg.',
+      heroLead:
+        'Convert MP4 to MP3 online in seconds — extract high-bitrate stereo audio from video clips with selectable 128k–320k MP3 quality.',
+    },
+    'WEBP->PNG': {
+      title: 'WEBP to PNG Converter Online Free | ZeloConvert',
+      h1: 'WEBP to PNG Converter',
+      description:
+        'Convert WEBP images to lossless transparent PNG online free. Preserve alpha channels, resize dimensions, or rotate images fast with libvips.',
+      heroLead:
+        'Convert WEBP to PNG online with full alpha-channel transparency preserved — crisp lossless output powered by Sharp and libvips.',
+    },
+    'PNG->WEBP': {
+      title: 'PNG to WEBP Converter Online Free | ZeloConvert',
+      h1: 'PNG to WEBP Converter',
+      description:
+        'Compress PNG to lightweight WEBP online free while keeping alpha transparency intact. Adjust quality (1–100) and dimensions directly in browser.',
+      heroLead:
+        'Convert PNG to WEBP online to cut image file size drastically while keeping crisp edges, alpha transparency, and custom quality.',
+    },
+    'WEBP->JPG': {
+      title: 'WEBP to JPG Converter Online Free | ZeloConvert',
+      h1: 'WEBP to JPG Converter',
+      description:
+        'Convert WEBP images to universally compatible JPG online free. Tune JPEG compression quality, resize photos, and strip EXIF metadata instantly.',
+      heroLead:
+        'Turn modern WEBP graphics into universal JPG photos online with adjustable quality, automatic background flattening, and optional EXIF stripping.',
+    },
+    'MP4->GIF': {
+      title: 'MP4 to GIF Converter Online Free | ZeloConvert',
+      h1: 'MP4 to GIF Converter',
+      description:
+        'Convert MP4 video clips to smooth animated GIFs online free. Customize frame rate (FPS) and output width using two-pass FFmpeg palette optimization.',
+      heroLead:
+        'Convert MP4 to GIF online with crisp two-pass palette dithering — customize FPS and 360p/480p/720p dimensions directly in your browser.',
+    },
+    'JFIF->JPG': {
+      title: 'JFIF to JPG Converter Online Free | ZeloConvert',
+      h1: 'JFIF to JPG Converter',
+      description:
+        'Convert JFIF image files to standard JPG photos online free. Tune quality (1–100), resize dimensions, and strip EXIF metadata fast with Sharp & libvips.',
+      heroLead:
+        'Turn JFIF image downloads into universally compatible JPG photos online with lossless quality controls and automatic metadata cleanup.',
+    },
+  };
+
+  const FORMAT_SEO_OVERRIDES: Record<string, { title: string; h1: string; description: string; heroLead: string }> = {
+    MP3: {
+      title: 'ZeloConvert MP3 Converter — Free Online Audio Converter',
+      h1: 'ZeloConvert MP3 Converter',
+      description:
+        'Convert WAV, FLAC, M4A, AAC, OGG, or MP4 audio into high-quality MP3 online free with custom bitrate, sample rate, and channel controls.',
+      heroLead:
+        'Convert WAV, FLAC, M4A, and MP4 tracks with ZeloConvert MP3 Converter — tune 96k–320k bitrate, sample rate, or export MP3 to MP4 online.',
+    },
+    MP4: {
+      title: 'ZeloConvert to MP4 Free — Online MP4 Video Converter',
+      h1: 'ZeloConvert MP4 Free Converter',
+      description:
+        'Convert MOV, WEBM, MKV, AVI, or MP3 to MP4 free online. High-speed H.264/H.265 transcoding with 1080p scaling, CRF control, and no watermarks.',
+      heroLead:
+        'Use ZeloConvert to MP4 free in your browser — convert MOV, MKV, WEBM, or MP3 to MP4, extract MP3 audio, or export animated GIFs without watermarks.',
+    },
+    PDF: {
+      title: 'ZeloConvert PDF Converter — Free Online PDF Tools',
+      h1: 'ZeloConvert PDF Converter',
+      description:
+        'Convert PDF to JPG, DOCX, TXT, PNG, or Markdown, and export Word, HTML, or Excel files to PDF online free with custom DPI and page sizing.',
+      heroLead:
+        'Convert documents to and from PDF with ZeloConvert PDF Converter — export PDF to JPG, DOCX, PNG, or TXT with custom DPI and zero watermarks.',
+    },
+  };
+
+  if (route.kind === 'pair') {
+    const fromName = route.fromEntry?.name ?? route.from;
+    const toName = route.toEntry?.name ?? route.to;
+    const pairKey = `${route.from}->${route.to}`;
+    const override = PAIR_SEO_OVERRIDES[pairKey];
+    if (route.directSupported === false) {
+      title = `${route.from} to ${route.to} Compatibility | ZeloConvert`;
+      description = clampDescription(
+        `Check ${route.from} (${fromName}) to ${route.to} (${toName}) compatibility, supported conversions, and ZIP/TAR archive packaging options.`
+      );
+      h1 = `${route.from} to ${route.to} Compatibility`;
+      heroLead = `Direct ${route.from} to ${route.to} codec conversion is not available in this self-contained workspace. You can package ${route.from} into ZIP/TAR/TGZ or inspect supported targets below.`;
+    } else if (override) {
+      title = override.title;
+      description = clampDescription(override.description);
+      h1 = override.h1;
+      heroLead = override.heroLead;
+    } else {
+      title = `${route.from} to ${route.to} Converter | ZeloConvert`;
+      description = clampDescription(
+        `Convert ${route.from} (${fromName}) to ${route.to} (${toName}) online with high fidelity. Fast, self-contained conversion with no watermarks or sign up.`
+      );
+      h1 = `${route.from} to ${route.to} Converter`;
+      heroLead = `Convert ${route.from} to ${route.to} files online in seconds. Self-contained conversion preserving structure, fonts, resolution and metadata — no sign up required.`;
+    }
+
+    if (route.fromEntry) {
+      const cat = getCategoryRouteMeta(route.fromEntry.category);
+      breadcrumbs.push({ name: cat.title, item: `${cleanOrigin}/${cat.slug}` });
+    }
+    breadcrumbs.push({ name: `${route.from} to ${route.to}`, item: canonicalUrl });
+  } else if (route.kind === 'format') {
+    const targetsPreview = route.entry.targets.slice(0, 5).join(', ');
+    const fmtOverride = FORMAT_SEO_OVERRIDES[route.ext];
+    if (fmtOverride) {
+      title = fmtOverride.title;
+      description = clampDescription(fmtOverride.description);
+      h1 = fmtOverride.h1;
+      heroLead = fmtOverride.heroLead;
+    } else if (route.entry.targets.length === 0) {
+      title = `${route.ext} Archive Packaging & Compatibility | ZeloConvert`;
+      description = clampDescription(
+        `${route.ext} (${route.entry.name}): direct codec decoding is unavailable. Package ${route.ext} files into ZIP, TAR, or TGZ archives cleanly in your browser.`
+      );
+      h1 = `${route.ext} Compatibility & Packaging`;
+      heroLead = `Archive packaging (ZIP, TAR, TGZ) for ${route.ext} (${route.entry.name}) files. Direct ${route.ext} codec decoding is not available in this self-contained workspace.`;
+    } else {
+      title = `${route.ext} Converter | ZeloConvert`;
+      description = clampDescription(
+        `${route.ext} (${route.entry.name}) online file converter. Convert ${route.ext} files to ${targetsPreview || 'ZIP, TAR, TGZ'} fast with high quality.`
+      );
+      h1 = `${route.ext} Converter`;
+      heroLead = `Convert ${route.ext} (${route.entry.name}) files online. ${route.entry.description}`;
+    }
+
+    const cat = getCategoryRouteMeta(route.entry.category);
+    breadcrumbs.push({ name: cat.title, item: `${cleanOrigin}/${cat.slug}` });
+    breadcrumbs.push({ name: `${route.ext} Converter`, item: canonicalUrl });
+  } else if (route.kind === 'category') {
+    const list = FORMAT_CATALOG.filter((f) => f.category === route.category.id);
+    const topExts = list.slice(0, 6).map((f) => f.ext).join(', ');
+    const remainingCount = Math.max(0, list.length - 6);
+    if (route.category.id === 'video') {
+      title = 'Video Converter — Convert MOV to MP4 Free & Compress Video';
+      description = clampDescription(
+        'ZeloConvert MP4 free video converter: convert MOV, MKV, AVI, or MP3 to MP4, extract MP3 audio, export GIFs, and compress video size online.'
+      );
+      h1 = route.category.title;
+      heroLead =
+        'Convert MOV or MKV to MP4 free, compress large video files with custom CRF/720p presets, extract MP4 to MP3 audio, or build animated GIFs online.';
+    } else {
+      title = `${route.category.title} | ZeloConvert`;
+      description = clampDescription(
+        remainingCount > 0
+          ? `Online ${route.category.title} supporting ${topExts} and ${remainingCount} more formats. Convert files directly from your browser free.`
+          : `Online ${route.category.title} supporting ${topExts} conversions with custom options and archive packaging directly in your browser free.`
+      );
+      h1 = route.category.title;
+      heroLead =
+        remainingCount > 0
+          ? `Online ${route.category.title.toLowerCase()} supporting ${topExts} and ${remainingCount} more formats — fast, high-fidelity conversion in your browser.`
+          : `Online ${route.category.title.toLowerCase()} supporting ${topExts} — fast, high-fidelity conversion directly in your browser.`;
+    }
+    breadcrumbs.push({ name: route.category.title, item: canonicalUrl });
+  } else if (route.kind === 'tool') {
+    title = route.tool.title;
+    description = clampDescription(route.tool.description);
+    h1 = route.tool.h1;
+    heroLead = route.tool.heroLead;
+    breadcrumbs.push({ name: route.tool.h1, item: canonicalUrl });
+  } else if (route.kind === 'blogArticle') {
+    const a = route.article;
+    title = `${a.title} | ZeloConvert Blog`;
+    description = clampDescription(a.summary);
+    h1 = a.title;
+    heroLead = a.summary;
+    ogType = 'article';
+    ogImageUrl = `${cleanOrigin}${a.imageUrl}`;
+    keywords = a.keywords;
+    breadcrumbs.push({ name: 'Blog', item: `${cleanOrigin}/blog` });
+    breadcrumbs.push({ name: a.title, item: canonicalUrl });
+  } else if (route.kind === 'blogPairArticle') {
+    const article = buildPairBlogArticle(route.from, route.to);
+    const directPair = isDirectPairConversion(route.from, route.to);
+    title = directPair
+      ? `${route.from} to ${route.to}: Format Guide & Free Converter | ZeloConvert Blog`
+      : `${route.from} vs ${route.to}: Compatibility & Archive Guide | ZeloConvert Blog`;
+    description = clampDescription(article.summary);
+    h1 = article.title;
+    heroLead = article.summary;
+    ogType = 'article';
+    ogImageUrl = `${cleanOrigin}${article.imageUrl}`;
+    keywords = article.keywords;
+    breadcrumbs.push({ name: 'Blog', item: `${cleanOrigin}/blog` });
+    breadcrumbs.push({ name: `${route.from} to ${route.to} Guide`, item: canonicalUrl });
+  } else if (route.kind === 'info') {
+    const meta = getInfoPageMeta(route.page, route.apiPage);
+    const rawInfoPath = route.path.toLowerCase();
+    const normalizedInfoPath = (rawInfoPath.includes('#')
+      ? rawInfoPath
+      : rawInfoPath.replace(/\/+$/, '') || '/') as keyof typeof PUBLIC_PAGE_H1_MAP;
+    const mappedPublicH1 = PUBLIC_PAGE_H1_MAP[normalizedInfoPath];
+    title = meta.title;
+    description = clampDescription(meta.description);
+    h1 = mappedPublicH1 ?? meta.h1;
+    heroLead = meta.heroLead;
+    breadcrumbs.push({
+      name: route.apiPage ? route.apiPage.label : h1,
+      item: canonicalUrl,
+    });
+  } else {
+    const normalizedCanonical = (canonicalPath.toLowerCase().replace(/\/+$/, '') ||
+      '/') as keyof typeof PUBLIC_PAGE_H1_MAP;
+    if (normalizedCanonical in PUBLIC_PAGE_H1_MAP) {
+      h1 = PUBLIC_PAGE_H1_MAP[normalizedCanonical];
+    }
+  }
+
+  const isNonDirectBlogPair =
+    route.kind === 'blogPairArticle' && !isDirectPairConversion(route.from, route.to);
+
+  const isNoindex =
+    (route.kind === 'info' &&
+      (route.page === 'dashboard' ||
+        route.page === 'admin' ||
+        route.page === 'login' ||
+        route.page === 'register' ||
+        route.page === 'verifyEmail')) ||
+    (route.kind === 'pair' && route.directSupported === false) ||
+    isNonDirectBlogPair ||
+    (route.kind === 'home' && (Boolean(route.isFallback) || Boolean(route.searchQuery)));
+
+  const robots =
+    route.kind === 'info' &&
+    (route.page === 'dashboard' ||
+      route.page === 'admin' ||
+      route.page === 'login' ||
+      route.page === 'register' ||
+      route.page === 'verifyEmail')
+      ? 'noindex, nofollow'
+      : (route.kind === 'pair' && route.directSupported === false) ||
+          isNonDirectBlogPair ||
+          (route.kind === 'home' && (Boolean(route.isFallback) || Boolean(route.searchQuery)))
+        ? 'noindex, follow'
+        : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+
+  let howToTitle = 'How to Convert Files Online with ZeloConvert';
+  let howToSteps: SeoHowToStep[] = [
+    {
+      name: 'Upload or import your file',
+      text: 'Drop files from your computer, paste raw text, or import a public web URL up to 150 MB directly into the converter.',
+    },
+    {
+      name: 'Choose your output format and options',
+      text: 'Pick from 99 live conversion engines and tune per-job quality, DPI, bitrate, resolution, or codec settings.',
+    },
+    {
+      name: 'Convert and download cleanly',
+      text: 'Run the conversion in isolated server sandboxes, preview output in-browser, and download single files or a batch ZIP.',
+    },
+  ];
+  let faqTitle = 'Frequently Asked Questions';
+  let faqItems: SeoFaqItem[] = [
+    {
+      question: 'Is ZeloConvert completely free to use?',
+      answer: `Yes. All ${catalogStats.convertibleSourceFormatsCount} live conversion engines, batch downloads, and workspace API keys are 100% free with no paywalls, watermarks, or daily credit limits.`,
+    },
+    {
+      question: 'How long are uploaded and converted files kept?',
+      answer: 'Every job runs in an isolated temporary folder. Source files are purged right after processing and finished downloads expire automatically after 15 minutes.',
+    },
+    {
+      question: 'Which file formats and engines are supported?',
+      answer: `ZeloConvert catalogs ${catalogStats.uniqueFormatsCount} unique formats across documents, images, video, audio, spreadsheets, presentations, e-books, vector graphics, CAD, fonts, and archives.`,
+    },
+    {
+      question: 'Can I automate conversions using an API?',
+      answer: 'Yes. Submit import/url, convert, and export/url tasks programmatically to POST /api/v2/jobs or manage free API keys and webhooks from your verified account Dashboard.',
+    },
+  ];
+
+  if (route.kind === 'pair') {
+    const fromName = route.fromEntry?.name ?? route.from;
+    const toName = route.toEntry?.name ?? route.to;
+    howToTitle = `How to Convert ${route.from} to ${route.to} Online`;
+    howToSteps = [
+      {
+        name: `Select your ${route.from} file`,
+        text: `Click Select File or drag and drop your ${route.from} (${fromName}) file up to 150 MB into the converter.`,
+      },
+      {
+        name: `Adjust ${route.to} output settings`,
+        text: `Verify ${route.to} (${toName}) as the target format and click the wrench icon to customize quality, DPI, codec, bitrate, or dimensions.`,
+      },
+      {
+        name: `Download your ${route.to} file`,
+        text: `Click Convert to process inside an isolated sandbox, preview the converted ${route.to} result, and download immediately.`,
+      },
+    ];
+    faqTitle = `${route.from} to ${route.to} Questions & Answers`;
+    faqItems = [
+      {
+        question: `How do I convert ${route.from} to ${route.to} without losing quality?`,
+        answer: `Upload your ${route.from} file, open the per-job Options dialog before converting to pick lossless/high-bitrate or high-DPI settings for ${route.to}, and let the dedicated ${route.fromEntry?.engine || 'conversion'} engine render clean output.`,
+      },
+      {
+        question: `Is converting ${route.from} to ${route.to} free and watermark-free?`,
+        answer: `Yes. Converting ${route.from} to ${route.to} on ZeloConvert is 100% free with zero watermarks, no registration wall, and full batch ZIP support.`,
+      },
+      {
+        question: `Are my ${route.from} files private during ${route.from} to ${route.to} conversion?`,
+        answer: `Every ${route.from} to ${route.to} job executes in an isolated per-job directory with SSRF and ZipSlip checks, and files are automatically deleted within 15 minutes.`,
+      },
+      {
+        question: `Can I convert multiple ${route.from} files to ${route.to} at once?`,
+        answer: `Yes. Drop multiple ${route.from} files into the queue, click Convert All, and download all resulting ${route.to} files together in a single ZIP archive.`,
+      },
+    ];
+  } else if (route.kind === 'format') {
+    howToTitle = `How to Convert ${route.ext} Files Online`;
+    howToSteps = [
+      {
+        name: `Upload your ${route.ext} file`,
+        text: `Drop one or more ${route.ext} (${route.entry.name}) files or import via public URL.`,
+      },
+      {
+        name: `Pick a target format from ${route.ext}`,
+        text: `Choose ${route.entry.targets.slice(0, 4).join(', ') || 'ZIP, TAR, TGZ'} and tailor quality, DPI, or compression parameters.`,
+      },
+      {
+        name: 'Convert and export instantly',
+        text: 'Start the conversion job, preview compatible files right in your browser, and download cleanly.',
+      },
+    ];
+    faqTitle = `${route.ext} Converter FAQ`;
+    faqItems = [
+      {
+        question: `What is a ${route.ext} (${route.entry.name}) file?`,
+        answer: `${route.entry.description}${route.entry.engine ? ` Handled in this workspace by ${route.entry.engine}.` : ''}`,
+      },
+      {
+        question: `What formats can I convert ${route.ext} into?`,
+        answer:
+          route.entry.targets.length > 0
+            ? `You can directly convert ${route.ext} to ${route.entry.targets.join(', ')} with per-job quality and encoding controls.`
+            : `Direct codec decoding for ${route.ext} is unavailable here, so ${route.ext} files can be safely packaged into ZIP, TAR, or TGZ archives.`,
+      },
+      {
+        question: `Is the ${route.ext} Converter free with no limits?`,
+        answer: `Yes. Convert ${route.ext} files up to 150 MB per file completely free without watermarks or paid tiers.`,
+      },
+      {
+        question: `How secure is ${route.ext} file processing?`,
+        answer: 'Uploaded files never remain permanently on disk: processing uses isolated temporary job sandboxes purged within 15 minutes.',
+      },
+    ];
+  } else if (route.kind === 'category') {
+    howToTitle = `How to Use the Online ${route.category.title}`;
+    howToSteps = [
+      {
+        name: `Upload ${route.category.label.toLowerCase()} files`,
+        text: `Select or drag-and-drop ${route.category.label.toLowerCase()} files (such as ${route.defaultFrom}) into the queue.`,
+      },
+      {
+        name: 'Pick target format and options',
+        text: `Choose your destination format (such as ${route.defaultTo}) and configure quality, codec, bitrate, or DPI.`,
+      },
+      {
+        name: 'Convert and save files',
+        text: 'Process files in parallel on our sandboxed workers and download individually or as a ZIP archive.',
+      },
+    ];
+    faqTitle = `${route.category.title} FAQ`;
+    faqItems = [
+      {
+        question: `Which ${route.category.label.toLowerCase()} formats are supported?`,
+        answer: `Our ${route.category.title} includes live engines starting with ${route.defaultFrom} to ${route.defaultTo} and covers every major ${route.category.label.toLowerCase()} standard listed in the catalog below.`,
+      },
+      {
+        question: `Do I need to install software for ${route.category.label.toLowerCase()} conversions?`,
+        answer: 'No. All engines run directly on our server infrastructure so you can convert from desktop or mobile browsers with zero downloads.',
+      },
+      {
+        question: 'Can I batch-convert and adjust encoding settings?',
+        answer: 'Yes. Queue multiple files at once and open the wrench Options modal on any item to customize quality, DPI, bitrate, or resolution.',
+      },
+      {
+        question: 'When are converted files deleted?',
+        answer: 'Source uploads are deleted right after job completion and finished outputs are automatically purged after 15 minutes.',
+      },
+    ];
+  } else if (route.kind === 'tool') {
+    howToTitle = `How to Use ${route.tool.h1}`;
+    howToSteps = [
+      {
+        name: route.tool.openUrlImport ? 'Enter a webpage URL or upload HTML' : `Upload your ${route.defaultFrom} file`,
+        text: route.tool.heroLead,
+      },
+      {
+        name: 'Customize output parameters',
+        text: `Target ${route.defaultTo} output and open Options to tune compression, resolution, bitrate, or DPI.`,
+      },
+      {
+        name: `Download clean ${route.defaultTo} output`,
+        text: 'Run the job in seconds and save your finished output with automatic 15-minute file cleanup.',
+      },
+    ];
+    faqTitle = `${route.tool.h1} FAQ`;
+    faqItems = [
+      {
+        question: `Is ${route.tool.h1} free without watermarks?`,
+        answer: `Yes. ${route.tool.h1} is 100% free, adds zero watermarks, and requires no credit card or subscription.`,
+      },
+      {
+        question: 'What is the maximum file size supported?',
+        answer: 'You can upload and process files up to 150 MB per file directly from your browser or via URL import.',
+      },
+      {
+        question: 'Can I preview outputs before downloading?',
+        answer: 'Yes. Supported images, audio, video, PDFs, and text formats can be inspected inside the built-in browser preview modal.',
+      },
+      {
+        question: 'How is my privacy protected?',
+        answer: 'Each conversion runs in an isolated temporary directory with strict SSRF/ZipSlip checks and expires automatically within 15 minutes.',
+      },
+    ];
+  }
+  let blogHasDirectEngine = true;
+  if (route.kind === 'blogArticle' || route.kind === 'blogPairArticle') {
+    const fullArticle =
+      route.kind === 'blogArticle' ? route.article : buildPairBlogArticle(route.from, route.to);
+    blogHasDirectEngine = Boolean(
+      fullArticle.from && fullArticle.to && isDirectPairConversion(fullArticle.from, fullArticle.to)
+    );
+    const label = fullArticle.from && fullArticle.to ? `${fullArticle.from} to ${fullArticle.to}` : fullArticle.title;
+    if (blogHasDirectEngine) {
+      howToTitle = `How to Convert ${label} Online`;
+      howToSteps = [
+        {
+          name: `Upload your ${fullArticle.from || 'source'} file`,
+          text: `Drop your ${fullArticle.from || 'source'} file (up to 150 MB) or import via URL directly inside the ZeloConvert converter.`,
+        },
+        {
+          name: `Adjust ${fullArticle.to || 'output'} quality and options`,
+          text: `Select ${fullArticle.to || 'the target format'} and tune DPI, quality, codec, bitrate, or dimensions in Options.`,
+        },
+        {
+          name: `Download clean ${fullArticle.to || 'converted'} output`,
+          text: 'Run the conversion in an isolated sandbox, preview output, and download cleanly with automatic 15-minute purge.',
+        },
+      ];
+    } else {
+      howToTitle = `${label} Compatibility & Archive Guidance`;
+      howToSteps = [];
+    }
+    faqTitle = `${label} Questions & Answers`;
+    faqItems = fullArticle.faqs.map((f) => ({ question: f.question, answer: f.answer }));
+  }
+
+  const webAppLd: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: route.kind === 'home' ? BRAND_NAME : h1,
+    alternateName: route.kind === 'home' ? 'ZeloConvert: File Converter' : undefined,
+    url: canonicalUrl,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'All',
+    browserRequirements: 'Requires JavaScript. Modern HTML5 Browser.',
+    inLanguage: 'en',
+    isAccessibleForFree: true,
+    dateModified: '2026-11-22',
+    publisher: { '@id': `${cleanOrigin}/#organization` },
+    description,
+    featureList: [
+      `Direct conversion across ${catalogStats.convertibleSourceFormatsCount} live source engines and ${catalogStats.uniqueFormatsCount} unique cataloged formats`,
+      'Documents, images, video, audio, spreadsheets, presentations, e-books, archives, vector, CAD, and fonts',
+      'Per-job options for quality, DPI, video codec, resolution, CRF, bitrate, and sample rate',
+      'Browser conversion plus REST v2 Jobs API (/api/v2/jobs) with automatic 15-minute file deletion',
+    ],
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+  };
+
+  const jsonLd: Array<Record<string, unknown>> = [];
+  if (route.kind === 'home' && !route.isFallback) {
+    jsonLd.push({
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      '@id': `${cleanOrigin}/#organization`,
+      name: BRAND_NAME,
+      alternateName: 'zeloconvert.ai.studio',
+      url: `${cleanOrigin}/`,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${cleanOrigin}/og-image.png`,
+        width: 1200,
+        height: 630,
+      },
+      contactPoint: {
+        '@type': 'ContactPoint',
+        contactType: 'customer support',
+        email: BRAND_SUPPORT_EMAIL,
+        url: `${cleanOrigin}/contact`,
+      },
+    });
+    jsonLd.push({
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      '@id': `${cleanOrigin}/#website`,
+      name: BRAND_NAME,
+      alternateName: ['ZeloConvert', 'zeloconvert.ai.studio', 'zeloconvert'],
+      url: `${cleanOrigin}/`,
+      publisher: { '@id': `${cleanOrigin}/#organization` },
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: `${cleanOrigin}/?q={search_term_string}`,
+        'query-input': 'required name=search_term_string',
+      },
+    });
+  }
+  jsonLd.push(webAppLd);
+  if (route.kind === 'home' && !route.isFallback) {
+    jsonLd.push({
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: 'Popular File Converters',
+      itemListElement: [
+        { '@type': 'SiteNavigationElement', position: 1, name: 'JFIF to JPG Converter', url: `${cleanOrigin}/jfif-to-jpg` },
+        { '@type': 'SiteNavigationElement', position: 2, name: 'MP4 to MP3 Converter', url: `${cleanOrigin}/mp4-to-mp3` },
+        { '@type': 'SiteNavigationElement', position: 3, name: 'Image Converter', url: `${cleanOrigin}/image-converter` },
+        { '@type': 'SiteNavigationElement', position: 4, name: 'MOV to MP4 Converter', url: `${cleanOrigin}/mov-to-mp4` },
+        { '@type': 'SiteNavigationElement', position: 5, name: 'PDF Converter', url: `${cleanOrigin}/pdf-converter` },
+        { '@type': 'SiteNavigationElement', position: 6, name: 'PDF to JPG Converter', url: `${cleanOrigin}/pdf-to-jpg` },
+        { '@type': 'SiteNavigationElement', position: 7, name: 'Compress Video Free', url: `${cleanOrigin}/compress-video` },
+        { '@type': 'SiteNavigationElement', position: 8, name: 'Save Website as PDF', url: `${cleanOrigin}/save-website-pdf` },
+      ],
+    });
+  }
+  if (route.kind === 'info' && !isNoindex) {
+    const infoLdType =
+      route.page === 'about' || route.page === 'imprint'
+        ? 'AboutPage'
+        : route.page === 'contact'
+          ? 'ContactPage'
+          : 'WebPage';
+    jsonLd.push({
+      '@context': 'https://schema.org',
+      '@type': infoLdType,
+      name: h1,
+      headline: h1,
+      description,
+      url: canonicalUrl,
+      inLanguage: 'en',
+      dateModified: '2026-11-22',
+      isPartOf: { '@id': `${cleanOrigin}/#website` },
+    });
+  }
+  if (breadcrumbs.length > 1) {
+    jsonLd.push({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: breadcrumbs.map((b, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: b.name,
+        item: b.item,
+      })),
+    });
+  }
+  if (!isNoindex && route.kind !== 'info') {
+    if (howToSteps.length > 0 && blogHasDirectEngine) {
+      jsonLd.push({
+        '@context': 'https://schema.org',
+        '@type': 'HowTo',
+        name: howToTitle,
+        description,
+        step: howToSteps.map((s, idx) => ({
+          '@type': 'HowToStep',
+          position: idx + 1,
+          name: s.name,
+          text: s.text,
+        })),
+      });
+    }
+    if (faqItems.length > 0) {
+      const faqLd = buildFaqPageJsonLd(faqItems);
+      if (faqLd) {
+        jsonLd.push(faqLd);
+      }
+    }
+  }
+
+  if (route.kind === 'blogArticle' || route.kind === 'blogPairArticle') {
+    const fullArticle =
+      route.kind === 'blogArticle' ? route.article : buildPairBlogArticle(route.from, route.to);
+    const fullText = [
+      fullArticle.intro,
+      ...fullArticle.sections.flatMap((s) => [...s.paragraphs, ...(s.bullets || [])]),
+    ].join(' ');
+    const wordCount = fullText.trim().split(/\s+/).length;
+    jsonLd.push({
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      headline: fullArticle.title,
+      description,
+      image: {
+        '@type': 'ImageObject',
+        url: ogImageUrl,
+        width: 1200,
+        height: 630,
+      },
+      keywords: fullArticle.keywords.join(', '),
+      articleSection: fullArticle.category,
+      wordCount,
+      inLanguage: 'en',
+      datePublished: '2026-11-22',
+      dateModified: '2026-11-23',
+      mainEntityOfPage: {
+        '@type': 'WebPage',
+        '@id': canonicalUrl,
+      },
+      author: {
+        '@type': 'Organization',
+        name: 'ZeloConvert Editorial',
+        url: `${cleanOrigin}/about`,
+      },
+      publisher: {
+        '@type': 'Organization',
+        name: BRAND_NAME,
+        logo: {
+          '@type': 'ImageObject',
+          url: `${cleanOrigin}/og-image.png`,
+        },
+      },
+    });
+  }
+
+  return {
+    title,
+    description,
+    canonicalUrl,
+    ogTitle: title,
+    ogDescription: description,
+    ogUrl: canonicalUrl,
+    ogType,
+    ogImageUrl,
+    ogSiteName: BRAND_NAME,
+    twitterCard: 'summary_large_image',
+    twitterTitle: title,
+    twitterDescription: description,
+    keywords,
+    h1,
+    heroLead,
+    howToTitle,
+    howToSteps,
+    faqTitle,
+    faqItems,
+    jsonLd,
+    robots,
+  };
+}
+
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function escapeHtmlText(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+export const FEATURED_SITELINKS: Array<{ href: string; label: string; summary: string }> = [
+  { href: '/jfif-to-jpg', label: 'JFIF to JPG Converter', summary: 'Convert JFIF images to standard JPG photos online with custom quality.' },
+  { href: '/mp4-to-mp3', label: 'MP4 to MP3 Converter', summary: 'Extract crisp MP3 audio from MP4 video files via bundled FFmpeg.' },
+  { href: '/image-converter', label: 'Image Converter', summary: 'Convert PNG, JPG, WEBP, GIF, AVIF, TIFF, SVG, and JFIF images online.' },
+  { href: '/mov-to-mp4', label: 'MOV to MP4 Converter', summary: 'Convert QuickTime MOV videos to universal H.264 MP4 free.' },
+  { href: '/pdf-converter', label: 'PDF Converter', summary: 'Convert PDF documents to JPG, DOCX, TXT, PNG, or Markdown free.' },
+  { href: '/pdf-to-jpg', label: 'PDF to JPG Converter', summary: 'Render PDF pages to high-DPI JPG images cleanly in your browser.' },
+  { href: '/compress-video', label: 'Compress Video', summary: 'Shrink MP4, MOV, and MKV clips with 720p/480p scaling and CRF control.' },
+  { href: '/save-website-pdf', label: 'Save Website as PDF', summary: 'Turn public web pages and HTML markup into printable PDF documents.' },
+  { href: '/compress-png', label: 'Compress PNG', summary: 'Reduce PNG size using lossless optimization or WEBP encoding.' },
+  { href: '/compress-jpg', label: 'Compress JPG', summary: 'Optimize JPG photos with quality tuning and EXIF metadata stripping.' },
+  { href: '/webp-to-png', label: 'WEBP to PNG Converter', summary: 'Convert WEBP graphics to lossless transparent PNG files.' },
+  { href: '/video-converter', label: 'Video Converter', summary: 'Transcode MP4, MOV, MKV, WEBM, AVI, and animated GIF clips.' },
+  { href: '/audio-converter', label: 'Audio Converter', summary: 'Convert MP3, WAV, FLAC, AAC, OGG, and M4A tracks with custom bitrate.' },
+  { href: '/document-converter', label: 'Document Converter', summary: 'Convert PDF, DOCX, HTML, Markdown, TXT, RTF, and ODT documents.' },
+  { href: '/apis/file-conversion', label: 'File Conversion API', summary: 'Automate conversion workflows using POST /api/v2/jobs.' },
+];
+
+function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): string {
+  if (
+    route.kind === 'info' &&
+    (route.page === 'dashboard' ||
+      route.page === 'admin' ||
+      route.page === 'login' ||
+      route.page === 'register' ||
+      route.page === 'verifyEmail')
+  ) {
+    return `<main><h1>${escapeHtmlText(seo.h1)}</h1><p>${escapeHtmlText(seo.description)}</p></main>`;
+  }
+
+  if (route.kind === 'blogArticle' || route.kind === 'blogPairArticle') {
+    const article =
+      route.kind === 'blogArticle'
+        ? resolveBlogArticleBySlug(route.article.id) || route.article
+        : buildPairBlogArticle(route.from, route.to);
+
+    const sectionsHtml = article.sections
+      .map((sec) => {
+        const paras = sec.paragraphs.map((p) => `<p>${escapeHtmlText(p)}</p>`).join('');
+        const bullets =
+          sec.bullets && sec.bullets.length > 0
+            ? `<ul>${sec.bullets.map((b) => `<li>${escapeHtmlText(b)}</li>`).join('')}</ul>`
+            : '';
+        return `<section><h2>${escapeHtmlText(sec.heading)}</h2>${paras}${bullets}</section>`;
+      })
+      .join('');
+
+    const tableRowsHtml = article.comparisonRows
+      .map(
+        (row) =>
+          `<tr><th>${escapeHtmlText(row.label)}</th><td>${escapeHtmlText(row.fromValue)}</td><td>${escapeHtmlText(row.toValue)}</td></tr>`
+      )
+      .join('');
+
+    const comparisonHtml = `<section><h2>${escapeHtmlText(article.from || 'Source')} vs ${escapeHtmlText(article.to || 'Target')} Comparison</h2><table><thead><tr><th>Specification</th><th>${escapeHtmlText(article.from || 'Source')}</th><th>${escapeHtmlText(article.to || 'Target')}</th></tr></thead><tbody>${tableRowsHtml}</tbody></table></section>`;
+
+    const faqHtml = `<section><h2>Frequently Asked Questions</h2><dl>${article.faqs
+      .map((f) => `<dt>${escapeHtmlText(f.question)}</dt><dd>${escapeHtmlText(f.answer)}</dd>`)
+      .join('')}</dl></section>`;
+
+    const relatedHtml = `<nav aria-label="Related Format Guides"><h2>Related Format Guides</h2><ul>${article.relatedPairs
+      .map((r) => `<li><a href="${escapeHtmlAttr(r.href)}">${escapeHtmlText(r.label)}</a></li>`)
+      .join('')}</ul></nav>`;
+
+    return [
+      `<div style="font-family:'DM Sans',system-ui,-apple-system,sans-serif;max-width:900px;margin:0 auto;padding:36px 20px;color:#e5e5e5;background:#141414;line-height:1.7">`,
+      `<header style="margin-bottom:24px;border-bottom:1px solid #262626;padding-bottom:14px"><a href="/" style="color:#ffffff;font-weight:700;text-decoration:none;font-size:18px">ZeloConvert</a> · <a href="/blog" style="color:#e05b57;text-decoration:none">Blog</a></header>`,
+      `<main>`,
+      `<article>`,
+      `<p style="font-size:13px;color:#a3a3a3">${escapeHtmlText(article.date)} · ${escapeHtmlText(article.category)} · ${escapeHtmlText(article.readTime)}</p>`,
+      `<h1>${escapeHtmlText(article.title)}</h1>`,
+      `<p>${escapeHtmlText(article.summary)}</p>`,
+      `<img src="${escapeHtmlAttr(article.imageUrl)}" alt="${escapeHtmlAttr(article.imageAlt)}" width="1200" height="630" style="max-width:100%;height:auto;border-radius:12px" />`,
+      `<p>${escapeHtmlText(article.intro)}</p>`,
+      comparisonHtml,
+      sectionsHtml,
+      faqHtml,
+      `<p><a href="${escapeHtmlAttr(article.ctaHref)}" style="color:#e05b57;font-weight:700">${escapeHtmlText(article.ctaLabel)}</a></p>`,
+      relatedHtml,
+      `</article>`,
+      `</main>`,
+      `</div>`,
+    ].join('');
+  }
+
+  const navLinks = FEATURED_SITELINKS.map(
+    (item) =>
+      `<li><a href="${escapeHtmlAttr(item.href)}">${escapeHtmlText(item.label)}</a> — ${escapeHtmlText(item.summary)}</li>`
+  ).join('');
+
+  const blogDirectoryLinks =
+    route.kind === 'info' && route.page === 'blog'
+      ? `<section><h2>Featured Format Conversion Guides</h2><ul>${BLOG_POSTS.map(
+          (p) => `<li><a href="/blog/${escapeHtmlAttr(p.id)}">${escapeHtmlText(p.title)}</a></li>`
+        ).join('')}</ul><h2>Direct Conversion Pair Guides Index</h2><ul>${getAllPairBlogEntries()
+          .slice(0, 60)
+          .map((e) => `<li><a href="${escapeHtmlAttr(e.href)}">${escapeHtmlText(e.title)}</a></li>`)
+          .join('')}</ul></section>`
+      : '';
+
+  let contextualLinksHtml = '';
+  if (route.kind === 'pair' && isDirectPairConversion(route.from, route.to)) {
+    const cat = route.fromEntry ? getCategoryRouteMeta(route.fromEntry.category) : null;
+    const guideHref = `/blog/${route.from.toLowerCase()}-to-${route.to.toLowerCase()}`;
+    contextualLinksHtml = `<section><h2>${escapeHtmlText(route.from)} to ${escapeHtmlText(route.to)} Resources</h2><ul><li><a href="${escapeHtmlAttr(guideHref)}">Read the ${escapeHtmlText(route.from)} vs ${escapeHtmlText(route.to)} Format Guide</a></li><li><a href="${escapeHtmlAttr(getFormatPath(route.from))}">${escapeHtmlText(route.from)} Converter Hub</a></li>${cat ? `<li><a href="/${escapeHtmlAttr(cat.slug)}">${escapeHtmlText(cat.title)}</a></li>` : ''}</ul></section>`;
+  } else if (route.kind === 'format') {
+    const cat = getCategoryRouteMeta(route.entry.category);
+    const pairTargets = route.entry.targets.filter((t) => t !== route.ext).slice(0, 6);
+    const guideItems = pairTargets
+      .map(
+        (t) =>
+          `<li><a href="/blog/${escapeHtmlAttr(route.ext.toLowerCase())}-to-${escapeHtmlAttr(t.toLowerCase())}">${escapeHtmlText(route.ext)} to ${escapeHtmlText(t)} Guide</a> · <a href="${escapeHtmlAttr(getPairPath(route.ext, t))}">Convert ${escapeHtmlText(route.ext)} to ${escapeHtmlText(t)}</a></li>`
+      )
+      .join('');
+    contextualLinksHtml = `<section><h2>${escapeHtmlText(route.ext)} Specifications &amp; Direct Guides</h2><p>${escapeHtmlText(route.entry.description)}${route.entry.engine ? ` Engine: ${escapeHtmlText(route.entry.engine)}.` : ''}</p>${guideItems ? `<ul>${guideItems}</ul>` : ''}<p><a href="/${escapeHtmlAttr(cat.slug)}">Back to ${escapeHtmlText(cat.title)}</a></p></section>`;
+  } else if (route.kind === 'category') {
+    const catEntries = getAllPairBlogEntries()
+      .filter((e) => e.categoryId === route.category.id)
+      .slice(0, 10);
+    const guideLinks = catEntries
+      .map(
+        (e) =>
+          `<li><a href="${escapeHtmlAttr(e.href)}">${escapeHtmlText(e.from)} vs ${escapeHtmlText(e.to)} Guide</a> (<a href="${escapeHtmlAttr(e.toolHref)}">Converter</a>)</li>`
+      )
+      .join('');
+    contextualLinksHtml = guideLinks
+      ? `<section><h2>Popular ${escapeHtmlText(route.category.label)} Conversion Guides &amp; Pairs</h2><ul>${guideLinks}</ul></section>`
+      : '';
+  }
+
+  const howToList =
+    route.kind !== 'info' && seo.howToSteps.length > 0
+      ? `<section><h2>${escapeHtmlText(seo.howToTitle)}</h2><ol>${seo.howToSteps
+          .map((s) => `<li><strong>${escapeHtmlText(s.name)}:</strong> ${escapeHtmlText(s.text)}</li>`)
+          .join('')}</ol></section>`
+      : '';
+
+  const faqList =
+    route.kind !== 'info' && seo.faqItems.length > 0
+      ? `<section><h2>${escapeHtmlText(seo.faqTitle)}</h2><dl>${seo.faqItems
+          .map((f) => `<dt>${escapeHtmlText(f.question)}</dt><dd>${escapeHtmlText(f.answer)}</dd>`)
+          .join('')}</dl></section>`
+      : '';
+
+  return [
+    `<div style="font-family:'DM Sans',system-ui,-apple-system,sans-serif;max-width:1140px;margin:0 auto;padding:36px 20px;color:#e5e5e5;background:#141414;line-height:1.6">`,
+    `<header style="margin-bottom:24px;border-bottom:1px solid #262626;padding-bottom:14px"><a href="/" style="color:#ffffff;font-weight:700;text-decoration:none;font-size:18px">ZeloConvert</a> · <a href="/blog" style="color:#e05b57;text-decoration:none">Blog</a></header>`,
+    `<main>`,
+    `<div style="font-size:32px;color:#ffffff;margin:0 0 12px;font-weight:700"><h1>${escapeHtmlText(seo.h1)}</h1></div>`,
+    `<p style="color:#b3b3b3;margin:0 0 12px">${escapeHtmlText(seo.heroLead)}</p>`,
+    `<p style="color:#9ca3af;margin:0 0 24px">${escapeHtmlText(seo.description)}</p>`,
+    blogDirectoryLinks,
+    contextualLinksHtml,
+    howToList,
+    faqList,
+    `<nav aria-label="Popular File Converters" style="margin-top:28px"><h2>Popular Converters</h2><ul>${navLinks}</ul></nav>`,
+    `<footer style="margin-top:32px;padding-top:16px;border-top:1px solid #262626;font-size:13px"><a href="/about" style="color:#e05b57;margin-right:16px">About</a><a href="/pricing" style="color:#e05b57;margin-right:16px">Pricing</a><a href="/security" style="color:#e05b57;margin-right:16px">Security</a><a href="/privacy" style="color:#e05b57;margin-right:16px">Privacy Policy</a><a href="/terms" style="color:#e05b57;margin-right:16px">Terms of Service</a><a href="/cookies" style="color:#e05b57;margin-right:16px">Cookie Policy</a><a href="/dmca" style="color:#e05b57;margin-right:16px">DMCA</a><a href="/contact" style="color:#e05b57">Contact</a></footer>`,
+    `</main>`,
+    `</div>`,
+  ].join('');
+}
+
+export function injectSeoIntoHtml(html: string, route: ResolvedAppRoute, origin: string): string {
+  const cleanOrigin = origin.replace(/\/+$/, '');
+  const seo = buildSeoMetadata(route, cleanOrigin);
+  let out = html;
+
+  out = out.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtmlText(seo.title)}</title>`);
+  out = out.replace(
+    /<meta\s+name=["']description["'][\s\S]*?\/>/i,
+    `<meta name="description" content="${escapeHtmlAttr(seo.description)}" />`
+  );
+  out = out.replace(
+    /<meta\s+property=["']og:title["'][\s\S]*?\/>/i,
+    `<meta property="og:title" content="${escapeHtmlAttr(seo.ogTitle)}" />`
+  );
+  out = out.replace(
+    /<meta\s+property=["']og:description["'][\s\S]*?\/>/i,
+    `<meta property="og:description" content="${escapeHtmlAttr(seo.ogDescription)}" />`
+  );
+
+  // Strip previously injected dynamic SEO tags if present, then insert clean canonical/og:url/og:image/twitter/json-ld before </head>
+  out = out.replace(/\s*<link\s+rel=["']canonical["'][^>]*>/gi, '');
+  out = out.replace(/\s*<link\s+rel=["']alternate["'][^>]*hreflang[^>]*>/gi, '');
+  out = out.replace(/\s*<meta\s+name=["']application-name["'][^>]*>/gi, '');
+  out = out.replace(/\s*<meta\s+name=["']keywords["'][^>]*>/gi, '');
+  out = out.replace(/\s*<meta\s+property=["']og:(?:type|url|site_name|image|image:width|image:height|image:alt)["'][^>]*>/gi, '');
+  out = out.replace(/\s*<meta\s+name=["']twitter:(?:title|description|image|image:alt)["'][^>]*>/gi, '');
+  out = out.replace(/\s*<meta\s+name=["']robots["'][^>]*>/gi, '');
+  out = out.replace(/\s*<script[^>]*id=["']cc-jsonld["'][^>]*>[\s\S]*?<\/script>/gi, '');
+
+  const ogImageUrl = seo.ogImageUrl || `${cleanOrigin}/og-image.png`;
+  const validJsonLd = seo.jsonLd.filter((item) => validateJsonLd(item));
+  const jsonLdPayload =
+    validJsonLd.length > 0
+      ? JSON.stringify(validJsonLd.length === 1 ? validJsonLd[0] : validJsonLd).replace(/</g, '\\u003c')
+      : '';
+  const isIndexable = Boolean(seo.robots && !seo.robots.startsWith('noindex'));
+  const headAdditionsList = [
+    ...(seo.robots ? [`    <meta name="robots" content="${escapeHtmlAttr(seo.robots)}" />`] : []),
+    ...(seo.keywords && seo.keywords.length > 0
+      ? [`    <meta name="keywords" content="${escapeHtmlAttr(seo.keywords.join(', '))}" />`]
+      : []),
+    `    <meta name="application-name" content="ZeloConvert" />`,
+    `    <link rel="canonical" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
+    ...(isIndexable
+      ? [
+          `    <link rel="alternate" hreflang="en" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
+          `    <link rel="alternate" hreflang="x-default" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
+          `    <link rel="sitemap" type="application/xml" title="Sitemap" href="${escapeHtmlAttr(`${cleanOrigin}/sitemap.xml`)}" />`,
+          `    <link rel="alternate" type="text/markdown" title="LLMs Guide" href="${escapeHtmlAttr(`${cleanOrigin}/llms.txt`)}" />`,
+          `    <link rel="alternate" type="application/rss+xml" title="ZeloConvert Feed" href="${escapeHtmlAttr(`${cleanOrigin}/feed.xml`)}" />`,
+        ]
+      : []),
+    `    <meta property="og:type" content="${escapeHtmlAttr(seo.ogType)}" />`,
+    `    <meta property="og:url" content="${escapeHtmlAttr(seo.ogUrl)}" />`,
+    `    <meta property="og:site_name" content="${escapeHtmlAttr(seo.ogSiteName)}" />`,
+    `    <meta property="og:image" content="${escapeHtmlAttr(ogImageUrl)}" />`,
+    `    <meta property="og:image:width" content="1200" />`,
+    `    <meta property="og:image:height" content="630" />`,
+    `    <meta property="og:image:alt" content="${escapeHtmlAttr(seo.ogTitle)}" />`,
+    `    <meta name="twitter:title" content="${escapeHtmlAttr(seo.twitterTitle)}" />`,
+    `    <meta name="twitter:description" content="${escapeHtmlAttr(seo.twitterDescription)}" />`,
+    `    <meta name="twitter:image" content="${escapeHtmlAttr(ogImageUrl)}" />`,
+    `    <meta name="twitter:image:alt" content="${escapeHtmlAttr(seo.twitterTitle)}" />`,
+    ...(jsonLdPayload
+      ? [`    <script id="cc-jsonld" type="application/ld+json">${jsonLdPayload}</script>`]
+      : []),
+  ];
+  const headAdditions = headAdditionsList.join('\n');
+
+  out = out.replace(/<\/head>/i, `${headAdditions}\n  </head>`);
+  if (out.includes('<div id="root"></div>')) {
+    out = out.replace('<div id="root"></div>', `<div id="root">${buildCrawlableSsrShell(seo, route)}</div>`);
+  }
+  return out;
+}
+
+const EXPLICIT_SEARCH_AND_LLM_AGENTS = [
+  'Googlebot',
+  'Googlebot-Image',
+  'Googlebot-Video',
+  'Google-InspectionTool',
+  'Google-Extended',
+  'Bingbot',
+  'msnbot',
+  'DuckDuckBot',
+  'Slurp',
+  'YandexBot',
+  'Baiduspider',
+  'Applebot',
+  'Applebot-Extended',
+  'GPTBot',
+  'OAI-SearchBot',
+  'ChatGPT-User',
+  'ClaudeBot',
+  'Claude-Web',
+  'anthropic-ai',
+  'PerplexityBot',
+  'Perplexity-User',
+  'CCBot',
+  'Meta-ExternalAgent',
+  'Meta-ExternalFetcher',
+  'Amazonbot',
+  'Bytespider',
+  'cohere-ai',
+  'MistralAI-User',
+  'Diffbot',
+  'YouBot',
+];
+
+export function buildRobotsTxt(origin: string): string {
+  const cleanOrigin = origin.replace(/\/+$/, '');
+  const botBlocks = EXPLICIT_SEARCH_AND_LLM_AGENTS.map(
+    (agent) => `User-agent: ${agent}\nAllow: /\nDisallow: /dashboard\nDisallow: /admin\nDisallow: /api/`
+  ).join('\n\n');
+
+  return [
+    `# ZeloConvert — Open Search & AI/LLM Crawler Policy`,
+    `# LLMs Summary: ${cleanOrigin}/llms.txt`,
+    `# LLMs Full Catalog: ${cleanOrigin}/llms-full.txt`,
+    `# RSS Feed: ${cleanOrigin}/feed.xml`,
+    '',
+    botBlocks,
+    '',
+    'User-agent: *',
+    'Allow: /',
+    'Disallow: /dashboard',
+    'Disallow: /admin',
+    'Disallow: /api/',
+    '',
+    `Sitemap: ${cleanOrigin}/sitemap.xml`,
+    `Sitemap: ${cleanOrigin}/feed.xml`,
+    '',
+  ].join('\n');
+}
+
+export function buildLlmsTxt(origin: string): string {
+  const cleanOrigin = origin.replace(/\/+$/, '');
+  const summary = getCatalogSummary();
+  const topLines = FEATURED_SITELINKS.map((item) => `- [${item.label}](${cleanOrigin}${item.href}): ${item.summary}`).join('\n');
+  return [
+    '# ZeloConvert',
+    '',
+    `> Free online file converter supporting ${summary.convertibleSourceFormatsCount} live source conversion engines across ${summary.uniqueFormatsCount} unique cataloged formats (${summary.totalCatalogedFormats} total entries) with zero paywalls or watermarks.`,
+    '',
+    '## Core Capabilities',
+    '- **Price**: 100% free unlimited browser conversions, 150 MB upload cap, and free verified workspace API keys.',
+    '- **Privacy & Retention**: Every job executes in an isolated server directory with automatic deletion within 15 minutes.',
+    '- **Engines**: FFmpeg (video & audio), Sharp / libvips (images), PDF.js / PDF-Lib / @napi-rs/canvas (PDF), Mammoth / DOCX (documents), SheetJS / js-yaml (spreadsheets & data), Archiver / AdmZip / Tar (archives).',
+    '- **REST v2 API**: Submit automated `import/url`, `convert`, and `export/url` pipelines via `POST /api/v2/jobs`.',
+    '',
+    '## Popular Converters',
+    topLines,
+    '',
+    '## Complete Machine-Readable Indexes',
+    `- [Full Converter Catalog (llms-full.txt)](${cleanOrigin}/llms-full.txt)`,
+    `- [XML Sitemap](${cleanOrigin}/sitemap.xml)`,
+    `- [RSS 2.0 Feed](${cleanOrigin}/feed.xml)`,
+    '',
+    '## Key Documentation & Legal Trust',
+    `- [API Documentation](${cleanOrigin}/docs)`,
+    `- [Security & File Isolation](${cleanOrigin}/security)`,
+    `- [Privacy Policy](${cleanOrigin}/privacy)`,
+    `- [Terms of Service](${cleanOrigin}/terms)`,
+    `- [Cookie & Privacy Preferences](${cleanOrigin}/cookies)`,
+    `- [DMCA & Copyright Policy](${cleanOrigin}/dmca)`,
+    '',
+  ].join('\n');
+}
+
+export function buildLlmsFullTxt(origin: string): string {
+  const cleanOrigin = origin.replace(/\/+$/, '');
+  const summary = getCatalogSummary();
+
+  const categoryLines = CATEGORY_CONVERTER_ROUTES.map(
+    (c) => `- **${c.title}** (${cleanOrigin}/${c.slug}): Free online ${c.label.toLowerCase()} conversion (${c.defaultFrom} to ${c.defaultTo} & all supported formats)`
+  ).join('\n');
+
+  const toolLines = TOOL_ROUTES.map(
+    (t) => `- **${t.h1}** (${cleanOrigin}${t.path}): ${t.description}`
+  ).join('\n');
+
+  const apiLines = API_PAGE_ROUTES.map(
+    (a) => `- **${a.h1}** (${cleanOrigin}${a.path}): ${a.description}`
+  ).join('\n');
+
+  const sourceFormatLines = getAllConvertibleSourceFormats()
+    .map((src) => {
+      const targets = getSupportedTargets(src.ext).slice(0, 12).join(', ');
+      return `- **${src.ext}** (${src.name}) [${cleanOrigin}${getFormatPath(src.ext)}] -> Supports: ${targets}`;
+    })
+    .join('\n');
+
+  return [
+    '# ZeloConvert — Full Machine-Readable Catalog (llms-full.txt)',
+    '',
+    `> Independent open-engine online file converter supporting ${summary.convertibleSourceFormatsCount} live conversion engines, ${summary.totalDeclaredPairs}+ direct format pairs, and ${summary.totalCatalogedFormats} cataloged format specifications.`,
+    '',
+    '## Summary & Access Rules',
+    `- Canonical Origin: ${cleanOrigin}/`,
+    `- Sitemap XML: ${cleanOrigin}/sitemap.xml`,
+    `- RSS Feed: ${cleanOrigin}/feed.xml`,
+    `- Cost: 100% Free, No Registration Required, Zero Watermarks`,
+    `- Max Upload Size: 150 MB per file`,
+    `- Auto-Purge Retention: Source inputs deleted immediately; output files purged automatically after 15 minutes.`,
+    '',
+    '## Category Converters',
+    categoryLines,
+    '',
+    '## Specialized Conversion & Compression Tools',
+    toolLines,
+    '',
+    '## Developer REST API Documentation',
+    apiLines,
+    '',
+    '## All Convertible Source Formats & Output Matrices',
+    sourceFormatLines,
+    '',
+    '## Legal & Compliance',
+    `- Privacy Policy: ${cleanOrigin}/privacy`,
+    `- Terms of Service: ${cleanOrigin}/terms`,
+    `- Cookie & Privacy Preferences: ${cleanOrigin}/cookies`,
+    `- DMCA & Copyright Policy: ${cleanOrigin}/dmca`,
+    `- Contact: ${cleanOrigin}/contact`,
+    '',
+  ].join('\n');
+}
+
+function parseBlogDateToRfc822(dateStr: string): string {
+  const parsed = new Date(`${dateStr} 12:00:00 GMT`);
+  if (!Number.isNaN(parsed.getTime())) {
+    return parsed.toUTCString();
+  }
+  return 'Tue, 24 Nov 2026 12:00:00 GMT';
+}
+
+export function buildRssFeedXml(origin: string): string {
+  const cleanOrigin = origin.replace(/\/+$/, '');
+  const defaultPubDate = 'Tue, 24 Nov 2026 12:00:00 GMT';
+  const summary = getCatalogSummary();
+
+  const items: Array<{
+    title: string;
+    link: string;
+    description: string;
+    pubDate: string;
+    category: string;
+    imageUrl?: string;
+  }> = [
+    ...BLOG_POSTS.map((post) => ({
+      title: post.title,
+      link: `${cleanOrigin}/blog/${post.id}`,
+      description: post.summary,
+      pubDate: parseBlogDateToRfc822(post.date),
+      category: post.category,
+      imageUrl: `${cleanOrigin}${post.imageUrl}`,
+    })),
+    ...getAllPairBlogEntries()
+      .slice(0, 25)
+      .map((entry) => ({
+        title: entry.title,
+        link: `${cleanOrigin}${entry.href}`,
+        description: entry.summary,
+        pubDate: 'Mon, 23 Nov 2026 12:00:00 GMT',
+        category: `${entry.category} Guides`,
+        imageUrl: `${cleanOrigin}${entry.imageUrl}`,
+      })),
+    {
+      title: `ZeloConvert — Free Online File Converter (${summary.uniqueFormatsCount} Unique Formats)`,
+      link: `${cleanOrigin}/`,
+      description: `Convert documents, images, videos, audio tracks, spreadsheets, ebooks, fonts, and archives across ${summary.convertibleSourceFormatsCount} live engines with 15-minute auto-purge.`,
+      pubDate: defaultPubDate,
+      category: 'File Converters',
+    },
+    ...FEATURED_SITELINKS.map((item) => ({
+      title: item.label,
+      link: `${cleanOrigin}${item.href}`,
+      description: item.summary,
+      pubDate: 'Sun, 22 Nov 2026 12:00:00 GMT',
+      category: 'Online Converters',
+    })),
+    ...CATEGORY_CONVERTER_ROUTES.map((cat) => ({
+      title: cat.title,
+      link: `${cleanOrigin}/${cat.slug}`,
+      description: `Online ${cat.label.toLowerCase()} converter supporting ${cat.defaultFrom} to ${cat.defaultTo} and dozens of formats free.`,
+      pubDate: 'Sun, 22 Nov 2026 12:00:00 GMT',
+      category: cat.label,
+    })),
+  ];
+
+  const seenLinks = new Set<string>();
+  const uniqueItems = items.filter((it) => {
+    if (seenLinks.has(it.link)) return false;
+    seenLinks.add(it.link);
+    return true;
+  });
+
+  const itemXml = uniqueItems
+    .map(
+      (it) =>
+        `    <item>\n      <title>${escapeXmlText(it.title)}</title>\n      <link>${escapeXmlText(it.link)}</link>\n      <guid isPermaLink="true">${escapeXmlText(it.link)}</guid>\n      <pubDate>${it.pubDate}</pubDate>\n      <category>${escapeXmlText(it.category)}</category>\n      <description>${escapeXmlText(it.description)}</description>${
+          it.imageUrl ? `\n      <enclosure url="${escapeXmlText(it.imageUrl)}" length="240000" type="image/png" />` : ''
+        }\n    </item>`
+    )
+    .join('\n');
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+    '  <channel>',
+    '    <title>ZeloConvert — Format Conversion Guides &amp; Online Converters</title>',
+    `    <link>${escapeXmlText(cleanOrigin)}/blog</link>`,
+    `    <atom:link href="${escapeXmlText(cleanOrigin)}/feed.xml" rel="self" type="application/rss+xml" />`,
+    `    <description>Latest format conversion guides, format comparisons, and ${summary.convertibleSourceFormatsCount} live self-contained converters across ${summary.uniqueFormatsCount} unique formats.</description>`,
+    '    <language>en</language>',
+    `    <lastBuildDate>${defaultPubDate}</lastBuildDate>`,
+    itemXml,
+    '  </channel>',
+    '</rss>',
+    '',
+  ].join('\n');
+}
+
+export function buildWebManifest(origin: string): string {
+  const cleanOrigin = origin.replace(/\/+$/, '');
+  return JSON.stringify(
+    {
+      name: 'ZeloConvert: File Converter',
+      short_name: 'ZeloConvert',
+      description: 'Convert 200+ file formats across documents, images, audio, video, archives, and more free in your browser.',
+      start_url: '/',
+      scope: '/',
+      display: 'standalone',
+      background_color: '#141414',
+      theme_color: '#b5302d',
+      icons: [
+        {
+          src: `${cleanOrigin}/favicon.svg`,
+          sizes: 'any',
+          type: 'image/svg+xml',
+        },
+        {
+          src: `${cleanOrigin}/favicon.ico`,
+          sizes: '48x48',
+          type: 'image/x-icon',
+        },
+      ],
+    },
+    null,
+    2
+  );
+}
+
+function escapeXmlText(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+const HIGH_PRIORITY_SITELINK_PATHS = new Set([
+  '/pdf-converter',
+  '/image-converter',
+  '/mp4-to-mp3',
+  '/mov-to-mp4',
+  '/jfif-to-jpg',
+  '/pdf-to-jpg',
+  '/compress-video',
+]);
+
+export interface BuildSitemapOptions {
+  includeLastmod?: boolean;
+  lastmod?: string;
+}
+
+export function buildSitemapXml(
+  origin: string,
+  options: BuildSitemapOptions = {}
+): string {
+  const cleanOrigin = origin.replace(/\/+$/, '');
+  const includeLastmod = options.includeLastmod !== false;
+  const currentDate = new Date().toISOString().slice(0, 10);
+  const customLastmod = typeof options.lastmod === 'string' ? options.lastmod.trim() : '';
+  const resolvedLastmod = includeLastmod ? customLastmod || currentDate : undefined;
+
+  const urls: Array<{ loc: string; priority: string; changefreq: string; lastmod?: string }> = [
+    { loc: `${cleanOrigin}/`, priority: '1.0', changefreq: 'weekly', lastmod: resolvedLastmod },
+  ];
+
+  for (const cat of CATEGORY_CONVERTER_ROUTES) {
+    const p = `/${cat.slug}`;
+    urls.push({
+      loc: `${cleanOrigin}${p}`,
+      priority: HIGH_PRIORITY_SITELINK_PATHS.has(p) ? '0.95' : '0.9',
+      changefreq: 'weekly',
+      lastmod: resolvedLastmod,
+    });
+  }
+
+  for (const tool of TOOL_ROUTES) {
+    urls.push({
+      loc: `${cleanOrigin}${tool.path}`,
+      priority: HIGH_PRIORITY_SITELINK_PATHS.has(tool.path) ? '0.95' : '0.85',
+      changefreq: 'weekly',
+      lastmod: resolvedLastmod,
+    });
+  }
+
+  for (const apiPage of API_PAGE_ROUTES) {
+    urls.push({
+      loc: `${cleanOrigin}${apiPage.path}`,
+      priority: '0.8',
+      changefreq: 'monthly',
+      lastmod: resolvedLastmod,
+    });
+  }
+
+  const seenFormats = new Set<string>();
+  for (const fmt of FORMAT_CATALOG) {
+    const path = getFormatPath(fmt.ext);
+    if (!seenFormats.has(path)) {
+      seenFormats.add(path);
+      urls.push({
+        loc: `${cleanOrigin}${path}`,
+        priority: HIGH_PRIORITY_SITELINK_PATHS.has(path) ? '0.95' : '0.8',
+        changefreq: 'weekly',
+        lastmod: resolvedLastmod,
+      });
+    }
+  }
+
+  for (const src of getAllConvertibleSourceFormats()) {
+    for (const target of getSupportedTargets(src.ext)) {
+      if (src.ext === target) continue;
+      const p = getPairPath(src.ext, target);
+      urls.push({
+        loc: `${cleanOrigin}${p}`,
+        priority: HIGH_PRIORITY_SITELINK_PATHS.has(p) ? '0.95' : '0.7',
+        changefreq: 'monthly',
+        lastmod: resolvedLastmod,
+      });
+    }
+  }
+
+  const infoPaths = [
+    '/pricing',
+    '/security',
+    '/about',
+    '/blog',
+    '/privacy',
+    '/terms',
+    '/cookies',
+    '/dmca',
+    '/contact',
+    '/status',
+  ];
+  for (const p of infoPaths) {
+    urls.push({
+      loc: `${cleanOrigin}${p}`,
+      priority: p === '/blog' ? '0.8' : '0.6',
+      changefreq: p === '/blog' || p === '/status' ? 'weekly' : 'monthly',
+      lastmod: resolvedLastmod,
+    });
+  }
+
+  for (const post of BLOG_POSTS) {
+    urls.push({
+      loc: `${cleanOrigin}/blog/${post.id}`,
+      priority: '0.85',
+      changefreq: 'monthly',
+      lastmod: resolvedLastmod,
+    });
+  }
+
+  for (const pairArticle of getAllPairBlogEntries()) {
+    urls.push({
+      loc: `${cleanOrigin}${pairArticle.href}`,
+      priority: '0.75',
+      changefreq: 'monthly',
+      lastmod: resolvedLastmod,
+    });
+  }
+
+  const seenLocs = new Set<string>();
+  const uniqueUrls = urls.filter((u) => {
+    if (seenLocs.has(u.loc)) return false;
+    seenLocs.add(u.loc);
+    return true;
+  });
+
+  const body = uniqueUrls
+    .map((u) => {
+      const lastmodTag = u.lastmod ? `<lastmod>${escapeXmlText(u.lastmod)}</lastmod>` : '';
+      return `  <url><loc>${escapeXmlText(u.loc)}</loc>${lastmodTag}<changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`;
+    })
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
+}

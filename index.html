@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="google-site-verification" content="ZXsIyC5SlwHVOOvG15hfZrUMlkbi6F3hxYQ_324fej0" />
+    <meta name="application-name" content="ZeloConvert" />
+    <meta name="theme-color" content="#b5302d" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/favicon.ico" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
+    <script>
+      (function () {
+        try {
+          var d = Object.getOwnPropertyDescriptor(window, 'fetch');
+          var protoD = typeof Window !== 'undefined' && Window.prototype
+            ? Object.getOwnPropertyDescriptor(Window.prototype, 'fetch')
+            : null;
+          if (!d || d.get || !d.writable || (protoD && protoD.get && !protoD.set)) {
+            var currentFetch = typeof window.fetch === 'function' ? window.fetch.bind(window) : undefined;
+            if (currentFetch && (!d || d.configurable)) {
+              Object.defineProperty(window, 'fetch', {
+                get: function () { return currentFetch; },
+                set: function (next) { currentFetch = next; },
+                enumerable: true,
+                configurable: true,
+              });
+            }
+          }
+        } catch (_) {}
+
+        window.addEventListener(
+          'error',
+          function (event) {
+            if (event && typeof event.filename === 'string' && event.filename.indexOf('chrome-extension://') === 0) {
+              event.stopImmediatePropagation();
+              event.preventDefault();
+            }
+          },
+          true
+        );
+      })();
+    </script>
+    <title>ZeloConvert: File Converter — 200+ Formats Free</title>
+    <meta
+      name="description"
+      content="Drop a file and pick what to turn it into. ZeloConvert converts 200+ formats across documents, images, audio, video, archives and more in your browser."
+    />
+    <meta property="og:site_name" content="ZeloConvert" />
+    <meta property="og:title" content="ZeloConvert: File Converter — 200+ Formats Free" />
+    <meta
+      property="og:description"
+      content="Drop a file and pick what to turn it into. ZeloConvert converts 200+ formats across documents, images, audio, video, archives and more in your browser."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="/og-image.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-white text-neutral-900 antialiased dark:bg-[#141414] dark:text-neutral-100">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

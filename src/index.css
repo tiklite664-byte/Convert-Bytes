@@ -1,0 +1,140 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-radial-backdrop {
+  background-color: #1c1c1c;
+  background-image:
+    radial-gradient(560px 340px at 74% 38%, rgba(181, 48, 45, 0.20) 0%, rgba(181, 48, 45, 0.05) 48%, transparent 75%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(180deg, #212121 0%, #191919 100%);
+  background-size: 100% 100%, 48px 48px, 48px 48px, 100% 100%;
+}
+
+.hero-concentric-rings {
+  background-image:
+    radial-gradient(circle at center, transparent 0 118px, rgba(255, 255, 255, 0.045) 118px 119px, transparent 119px),
+    radial-gradient(circle at center, transparent 0 184px, rgba(255, 255, 255, 0.035) 184px 185px, transparent 185px),
+    radial-gradient(circle at center, transparent 0 250px, rgba(255, 255, 255, 0.025) 250px 251px, transparent 251px);
+}
+
+@keyframes orbit-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes arrow-sweep {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  50% {
+    transform: translateX(100%);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+}
+
+@keyframes spin-pulse {
+  0% {
+    transform: rotate(0deg);
+    opacity: 0.85;
+  }
+  50% {
+    transform: rotate(180deg);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(0deg);
+    opacity: 0.85;
+  }
+}
+
+@keyframes output-pulse {
+  0%, 100% {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 32px rgba(190, 50, 50, 0.18);
+  }
+  50% {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 38px rgba(220, 80, 80, 0.34);
+  }
+}
+
+@keyframes card-swap-in {
+  0% {
+    opacity: 0.4;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-orbit-slow {
+  animation: orbit-spin 90s linear infinite;
+}
+
+.animate-orbit-fast {
+  animation: orbit-spin 60s linear infinite;
+}
+
+.animate-arrow-sweep {
+  animation: arrow-sweep 2.4s ease-in-out infinite;
+}
+
+.animate-spin-pulse {
+  animation: spin-pulse 3s ease-in-out infinite;
+}
+
+.animate-output-pulse {
+  animation: output-pulse 3s ease-in-out infinite;
+}
+
+.animate-card-swap {
+  animation: card-swap-in 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-orbit-slow,
+  .animate-orbit-fast,
+  .animate-arrow-sweep,
+  .animate-spin-pulse,
+  .animate-output-pulse,
+  .animate-card-swap {
+    animation: none !important;
+  }
+}
+
+

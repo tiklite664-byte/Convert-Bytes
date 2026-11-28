@@ -1,0 +1,8 @@
+{
+  "name": "ZeloConvert",
+  "description": "Convert any file across documents, images, audio, video, spreadsheets, ebooks, vector and archives directly from your browser with real conversion engines and a v2 Jobs API.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
