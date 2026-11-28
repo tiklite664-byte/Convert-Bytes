@@ -70,7 +70,7 @@ test('buildPairBlogArticle and curated BLOG_POSTS produce long-form structured S
 });
 
 test('Standalone SEO metadata, SSR HTML, and sitemap enforce indexability on direct guides and noindex on non-direct/archive wrapper guides', () => {
-  const origin = 'https://zeloconvert.ai.studio';
+  const origin = 'https://www.convertb.com';
   const baseHtml =
     '<!doctype html><html><head><title>x</title><meta name="description" content="y" /><meta property="og:title" content="x" /><meta property="og:description" content="y" /></head><body><div id="root"></div></body></html>';
 
@@ -106,9 +106,9 @@ test('Standalone SEO metadata, SSR HTML, and sitemap enforce indexability on dir
   }
 
   const sitemap = buildSitemapXml(origin);
-  assert.match(sitemap, /https:\/\/zeloconvert\.ai\.studio\/blog\/pdf-to-docx<\/loc>/);
-  assert.match(sitemap, /https:\/\/zeloconvert\.ai\.studio\/blog\/kml-to-geojson<\/loc>/);
-  assert.match(sitemap, /https:\/\/zeloconvert\.ai\.studio\/blog\/pdf-to-word-complete-guide<\/loc>/);
+  assert.match(sitemap, /https:\/\/www\.convertb\.com\/blog\/pdf-to-docx<\/loc>/);
+  assert.match(sitemap, /https:\/\/www\.convertb\.com\/blog\/kml-to-geojson<\/loc>/);
+  assert.match(sitemap, /https:\/\/www\.convertb\.com\/blog\/pdf-to-word-complete-guide<\/loc>/);
   assert.equal(sitemap.includes('/blog/heic-to-jpg</loc>'), false);
   assert.equal(sitemap.includes('/blog/docx-to-tgz</loc>'), false);
   assert.ok(getSupportedTargets('PDF').length > 0);

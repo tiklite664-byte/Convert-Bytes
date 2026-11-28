@@ -3,7 +3,14 @@ import react from '@vitejs/plugin-react';
 import fs from 'node:fs';
 import path from 'path';
 import {defineConfig, type Plugin} from 'vite';
-import {buildRobotsTxt, buildSitemapXml} from './src/utils/seo';
+import {
+  buildLlmsFullTxt,
+  buildLlmsTxt,
+  buildRobotsTxt,
+  buildRssFeedXml,
+  buildSitemapXml,
+  buildWebManifest,
+} from './src/utils/seo';
 
 function emitSeoFilesPlugin(): Plugin {
   return {
@@ -12,17 +19,13 @@ function emitSeoFilesPlugin(): Plugin {
     closeBundle() {
       const distDir = path.resolve(__dirname, 'dist');
       if (!fs.existsSync(distDir)) return;
-      const envAppUrl = process.env.APP_URL;
-      const publicEnvUrl =
-        envAppUrl && envAppUrl !== 'MY_APP_URL'
-          ? envAppUrl.replace('://ais-dev-', '://ais-pre-')
-          : '';
-      const origin =
-        process.env.SITE_URL ||
-        publicEnvUrl ||
-        'https://ais-pre-r2qt2o4fhy2enpuyxbdims-59166843414.europe-west2.run.app';
+      const origin = process.env.SITE_URL || 'https://www.convertb.com';
       fs.writeFileSync(path.join(distDir, 'robots.txt'), buildRobotsTxt(origin), 'utf8');
       fs.writeFileSync(path.join(distDir, 'sitemap.xml'), buildSitemapXml(origin), 'utf8');
+      fs.writeFileSync(path.join(distDir, 'llms.txt'), buildLlmsTxt(origin), 'utf8');
+      fs.writeFileSync(path.join(distDir, 'llms-full.txt'), buildLlmsFullTxt(origin), 'utf8');
+      fs.writeFileSync(path.join(distDir, 'feed.xml'), buildRssFeedXml(origin), 'utf8');
+      fs.writeFileSync(path.join(distDir, 'manifest.webmanifest'), buildWebManifest(origin), 'utf8');
     },
   };
 }

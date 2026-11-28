@@ -95,26 +95,20 @@ export function Navbar({ darkMode, onToggleTheme, onOpenModal, onNavigate, curre
                 <rect x="2" y="2" width="60" height="60" rx="14" fill="none" stroke="#b5302d" strokeOpacity="0.6" strokeWidth="2.5" />
                 <rect x="12" y="12" width="40" height="40" rx="11" fill="#b5302d" />
                 <path
-                  d="M21 23h21l-18 18h20"
+                  d="M20 26h22l-5-5M44 38H22l5 5"
                   stroke="#ffffff"
-                  strokeWidth="4.4"
+                  strokeWidth="4"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   fill="none"
                 />
-                <path
-                  d="M38 19l5 4-5 4M26 37l-5 4 5 4"
-                  stroke="#ffffff"
-                  strokeWidth="2.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  fill="none"
-                />
+                <circle cx="23" cy="32" r="2.2" fill="#ffffff" />
+                <circle cx="41" cy="32" r="2.2" fill="#ffffff" />
               </svg>
             </span>
-            <span className="font-display text-[18px] sm:text-[20px] tracking-tight leading-none flex items-baseline">
-              <span className="font-medium text-neutral-200">zelo</span>
-              <span className="font-bold text-white">convert</span>
+            <span className="font-display text-[18px] sm:text-[20px] tracking-tight leading-none flex items-baseline gap-1">
+              <span className="font-medium text-neutral-200">Convert</span>
+              <span className="font-bold text-white">Bytes</span>
             </span>
           </a>
 

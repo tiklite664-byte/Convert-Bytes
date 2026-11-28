@@ -33,6 +33,9 @@ const DEFAULT_SETTINGS: PlatformSettings = {
 };
 
 function resolveSettingsDir(): string {
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    return os.tmpdir();
+  }
   const preferred = path.resolve(process.cwd(), '.data');
   try {
     fs.mkdirSync(preferred, { recursive: true });

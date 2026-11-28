@@ -258,7 +258,7 @@ export function featuresToKml(features: GeoFeature[]): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
   <Document>
-    <name>ZeloConvert Geo Export</name>
+    <name>Convert Bytes Geo Export</name>
 ${placemarks}
   </Document>
 </kml>`;
@@ -281,7 +281,7 @@ export function featuresToGpx(features: GeoFeature[]): string {
     }
   }
   return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="ZeloConvert" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="Convert Bytes" xmlns="http://www.topografix.com/GPX/1/1">
 ${[...wpts, ...trks].join('\n')}
 </gpx>`;
 }

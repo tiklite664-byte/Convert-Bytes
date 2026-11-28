@@ -71,7 +71,7 @@ test('resolveCountryFromRequest resolves country strictly from CDN headers or re
 test('parseReferralAndKeyword classifies channels, strips self-referrers, and extracts safe keywords', () => {
   const google = parseReferralAndKeyword({
     referrer: 'https://www.google.co.ma/search?q=pdf+to+jpg+free',
-    selfHost: 'zeloconvert.ai.studio',
+    selfHost: 'www.convertb.com',
   });
   assert.equal(google.channel, 'Organic Search');
   assert.equal(google.referrerDomain, 'google.co.ma');
@@ -79,8 +79,8 @@ test('parseReferralAndKeyword classifies channels, strips self-referrers, and ex
   assert.equal(google.keywordSource, 'referrer-query');
 
   const selfRef = parseReferralAndKeyword({
-    referrer: 'https://zeloconvert.ai.studio/pdf-to-jpg',
-    selfHost: 'zeloconvert.ai.studio',
+    referrer: 'https://www.convertb.com/pdf-to-jpg',
+    selfHost: 'www.convertb.com',
   });
   assert.equal(selfRef.channel, 'Direct');
   assert.equal(selfRef.referrerDomain, 'Direct');

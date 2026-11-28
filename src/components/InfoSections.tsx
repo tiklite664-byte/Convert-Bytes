@@ -58,8 +58,8 @@ export function SecuritySection({ onOpenModal, onNavigate }: SectionModalProps) 
       </div>
       <p className="mt-2.5 text-[14px] text-neutral-600 dark:text-neutral-400 leading-relaxed">
         Files are processed strictly for the conversion job you request inside isolated server
-        workspaces, then purged automatically. ZeloConvert runs self-contained open-source engines
-        at zeloconvert.ai.studio.
+        workspaces, then purged automatically. Convert Bytes runs self-contained open-source engines
+        at www.convertb.com.
       </p>
 
       <div className="mt-6 space-y-4">
@@ -96,7 +96,7 @@ export function SecuritySection({ onOpenModal, onNavigate }: SectionModalProps) 
             <strong className="font-semibold text-neutral-900 dark:text-white">
               Business model:
             </strong>{' '}
-            ZeloConvert does not sell customer file data nor mine any data from it
+            Convert Bytes does not sell customer file data nor mine any data from it
           </p>
         </div>
       </div>

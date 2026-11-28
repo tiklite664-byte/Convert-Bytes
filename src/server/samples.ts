@@ -168,7 +168,7 @@ export async function getOrCreateSampleFile(sampleId: string): Promise<{ path: s
   switch (spec.id) {
     case 'txt': {
       const txt = [
-        'ZeloConvert — Sample Plain Text Document',
+        'Convert Bytes — Sample Plain Text Document',
         '==================================================',
         '',
         'This UTF-8 text file verifies real server-side conversion into PDF, DOCX, HTML, Markdown, ODT, RTF, and EPUB.',
@@ -188,7 +188,7 @@ export async function getOrCreateSampleFile(sampleId: string): Promise<{ path: s
       const regular = await pdfDoc.embedFont(StandardFonts.Helvetica);
 
       const page1 = pdfDoc.addPage([595, 842]);
-      page1.drawText('ZeloConvert Sample Quarterly Report', { x: 54, y: 760, size: 20, font: bold, color: rgb(0.71, 0.19, 0.18) });
+      page1.drawText('Convert Bytes Sample Quarterly Report', { x: 54, y: 760, size: 20, font: bold, color: rgb(0.71, 0.19, 0.18) });
       page1.drawText('Document Conversion Verification File', { x: 54, y: 732, size: 12, font: regular, color: rgb(0.35, 0.35, 0.35) });
       const lines = [
         'Executive Summary',
@@ -244,7 +244,7 @@ export async function getOrCreateSampleFile(sampleId: string): Promise<{ path: s
   <circle cx="400" cy="220" r="96" fill="#b5302d" opacity="0.92"/>
   <circle cx="400" cy="220" r="126" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="8 8"/>
   <path d="M368 220 L392 244 L436 196" fill="none" stroke="#ffffff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="400" y="388" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="30" font-weight="700">ZeloConvert Vector Test</text>
+  <text x="400" y="388" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="30" font-weight="700">Convert Bytes Vector Test</text>
   <text x="400" y="424" text-anchor="middle" fill="#a3a3a3" font-family="sans-serif" font-size="16">800 x 500 Scalable Graphic</text>
 </svg>`;
       fs.writeFileSync(targetPath, svg, 'utf8');
@@ -272,7 +272,7 @@ export async function getOrCreateSampleFile(sampleId: string): Promise<{ path: s
     }
 
     case 'md': {
-      const md = `# ZeloConvert Architecture Notes
+      const md = `# Convert Bytes Architecture Notes
 
 This Markdown sample demonstrates real conversion to **PDF**, **DOCX**, **HTML**, **ODT**, and **EPUB**.
 
@@ -409,7 +409,7 @@ EOF
       zip.addFile(
         'ppt/slides/slide1.xml',
         Buffer.from(
-          '<?xml version="1.0" encoding="UTF-8"?><p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>ZeloConvert — Sample Deck</a:t></a:r></a:p><a:p><a:r><a:t>Real Office Open XML slide extraction into PDF, DOCX, HTML, and Markdown.</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>',
+          '<?xml version="1.0" encoding="UTF-8"?><p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>Convert Bytes — Sample Deck</a:t></a:r></a:p><a:p><a:r><a:t>Real Office Open XML slide extraction into PDF, DOCX, HTML, and Markdown.</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>',
           'utf8'
         )
       );
@@ -437,14 +437,14 @@ EOF
       zip.addFile(
         'OEBPS/content.opf',
         Buffer.from(
-          '<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" unique-identifier="bookid" version="2.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>ZeloConvert Sample Field Guide</dc:title><dc:language>en</dc:language></metadata><manifest><item id="ch1" href="chapter1.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="ch1"/></spine></package>',
+          '<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" unique-identifier="bookid" version="2.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Convert Bytes Sample Field Guide</dc:title><dc:language>en</dc:language></metadata><manifest><item id="ch1" href="chapter1.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="ch1"/></spine></package>',
           'utf8'
         )
       );
       zip.addFile(
         'OEBPS/chapter1.xhtml',
         Buffer.from(
-          '<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>Chapter 1</title></head><body><h1>ZeloConvert Sample Field Guide</h1><p>This real EPUB archive verifies conversion to PDF, DOCX, HTML, Markdown, FB2, and TXT.</p></body></html>',
+          '<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>Chapter 1</title></head><body><h1>Convert Bytes Sample Field Guide</h1><p>This real EPUB archive verifies conversion to PDF, DOCX, HTML, Markdown, FB2, and TXT.</p></body></html>',
           'utf8'
         )
       );
@@ -454,7 +454,7 @@ EOF
 
     case 'zip': {
       const zip = new AdmZip();
-      zip.addFile('README.txt', Buffer.from('ZeloConvert sample archive payload.\n', 'utf8'));
+      zip.addFile('README.txt', Buffer.from('Convert Bytes sample archive payload.\n', 'utf8'));
       zip.addFile('data/metrics.json', Buffer.from(JSON.stringify({ status: 'ok', items: 42 }, null, 2), 'utf8'));
       zip.writeZip(targetPath);
       break;

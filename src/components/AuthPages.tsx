@@ -772,7 +772,7 @@ export function AuthPages({ mode, notice, onNavigate, onLoginSuccess }: AuthPage
                         setError('');
                         setSuccess('');
                         setInfoNotice(
-                          'Sign in with Google if your account is linked to Google, or contact support@zeloconvert.ai.studio for workspace assistance.'
+                          'Sign in with Google if your account is linked to Google, or contact support@convertb.com for workspace assistance.'
                         );
                       }}
                       className="text-[12.5px] text-[#e53e3e] hover:underline focus:outline-none cursor-pointer"

@@ -18,10 +18,10 @@ export function Footer({ darkMode, onToggleTheme, onNavigate }: FooterProps) {
       <div className="max-w-[1140px] mx-auto flex flex-col md:flex-row items-start justify-between gap-10">
         <div className="space-y-1.5 shrink-0">
           <p className="text-[13px] font-semibold text-neutral-900 dark:text-white">
-            &copy; 2026 ZeloConvert
+            &copy; 2026 Convert Bytes
           </p>
           <p className="text-[12.5px] text-neutral-500 dark:text-neutral-400">
-            Self-contained open-engine file converter · zeloconvert.ai.studio
+            Self-contained open-engine file converter · www.convertb.com
           </p>
         </div>
 

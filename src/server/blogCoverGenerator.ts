@@ -146,18 +146,18 @@ export function renderBlogCoverPng(slugRaw: string): Buffer | null {
   drawRoundedRect(ctx, 24, 24, COVER_WIDTH - 48, COVER_HEIGHT - 48, 20);
   ctx.stroke();
 
-  // Top Header Row: Brand logo dot + ZeloConvert + Category label
+  // Top Header Row: Brand logo dot + Convert Bytes + Category label
   ctx.fillStyle = '#b5302d';
   drawRoundedRect(ctx, 64, 58, 34, 34, 8);
   ctx.fill();
 
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 18px CloudCoverSansBold, sans-serif';
-  ctx.fillText('ZC', 69, 81);
+  ctx.fillText('CB', 69, 81);
 
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 22px CloudCoverSansBold, sans-serif';
-  ctx.fillText('ZeloConvert', 112, 82);
+  ctx.fillText('Convert Bytes', 112, 82);
 
   ctx.fillStyle = '#a3a3a3';
   ctx.font = '18px CloudCoverSans, sans-serif';
@@ -294,7 +294,7 @@ export function renderBlogCoverPng(slugRaw: string): Buffer | null {
     ctx.fillStyle = '#a3a3a3';
     ctx.font = '18px CloudCoverSans, sans-serif';
     ctx.fillText(
-      `${article.readTime}  ·  ${article.date}  ·  ZeloConvert`,
+      `${article.readTime}  ·  ${article.date}  ·  Convert Bytes`,
       64,
       568
     );

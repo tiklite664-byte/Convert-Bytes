@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { resolveWritableDataDir } from './dataDir';
 
 export interface ConversionEventRecord {
   id: string;
@@ -32,7 +33,7 @@ export interface ErrorCauseBreakdown {
   suggestedRemedy: string;
 }
 
-const DATA_DIR = path.resolve(process.cwd(), '.data');
+const DATA_DIR = resolveWritableDataDir();
 const EVENTS_FILE = path.join(DATA_DIR, 'cc-conversion-events.json');
 
 const activeConversions = new Map<string, ActiveConversionRecord>();

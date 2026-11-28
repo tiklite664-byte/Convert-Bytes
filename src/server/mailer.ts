@@ -25,9 +25,9 @@ export async function sendVerificationEmail(params: {
     process.env.SMTP_FROM?.trim() ||
     process.env.RESEND_FROM?.trim() ||
     process.env.SMTP_USER?.trim() ||
-    'noreply@zeloconvert.ai.studio';
+    'noreply@convertb.com';
 
-  const subject = `Verify your ZeloConvert email (${code})`;
+  const subject = `Verify your Convert Bytes email (${code})`;
   const text = [
     `Hi ${username},`,
     '',
@@ -36,14 +36,14 @@ export async function sendVerificationEmail(params: {
     `Or click this link to verify your email address (expires in 15 minutes):`,
     verifyUrl,
     '',
-    'If you did not create a ZeloConvert account, you can ignore this email.',
+    'If you did not create a Convert Bytes account, you can ignore this email.',
   ].join('\n');
 
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 28px; background: #141414; color: #f5f5f5; border-radius: 10px; border: 1px solid #2a2a2a;">
       <h2 style="margin: 0 0 12px; color: #ffffff; font-size: 20px;">Verify your email address</h2>
       <p style="margin: 0 0 18px; color: #b5b5b5; font-size: 14px; line-height: 1.5;">
-        Hi ${username.replace(/[<>&"]/g, '')}, use the 6-digit verification code below or click the button to activate your free ZeloConvert account.
+        Hi ${username.replace(/[<>&"]/g, '')}, use the 6-digit verification code below or click the button to activate your free Convert Bytes account.
       </p>
       <div style="background: #1f1f1f; border: 1px solid #333; border-radius: 8px; padding: 14px 20px; text-align: center; font-family: monospace; font-size: 28px; letter-spacing: 6px; font-weight: 700; color: #ffffff; margin-bottom: 18px;">
         ${code}
@@ -108,7 +108,8 @@ export async function sendVerificationEmail(params: {
   try {
     const fs = await import('node:fs');
     const path = await import('node:path');
-    const dataDir = path.resolve(process.cwd(), '.data');
+    const { resolveWritableDataDir } = await import('./dataDir');
+    const dataDir = resolveWritableDataDir();
     fs.mkdirSync(dataDir, { recursive: true });
     const debugFile = path.join(dataDir, 'cc-otp-debug.json');
     const payload = {

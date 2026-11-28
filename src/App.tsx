@@ -260,7 +260,7 @@ export default function App() {
   }, [adminSession]);
 
   const seo = useMemo(() => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://zeloconvert.ai.studio';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://www.convertb.com';
     return buildSeoMetadata(route, origin);
   }, [route]);
 
@@ -703,7 +703,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'zeloconvert-batch.zip';
+    a.download = 'convertbytes-batch.zip';
     document.body.appendChild(a);
     a.click();
     a.remove();

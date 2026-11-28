@@ -3856,7 +3856,7 @@ export function AdminDashboard({
           <footer className="mt-12 pt-6 pb-2 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-neutral-500 font-mono">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-400" />
-              <span>ZeloConvert Admin · Enterprise Conversion Pipelines</span>
+              <span>Convert Bytes Admin · Enterprise Conversion Pipelines</span>
             </div>
             <div className="flex items-center gap-3">
               <span>Retention TTL: {retentionMinutes}m</span>

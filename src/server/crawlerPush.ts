@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { buildSitemapXml } from '../utils/seo';
+import { resolveWritableDataDir } from './dataDir';
 
 export interface PushEndpointResult {
   engine: string;
@@ -19,7 +20,7 @@ export interface CrawlerPushReport {
   results: PushEndpointResult[];
 }
 
-const DATA_DIR = path.resolve(process.cwd(), '.data');
+const DATA_DIR = resolveWritableDataDir();
 const KEY_FILE = path.join(DATA_DIR, 'cc-indexnow-key.txt');
 const HISTORY_FILE = path.join(DATA_DIR, 'cc-crawler-push.json');
 

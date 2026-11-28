@@ -78,7 +78,7 @@ test('resolveAppRoute handles home, pair, format, category, tool, and api routes
 test('buildSeoMetadata produces tailored title, description, canonical, and Schema.org JSON-LD', () => {
   const route = resolveAppRoute('/docx-to-pdf');
   const meta = buildSeoMetadata(route, 'https://example.com');
-  assert.equal(meta.title, 'DOCX to PDF Converter | ZeloConvert');
+  assert.equal(meta.title, 'DOCX to PDF Converter | Convert Bytes');
   assert.equal(meta.canonicalUrl, 'https://example.com/docx-to-pdf');
   assert.equal(meta.h1, 'DOCX to PDF Converter');
   assert.equal(meta.description.length >= 90 && meta.description.length <= 160, true);
@@ -86,11 +86,11 @@ test('buildSeoMetadata produces tailored title, description, canonical, and Sche
   assert.equal(meta.jsonLd[1]['@type'], 'BreadcrumbList');
 
   const compressPng = buildSeoMetadata(resolveAppRoute('/compress-png'), 'https://example.com');
-  assert.equal(compressPng.title, 'Compress PNG | ZeloConvert');
+  assert.equal(compressPng.title, 'Compress PNG | Convert Bytes');
   assert.equal(compressPng.h1, 'Compress PNG Images');
 
   const docs = buildSeoMetadata(resolveAppRoute('/docs'), 'https://example.com');
-  assert.equal(docs.title, 'REST v2 API Documentation | ZeloConvert');
+  assert.equal(docs.title, 'REST v2 API Documentation | Convert Bytes');
   assert.equal(docs.canonicalUrl, 'https://example.com/docs');
 });
 
@@ -100,7 +100,7 @@ test('injectSeoIntoHtml updates metadata while preserving Google verification ta
   const injected = injectSeoIntoHtml(baseHtml, route, 'https://example.com');
 
   assert.equal(injected.includes('ZXsIyC5SlwHVOOvG15hfZrUMlkbi6F3hxYQ_324fej0'), true);
-  assert.equal(injected.includes('<title>TTF to WOFF Converter | ZeloConvert</title>'), true);
+  assert.equal(injected.includes('<title>TTF to WOFF Converter | Convert Bytes</title>'), true);
   assert.equal(injected.includes('<link rel="canonical" href="https://example.com/ttf-to-woff" />'), true);
   assert.equal(injected.includes('application/ld+json'), true);
   assert.equal(injected.includes('noindex'), false);
@@ -168,7 +168,7 @@ test('AI to PDF and unsupported catalog pair routes never leak homepage metadata
     assert.equal(aiToPdfRoute.directSupported, true);
   }
   const aiToPdfMeta = buildSeoMetadata(aiToPdfRoute, 'https://example.com');
-  assert.equal(aiToPdfMeta.title, 'AI to PDF Converter | ZeloConvert');
+  assert.equal(aiToPdfMeta.title, 'AI to PDF Converter | Convert Bytes');
   assert.equal(aiToPdfMeta.canonicalUrl, 'https://example.com/ai-to-pdf');
   assert.equal(aiToPdfMeta.robots?.startsWith('index, follow'), true);
 
@@ -184,7 +184,7 @@ test('AI to PDF and unsupported catalog pair routes never leak homepage metadata
     assert.equal(xmlJsonRoute.directSupported, true);
   }
   const xmlJsonMeta = buildSeoMetadata(xmlJsonRoute, 'https://example.com');
-  assert.equal(xmlJsonMeta.title, 'XML to JSON Converter | ZeloConvert');
+  assert.equal(xmlJsonMeta.title, 'XML to JSON Converter | Convert Bytes');
   assert.equal(xmlJsonMeta.robots?.startsWith('index, follow'), true);
 
   const cavsFmtMeta = buildSeoMetadata(resolveAppRoute('/cavs-converter'), 'https://example.com');
@@ -192,7 +192,7 @@ test('AI to PDF and unsupported catalog pair routes never leak homepage metadata
   assert.match(cavsFmtMeta.h1, /Compatibility & Packaging/);
 
   const cavsMp4Meta = buildSeoMetadata(resolveAppRoute('/cavs-to-mp4'), 'https://example.com');
-  assert.equal(cavsMp4Meta.title, 'CAVS to MP4 Compatibility | ZeloConvert');
+  assert.equal(cavsMp4Meta.title, 'CAVS to MP4 Compatibility | Convert Bytes');
   assert.equal(cavsMp4Meta.robots, 'noindex, follow');
 
   const heicRoute = resolveAppRoute('/heic-to-jpg');
@@ -201,14 +201,14 @@ test('AI to PDF and unsupported catalog pair routes never leak homepage metadata
     assert.equal(heicRoute.directSupported, false);
   }
   const heicMeta = buildSeoMetadata(heicRoute, 'https://example.com');
-  assert.equal(heicMeta.title, 'HEIC to JPG Compatibility | ZeloConvert');
+  assert.equal(heicMeta.title, 'HEIC to JPG Compatibility | Convert Bytes');
   assert.equal(heicMeta.canonicalUrl, 'https://example.com/heic-to-jpg');
   assert.equal(heicMeta.robots, 'noindex, follow');
 
   const csvXmlRoute = resolveAppRoute('/csv-to-xml');
   assert.equal(csvXmlRoute.kind, 'pair');
   const csvXmlMeta = buildSeoMetadata(csvXmlRoute, 'https://example.com');
-  assert.equal(csvXmlMeta.title, 'CSV to XML Converter | ZeloConvert');
+  assert.equal(csvXmlMeta.title, 'CSV to XML Converter | Convert Bytes');
   assert.equal(csvXmlMeta.canonicalUrl, 'https://example.com/csv-to-xml');
   assert.equal(csvXmlMeta.robots?.startsWith('index, follow'), true);
 
@@ -229,14 +229,14 @@ test('AI to PDF and unsupported catalog pair routes never leak homepage metadata
 
 test('all 13 target SEO keyword routes resolve cleanly with tailored titles, 120-160 char descriptions, canonical URLs, and sitemap entries', () => {
   const checks: Array<{ path: string; expectedCanonicalPath: string; titleMatch: RegExp; h1Match: RegExp }> = [
-    { path: '/mp3-converter', expectedCanonicalPath: '/mp3-converter', titleMatch: /ZeloConvert MP3/i, h1Match: /ZeloConvert MP3/i },
-    { path: '/mp4-converter', expectedCanonicalPath: '/mp4-converter', titleMatch: /ZeloConvert to MP4 Free/i, h1Match: /ZeloConvert MP4 Free/i },
-    { path: '/to-mp4', expectedCanonicalPath: '/mp4-converter', titleMatch: /ZeloConvert to MP4 Free/i, h1Match: /ZeloConvert MP4 Free/i },
-    { path: '/pdf-converter', expectedCanonicalPath: '/pdf-converter', titleMatch: /ZeloConvert PDF/i, h1Match: /ZeloConvert PDF/i },
-    { path: '/mp3-to-mp4', expectedCanonicalPath: '/mp3-to-mp4', titleMatch: /ZeloConvert MP3 to MP4/i, h1Match: /MP3 to MP4/i },
-    { path: '/mov-to-mp4', expectedCanonicalPath: '/mov-to-mp4', titleMatch: /ZeloConvert MOV to MP4/i, h1Match: /MOV to MP4/i },
-    { path: '/compress-video', expectedCanonicalPath: '/compress-video', titleMatch: /ZeloConvert Compress Video/i, h1Match: /Compress Video Free/i },
-    { path: '/pdf-to-jpg', expectedCanonicalPath: '/pdf-to-jpg', titleMatch: /ZeloConvert PDF to JPG/i, h1Match: /PDF to JPG/i },
+    { path: '/mp3-converter', expectedCanonicalPath: '/mp3-converter', titleMatch: /Convert Bytes MP3/i, h1Match: /Convert Bytes MP3/i },
+    { path: '/mp4-converter', expectedCanonicalPath: '/mp4-converter', titleMatch: /Convert Bytes to MP4 Free/i, h1Match: /Convert Bytes MP4 Free/i },
+    { path: '/to-mp4', expectedCanonicalPath: '/mp4-converter', titleMatch: /Convert Bytes to MP4 Free/i, h1Match: /Convert Bytes MP4 Free/i },
+    { path: '/pdf-converter', expectedCanonicalPath: '/pdf-converter', titleMatch: /Convert Bytes PDF/i, h1Match: /Convert Bytes PDF/i },
+    { path: '/mp3-to-mp4', expectedCanonicalPath: '/mp3-to-mp4', titleMatch: /Convert Bytes MP3 to MP4/i, h1Match: /MP3 to MP4/i },
+    { path: '/mov-to-mp4', expectedCanonicalPath: '/mov-to-mp4', titleMatch: /Convert Bytes MOV to MP4/i, h1Match: /MOV to MP4/i },
+    { path: '/compress-video', expectedCanonicalPath: '/compress-video', titleMatch: /Convert Bytes Compress Video/i, h1Match: /Compress Video Free/i },
+    { path: '/pdf-to-jpg', expectedCanonicalPath: '/pdf-to-jpg', titleMatch: /Convert Bytes PDF to JPG/i, h1Match: /PDF to JPG/i },
     { path: '/mp4-to-mp3', expectedCanonicalPath: '/mp4-to-mp3', titleMatch: /MP4 to MP3 Converter/i, h1Match: /MP4 to MP3/i },
     { path: '/webp-to-png', expectedCanonicalPath: '/webp-to-png', titleMatch: /WEBP to PNG Converter/i, h1Match: /WEBP to PNG/i },
     { path: '/png-to-webp', expectedCanonicalPath: '/png-to-webp', titleMatch: /PNG to WEBP Converter/i, h1Match: /PNG to WEBP/i },
@@ -282,10 +282,10 @@ test('all 13 target SEO keyword routes resolve cleanly with tailored titles, 120
 
 test('home SERP metadata emits WebSite, SiteNavigationElement sitelinks, og:image, JFIF->JPG, and crawlable SSR shell', () => {
   const homeMeta = buildSeoMetadata(resolveAppRoute('/'), 'https://example.com');
-  assert.equal(homeMeta.title, 'ZeloConvert: File Converter — 200+ Formats Free');
+  assert.equal(homeMeta.title, 'Convert Bytes: File Converter — 200+ Formats Free');
   assert.equal(homeMeta.description.length >= 120 && homeMeta.description.length <= 160, true);
-  assert.equal(homeMeta.jsonLd.some((d) => d['@type'] === 'WebSite' && d['name'] === 'ZeloConvert'), true);
-  assert.equal(homeMeta.jsonLd.some((d) => d['@type'] === 'WebApplication' && d['name'] === 'ZeloConvert'), true);
+  assert.equal(homeMeta.jsonLd.some((d) => d['@type'] === 'WebSite' && d['name'] === 'Convert Bytes'), true);
+  assert.equal(homeMeta.jsonLd.some((d) => d['@type'] === 'WebApplication' && d['name'] === 'Convert Bytes'), true);
   assert.equal(homeMeta.jsonLd.some((d) => d['@type'] === 'HowTo'), true);
   assert.equal(homeMeta.jsonLd.some((d) => d['@type'] === 'FAQPage'), true);
   assert.equal(homeMeta.howToSteps.length, 3);
@@ -301,7 +301,7 @@ test('home SERP metadata emits WebSite, SiteNavigationElement sitelinks, og:imag
   assert.ok(sitelinksList.itemListElement.some((s) => s.url === 'https://example.com/pdf-converter'));
 
   const jfifMeta = buildSeoMetadata(resolveAppRoute('/jfif-to-jpg'), 'https://example.com');
-  assert.equal(jfifMeta.title, 'JFIF to JPG Converter Online Free | ZeloConvert');
+  assert.equal(jfifMeta.title, 'JFIF to JPG Converter Online Free | Convert Bytes');
   assert.equal(jfifMeta.robots?.startsWith('index, follow'), true);
   assert.equal(jfifMeta.jsonLd.some((d) => d['@type'] === 'HowTo'), true);
   assert.equal(jfifMeta.jsonLd.some((d) => d['@type'] === 'FAQPage'), true);
@@ -309,7 +309,7 @@ test('home SERP metadata emits WebSite, SiteNavigationElement sitelinks, og:imag
 
   const shellHtml = `<!doctype html><html><head><title>Old</title><meta name="description" content="Old" /><meta property="og:title" content="Old" /><meta property="og:description" content="Old" /></head><body><div id="root"></div></body></html>`;
   const rendered = injectSeoIntoHtml(shellHtml, resolveAppRoute('/'), 'https://example.com');
-  assert.equal(rendered.includes('<meta name="application-name" content="ZeloConvert" />'), true);
+  assert.equal(rendered.includes('<meta name="application-name" content="Convert Bytes" />'), true);
   assert.equal(rendered.includes('<meta property="og:image" content="https://example.com/og-image.png" />'), true);
   assert.equal(rendered.includes('<meta property="og:image:width" content="1200" />'), true);
   assert.equal(rendered.includes('<meta property="og:image:height" content="630" />'), true);
@@ -336,7 +336,7 @@ test('home SERP metadata emits WebSite, SiteNavigationElement sitelinks, og:imag
 
 test('Organization, SearchAction, hreflang, ?q= parameter hygiene, llms.txt, and webmanifest work cleanly', () => {
   const homeMeta = buildSeoMetadata(resolveAppRoute('/'), 'https://example.com');
-  assert.equal(homeMeta.jsonLd.some((d) => d['@type'] === 'Organization' && d.name === 'ZeloConvert'), true);
+  assert.equal(homeMeta.jsonLd.some((d) => d['@type'] === 'Organization' && d.name === 'Convert Bytes'), true);
   const webSite = homeMeta.jsonLd.find((d) => d['@type'] === 'WebSite') as
     | { potentialAction?: { '@type'?: string; target?: string } }
     | undefined;
@@ -358,7 +358,7 @@ test('Organization, SearchAction, hreflang, ?q= parameter hygiene, llms.txt, and
   assert.equal(searchMeta.robots, 'noindex, follow');
 
   const llms = buildLlmsTxt('https://example.com');
-  assert.equal(llms.includes('# ZeloConvert'), true);
+  assert.equal(llms.includes('# Convert Bytes'), true);
   assert.equal(llms.includes('https://example.com/jfif-to-jpg'), true);
   assert.equal(llms.includes('https://example.com/sitemap.xml'), true);
 
@@ -367,7 +367,7 @@ test('Organization, SearchAction, hreflang, ?q= parameter hygiene, llms.txt, and
     theme_color: string;
     icons: Array<{ src: string }>;
   };
-  assert.equal(manifest.short_name, 'ZeloConvert');
+  assert.equal(manifest.short_name, 'Convert Bytes');
   assert.equal(manifest.theme_color, '#b5302d');
   assert.equal(manifest.icons[0].src, 'https://example.com/favicon.svg');
 });
@@ -387,7 +387,7 @@ test('info/legal/blog routes emit unique H1s (never Convert Any File), RSS inclu
   const auditedInfoPaths: Array<[string, string, string]> = [
     ['/pricing', 'Free & Transparent Access', `${origin}/pricing`],
     ['/security', 'Security & File Isolation', `${origin}/security`],
-    ['/about', 'About ZeloConvert', `${origin}/about`],
+    ['/about', 'About Convert Bytes', `${origin}/about`],
     ['/blog', 'Format Conversion Guides & Technical Blog', `${origin}/blog`],
     ['/privacy', 'Privacy Policy', `${origin}/privacy`],
     ['/terms', 'Terms of Service', `${origin}/terms`],
@@ -491,7 +491,7 @@ test('info/legal/blog routes emit unique H1s (never Convert Any File), RSS inclu
   assert.equal(xml.includes('<changefreq>daily</changefreq>'), false);
 
   // Zero legacy brand leakage across default-domain metadata, shell HTML, robots, llms, RSS, manifest, and sitemap
-  const defaultOrigin = 'https://zeloconvert.ai.studio';
+  const defaultOrigin = 'https://www.convertb.com';
   const defaultHomeHtml = injectSeoIntoHtml(shellHtml, resolveAppRoute('/'), defaultOrigin);
   const defaultBlogHtml = injectSeoIntoHtml(shellHtml, resolveAppRoute('/blog/pdf-to-docx'), defaultOrigin);
   const combinedArtifacts = [
@@ -503,8 +503,8 @@ test('info/legal/blog routes emit unique H1s (never Convert Any File), RSS inclu
     buildWebManifest(defaultOrigin),
     buildSitemapXml(defaultOrigin),
   ].join('\n');
-  assert.equal(/cloudconvert|lunaweb/i.test(combinedArtifacts), false, 'Unexpected legacy brand leak in generated SEO artifacts');
-  assert.equal(buildSeoMetadata(resolveAppRoute('/')).canonicalUrl, 'https://zeloconvert.ai.studio/');
+  assert.equal(/cloudconvert|lunaweb|zeloconvert/i.test(combinedArtifacts), false, 'Unexpected legacy brand leak in generated SEO artifacts');
+  assert.equal(buildSeoMetadata(resolveAppRoute('/')).canonicalUrl, 'https://www.convertb.com/');
 });
 
 test('buildFaqPageJsonLd converts FAQ items into valid Schema.org FAQPage object', () => {

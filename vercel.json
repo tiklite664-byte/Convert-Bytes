@@ -1,0 +1,23 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/index.ts": {
+      "maxDuration": 60,
+      "memory": 1024
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index" },
+    { "source": "/robots.txt", "destination": "/api/index" },
+    { "source": "/sitemap.xml", "destination": "/api/index" },
+    { "source": "/sitemap_index.xml", "destination": "/api/index" },
+    { "source": "/llms.txt", "destination": "/api/index" },
+    { "source": "/llms-full.txt", "destination": "/api/index" },
+    { "source": "/feed.xml", "destination": "/api/index" },
+    { "source": "/rss.xml", "destination": "/api/index" },
+    { "source": "/manifest.webmanifest", "destination": "/api/index" },
+    { "source": "/site.webmanifest", "destination": "/api/index" },
+    { "source": "/blog-cover/(.*)", "destination": "/api/index" },
+    { "source": "/((?!api/|assets/).*)", "destination": "/index.html" }
+  ]
+}

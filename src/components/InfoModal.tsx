@@ -62,7 +62,7 @@ export function InfoModal({ type, onClose }: InfoModalProps) {
     pricing: 'Pricing & Usage Plans',
     security: 'Security & Data Retention Overview',
     status: 'Live Conversion Engine Status',
-    about: 'About ZeloConvert',
+    about: 'About Convert Bytes',
     blog: 'Engineering & Format Notes',
     privacy: 'Privacy Policy',
     terms: 'Terms of Service',
@@ -105,7 +105,7 @@ export function InfoModal({ type, onClose }: InfoModalProps) {
           {type === 'pricing' && (
             <div className="space-y-4">
               <p>
-                ZeloConvert provides free, no-account interactive browser conversions powered
+                Convert Bytes provides free, no-account interactive browser conversions powered
                 by self-contained server engines, alongside an open REST API for automation.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -206,13 +206,13 @@ export function InfoModal({ type, onClose }: InfoModalProps) {
           {type === 'about' && (
             <div className="space-y-3">
               <p>
-                ZeloConvert is an independent open-engine file conversion workspace combining
+                Convert Bytes is an independent open-engine file conversion workspace combining
                 self-contained media and document libraries (FFmpeg, Sharp/libvips, PDF.js, PDF-Lib,
                 Mammoth, SheetJS, Fonteditor, and Archiver) behind a clean web interface and REST v2
                 Jobs API.
               </p>
               <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                Operator domain: https://zeloconvert.ai.studio · Free independent web conversion platform.
+                Operator domain: https://www.convertb.com · Free independent web conversion platform.
               </p>
             </div>
           )}
@@ -265,7 +265,7 @@ export function InfoModal({ type, onClose }: InfoModalProps) {
 
           {type === 'cookies' && (
             <p>
-              ZeloConvert does not use device fingerprinting or cross-site tracking cookies.
+              Convert Bytes does not use device fingerprinting or cross-site tracking cookies.
               Essential storage is used only for active sessions and your analytics opt-out preference,
               while Google AdSense may serve contextual or ad-preference cookies where enabled.
             </p>
@@ -275,14 +275,14 @@ export function InfoModal({ type, onClose }: InfoModalProps) {
             <p>
               All converted files are stored in isolated temporary folders and permanently deleted
               within 15 minutes. Report any copyright or abuse concerns with exact details to
-              support@zeloconvert.ai.studio.
+              support@convertb.com.
             </p>
           )}
 
           {type === 'imprint' && (
             <p>
-              ZeloConvert · Independent Open-Engine File Conversion Platform (zeloconvert.ai.studio)
-              · Support: support@zeloconvert.ai.studio or the Contact form.
+              Convert Bytes · Independent Open-Engine File Conversion Platform (www.convertb.com)
+              · Support: support@convertb.com or the Contact form.
             </p>
           )}
 

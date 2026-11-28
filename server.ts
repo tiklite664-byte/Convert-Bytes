@@ -9,7 +9,6 @@ import { promisify } from 'node:util';
 import type { Archiver, ArchiverOptions } from 'archiver';
 import multer from 'multer';
 import { v4 as uuidv4 } from 'uuid';
-import { createServer as createViteServer } from 'vite';
 import sharp from 'sharp';
 import { FFMPEG_BIN, runRealConversion, getMimeType, mergePdfFiles } from './src/server/converter';
 import { renderBlogCoverPng } from './src/server/blogCoverGenerator';
@@ -260,7 +259,7 @@ async function checkBinaryVersion(cmd: string, args: string[]): Promise<{ availa
   }
 }
 
-async function startServer() {
+export async function createApp(): Promise<express.Express> {
   const app = express();
   app.set('trust proxy', 1);
   app.use((_req, res, next) => {
@@ -1082,7 +1081,7 @@ async function startServer() {
       return res.status(404).json({ error: 'No available files to archive.' });
     }
     res.setHeader('Content-Type', 'application/zip');
-    res.setHeader('Content-Disposition', 'attachment; filename="zeloconvert-batch.zip"');
+    res.setHeader('Content-Disposition', 'attachment; filename="convertbytes-batch.zip"');
     const archive = new ZipArchive({ zlib: { level: 6 } });
     archive.on('error', () => res.end());
     archive.pipe(res);
@@ -1144,9 +1143,9 @@ async function startServer() {
   });
 
   function getRequestOrigin(req: express.Request): string {
-    const proto = req.get('x-forwarded-proto')?.split(',')[0]?.trim() || req.protocol || 'http';
+    const proto = req.get('x-forwarded-proto')?.split(',')[0]?.trim() || req.protocol || 'https';
     const host = req.get('x-forwarded-host')?.split(',')[0]?.trim() || req.get('host');
-    const envOrigin = process.env.APP_URL;
+    const envOrigin = process.env.SITE_URL || process.env.APP_URL;
     if (host) {
       const hostOnly = host.split(':')[0]?.toLowerCase() || '';
       const isInternalHost =
@@ -1159,7 +1158,7 @@ async function startServer() {
     if (envOrigin && envOrigin !== 'MY_APP_URL') {
       return envOrigin.replace(/\/+$/, '');
     }
-    return 'http://localhost:3000';
+    return 'https://www.convertb.com';
   }
 
   function getAuthUser(req: express.Request) {
@@ -1584,7 +1583,7 @@ async function startServer() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'User-Agent': 'ZeloConvert-Webhook-Tester/2.0',
+          'User-Agent': 'ConvertBytes-Webhook-Tester/2.0',
         },
         body: JSON.stringify({
           event: 'webhook.test',
@@ -2205,7 +2204,10 @@ async function startServer() {
 
   const STATIC_ASSET_EXT_RE = /\.(?:js|mjs|ts|tsx|jsx|css|scss|map|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|otf|eot|json|xml|txt)\/?$/i;
 
-  if (process.env.NODE_ENV !== 'production') {
+  const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+
+  if (!isServerless && process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'custom',
@@ -2245,7 +2247,7 @@ async function startServer() {
         return next(err);
       }
     });
-  } else {
+  } else if (!isServerless) {
     const distPath = path.resolve(process.cwd(), 'dist');
     const distIndexPath = path.join(distPath, 'index.html');
     app.use(express.static(distPath, { index: false }));
@@ -2312,16 +2314,23 @@ async function startServer() {
     return res.status(statusCode).type('text/plain').send(message);
   });
 
+  return app;
+}
+
+async function startServer() {
+  const app = await createApp();
   const port = 3000;
   const server = app.listen(port, '0.0.0.0', () => {
-    console.log(`ZeloConvert server listening on http://0.0.0.0:${port}`);
+    console.log(`Convert Bytes server listening on http://0.0.0.0:${port}`);
   });
   // Keep alive longer than Cloud Run / reverse-proxy idle limits (60s) to avoid RemoteDisconnected resets
   server.keepAliveTimeout = 65000;
   server.headersTimeout = 66000;
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+if (!process.env.VERCEL && !process.env.AWS_LAMBDA_FUNCTION_NAME && process.env.NODE_ENV !== 'test') {
+  startServer().catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}

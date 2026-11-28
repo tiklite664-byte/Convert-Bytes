@@ -80,19 +80,19 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     id: 'contact-info',
     title: '1. Operator Identity & Contact Information',
     body: [
-      'ZeloConvert operates as an independent, self-contained file conversion workspace running bundled conversion engines directly on our Node.js server runtime.',
-      'Canonical Domain: ZeloConvert runs exclusively at zeloconvert.ai.studio as a standalone open-engine conversion platform.',
+      'Convert Bytes operates as an independent, self-contained file conversion workspace running bundled conversion engines directly on our Node.js server runtime.',
+      'Canonical Domain: Convert Bytes runs exclusively at www.convertb.com as a standalone open-engine conversion platform.',
     ],
     bullets: [
-      'Operator: ZeloConvert (Independent Engineering Project)',
-      'Support Email: support@zeloconvert.ai.studio',
+      'Operator: Convert Bytes (Independent Engineering Project)',
+      'Support Email: support@convertb.com',
       'Tracked Support Form: Submit inquiries directly at /contact for a tracked reference ID',
       'Service Scope: Free browser conversion queue, optional user dashboard, and REST /api/v2/jobs endpoints',
     ],
   },
   {
     id: 'data-processing',
-    title: '2. Data Processing on ZeloConvert',
+    title: '2. Data Processing on Convert Bytes',
     body: [
       'When you upload a file or provide a public URL via By URL or /api/v2/jobs, your input is written strictly into an isolated temporary job directory allocated exclusively to that request.',
       'We process the file solely to execute your requested conversion (for example, rendering PDF pages, transcoding audio/video, converting documents, or optimizing images).',
@@ -127,7 +127,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     id: 'cookies-storage',
     title: '5. Privacy-First Analytics, Advertising & Cookies',
     body: [
-      'ZeloConvert strictly follows Google Search & Privacy guidelines: we do NOT run device fingerprinting (no Canvas, WebGL, or AudioContext fingerprinting), do NOT sell visitor profiles, and never store raw visitor IP addresses on disk.',
+      'Convert Bytes strictly follows Google Search & Privacy guidelines: we do NOT run device fingerprinting (no Canvas, WebGL, or AudioContext fingerprinting), do NOT sell visitor profiles, and never store raw visitor IP addresses on disk.',
       'First-Party Aggregate Analytics: To monitor server capacity, supported formats, and search indexing health, we record anonymous page visits using a daily rotating salted hash that resets every 24 hours. We automatically honor browser Do Not Track (DNT: 1) and Global Privacy Control (Sec-GPC: 1) signals, and you can opt out anytime on our Cookie & Privacy Preferences page (/cookies).',
       'Advertising Disclosure: When advertising placements (such as Google AdSense) are enabled by the site administrator, third-party vendors including Google may use cookies to serve ads based on a user’s prior visits to this website or other websites. Users may opt out of personalized advertising by visiting Google Ads Settings (https://adssettings.google.com) or www.aboutads.info.',
       'Optional Accounts: You can convert files anonymously with zero signup. If you create a verified account via /login or /register, your session token (cc_token), saved presets, webhooks, and API key are stored only to provide your Dashboard features.',
@@ -138,7 +138,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     title: '6. Your Rights & Support Requests',
     body: [
       'Uploaded files cease to exist on disk within at most 15 minutes — or instantaneously upon clicking Delete. Signed-in users can log out at any time to revoke active session tokens, and any visitor can disable 1st-party analytics in one click at /cookies.',
-      'If you submit an inquiry via /contact or support@zeloconvert.ai.studio, we use your contact details solely to respond to your technical or privacy question.',
+      'If you submit an inquiry via /contact or support@convertb.com, we use your contact details solely to respond to your technical or privacy question.',
     ],
   },
 ];
@@ -148,7 +148,7 @@ const TERMS_SECTIONS: LegalSection[] = [
     id: 'allowed-usage',
     title: '1. Allowed Usage & Scope',
     body: [
-      'ZeloConvert provides free browser-based file conversion tools and programmatic REST endpoints for lawful document, image, audio, video, spreadsheet, vector, CAD, ebook, archive, and font processing.',
+      'Convert Bytes provides free browser-based file conversion tools and programmatic REST endpoints for lawful document, image, audio, video, spreadsheet, vector, CAD, ebook, archive, and font processing.',
       'You must hold sufficient rights or authorization for any content submitted to the service.',
     ],
     bullets: [
@@ -161,7 +161,7 @@ const TERMS_SECTIONS: LegalSection[] = [
     id: 'retention-sla',
     title: '2. Ephemeral Processing & Best-Effort Availability',
     body: [
-      'Files are converted on a best-effort, stateless per-job basis without a commercial SLA. Because output artifacts auto-expire after 15 minutes, ZeloConvert must not be used as persistent cloud file hosting or backup storage.',
+      'Files are converted on a best-effort, stateless per-job basis without a commercial SLA. Because output artifacts auto-expire after 15 minutes, Convert Bytes must not be used as persistent cloud file hosting or backup storage.',
     ],
   },
   {
@@ -193,7 +193,7 @@ const COOKIES_SECTIONS: LegalSection[] = [
     id: 'essential-storage',
     title: '1. Essential Functional Storage',
     body: [
-      'ZeloConvert keeps browser storage minimal and functional. We store your light/dark theme choice (cc_theme), optional signed-in account session (cc_token), and your privacy notice preference (cc_privacy_notice) locally in your browser so the interface works reliably.',
+      'Convert Bytes keeps browser storage minimal and functional. We store your light/dark theme choice (cc_theme), optional signed-in account session (cc_token), and your privacy notice preference (cc_privacy_notice) locally in your browser so the interface works reliably.',
     ],
   },
   {
@@ -228,7 +228,7 @@ const DMCA_SECTIONS: LegalSection[] = [
     id: 'ephemeral-nature',
     title: '1. Ephemeral Automated Processing Notice',
     body: [
-      'ZeloConvert operates strictly as an automated, user-directed file format conversion utility. We do not host public file libraries, searchable user uploads, or permanent user media galleries.',
+      'Convert Bytes operates strictly as an automated, user-directed file format conversion utility. We do not host public file libraries, searchable user uploads, or permanent user media galleries.',
       'All source uploads are deleted immediately upon conversion completion, and temporary converted output links expire automatically within 15 minutes (or immediately upon user deletion).',
     ],
   },
@@ -236,10 +236,10 @@ const DMCA_SECTIONS: LegalSection[] = [
     id: 'takedown-procedure',
     title: '2. Reporting Copyright Concerns (DMCA Notice)',
     body: [
-      'We respect intellectual property rights under the Digital Millennium Copyright Act (17 U.S.C. § 512) and applicable international copyright laws. If you believe any page or cached URL reference on ZeloConvert infringes your copyright, please contact our designated agent:',
+      'We respect intellectual property rights under the Digital Millennium Copyright Act (17 U.S.C. § 512) and applicable international copyright laws. If you believe any page or cached URL reference on Convert Bytes infringes your copyright, please contact our designated agent:',
     ],
     bullets: [
-      'Contact Email: support@zeloconvert.ai.studio (Subject: DMCA Takedown Notice)',
+      'Contact Email: support@convertb.com (Subject: DMCA Takedown Notice)',
       'Include identification of the copyrighted work and exact URL in question',
       'Include your contact information and good-faith authorization statement under penalty of perjury',
       'Or submit an expedited notice with tracking ID via /contact',
@@ -607,7 +607,7 @@ function BlogArticleView({
             }}
             className="hover:text-neutral-900 dark:hover:text-white transition-colors"
           >
-            ZeloConvert
+            Convert Bytes
           </a>
           <span aria-hidden="true" className="text-neutral-300 dark:text-neutral-700">/</span>
           <a
@@ -673,7 +673,7 @@ function BlogArticleView({
                 </div>
                 <div>
                   <span className="font-semibold text-neutral-900 dark:text-white">
-                    ZeloConvert Engineering & Architecture Lab
+                    Convert Bytes Engineering & Architecture Lab
                   </span>
                   <span className="block text-[11px] text-neutral-400">
                     Peer-reviewed format codecs & conversion benchmarks
@@ -997,7 +997,7 @@ export function BlogPage({ onNavigate, route, title }: BlogPageProps) {
         <header className="space-y-6 max-w-[860px]">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-neutral-100 dark:bg-white/[0.06] border border-neutral-200 dark:border-white/[0.08] text-xs font-semibold text-neutral-700 dark:text-neutral-300">
             <span className="w-2 h-2 rounded-full bg-[#b5302d] animate-pulse" />
-            <span className="tracking-wide uppercase text-[11px]">ZeloConvert Technical Publications</span>
+            <span className="tracking-wide uppercase text-[11px]">Convert Bytes Technical Publications</span>
           </div>
 
           <h1 className="font-display text-[34px] sm:text-[46px] md:text-[52px] font-bold tracking-tight text-neutral-900 dark:text-white leading-[1.12] [text-wrap:balance]">
@@ -1005,7 +1005,7 @@ export function BlogPage({ onNavigate, route, title }: BlogPageProps) {
           </h1>
 
           <p className="text-[16px] sm:text-[18px] text-neutral-600 dark:text-neutral-300 leading-relaxed font-normal">
-            Authoritative format comparisons, lossy vs. lossless codec benchmarks, metadata retention analyses, and verified implementation guides for all {allPairs.length.toLocaleString('en-US')} direct conversion pairs active on ZeloConvert.
+            Authoritative format comparisons, lossy vs. lossless codec benchmarks, metadata retention analyses, and verified implementation guides for all {allPairs.length.toLocaleString('en-US')} direct conversion pairs active on Convert Bytes.
           </p>
 
           {/* Quick Metrics Bar */}
@@ -1829,7 +1829,7 @@ export function PricingPage({ onNavigate, title, lead }: PageNavProps) {
             <strong className="font-semibold text-neutral-900 dark:text-white">
               Independent Free Workspace Disclosure:
             </strong>{' '}
-            ZeloConvert is an independent open-engine platform (zeloconvert.ai.studio). No paid
+            Convert Bytes is an independent open-engine platform (www.convertb.com). No paid
             billing, credit card collection, commercial SLA, or third-party Data Processing Agreement
             (DPA) is sold or offered here.
           </div>
@@ -1938,7 +1938,7 @@ export function SecurityPage({ onNavigate, title, lead }: PageNavProps) {
               Governance &amp; Audit Scope Transparency
             </h2>
             <p className="text-[13.5px] text-neutral-700 dark:text-neutral-300 leading-relaxed">
-              ZeloConvert is an independent open-engine platform (zeloconvert.ai.studio). While we
+              Convert Bytes is an independent open-engine platform (www.convertb.com). While we
               enforce per-job isolation, SSRF checks, ZipSlip validation, Bearer session tokens for
               Dashboard endpoints, and 15-minute file expiry in code, this workspace has <strong>not</strong> undergone an external ISO 27001 audit and
               does <strong>not</strong> offer a commercial Data Processing Agreement (DPA) or SLA. Use
@@ -2000,7 +2000,7 @@ export function AboutPage({ onNavigate, title, lead }: PageNavProps) {
           </div>
         </section>
 
-        {/* Why ZeloConvert */}
+        {/* Why Convert Bytes */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {[
             ['Custom Workflows', 'Chain URL imports, format options (DPI, codec, quality), and ZIP packaging in one queue or API call.'],
@@ -2031,12 +2031,12 @@ export function AboutPage({ onNavigate, title, lead }: PageNavProps) {
             Imprint &amp; Independent Operator Notice
           </h2>
           <p className="text-[14.5px] text-neutral-700 dark:text-neutral-300 leading-relaxed">
-            ZeloConvert (https://zeloconvert.ai.studio) is an independent open-engine file conversion
+            Convert Bytes (https://www.convertb.com) is an independent open-engine file conversion
             platform engineered for fast, self-contained document and media transformations.
           </p>
           <ul className="list-disc pl-5 space-y-1 text-[13.5px] text-neutral-600 dark:text-neutral-400">
-            <li>Platform Name: ZeloConvert (https://zeloconvert.ai.studio)</li>
-            <li>Support Email: support@zeloconvert.ai.studio (or tracked form at /contact)</li>
+            <li>Platform Name: Convert Bytes (https://www.convertb.com)</li>
+            <li>Support Email: support@convertb.com (or tracked form at /contact)</li>
             <li>Service Model: Free best-effort browser &amp; REST conversion platform (no SLA / DPA)</li>
           </ul>
           <div className="pt-2 flex flex-wrap gap-4 text-xs font-medium">
@@ -2126,8 +2126,8 @@ export function ContactPage({ onNavigate, title, lead }: PageNavProps) {
           </p>
           <div className="p-4 rounded-lg border border-neutral-200 dark:border-white/[0.08] bg-white dark:bg-[#191919] space-y-1.5 text-xs text-neutral-600 dark:text-neutral-400">
             <p className="font-semibold text-neutral-900 dark:text-white">Direct Support &amp; Operator Info</p>
-            <p>Email: <span className="font-mono text-neutral-800 dark:text-neutral-200">support@zeloconvert.ai.studio</span></p>
-            <p>Scope: Independent free conversion platform (zeloconvert.ai.studio). Best-effort engineering support.</p>
+            <p>Email: <span className="font-mono text-neutral-800 dark:text-neutral-200">support@convertb.com</span></p>
+            <p>Scope: Independent free conversion platform (www.convertb.com). Best-effort engineering support.</p>
           </div>
           <div className="pt-2 space-y-2.5 text-sm">
             <a
@@ -2604,7 +2604,7 @@ export function ApiDeveloperPage({
                 <input
                   id="api-page-webhook"
                   type="url"
-                  placeholder="https://example.com/webhooks/zeloconvert"
+                  placeholder="https://example.com/webhooks/convertbytes"
                   value={webhookUrl}
                   onChange={(e) => setWebhookUrl(e.target.value)}
                   className="w-full px-3 py-2 text-xs font-mono rounded-md border border-neutral-300 dark:border-white/10 bg-white dark:bg-[#191919] text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none focus:border-[#b5302d]"

@@ -33,7 +33,7 @@ test('pushCrawlersNow submits IndexNow payloads cleanly and persists real report
     return new Response('', { status: 202 });
   }) as typeof fetch;
 
-  const report = await pushCrawlersNow('https://zeloconvert.ai.studio', {
+  const report = await pushCrawlersNow('https://www.convertb.com', {
     fetchImpl: mockFetch,
     keyFilePath: keyPath,
     historyFilePath: historyPath,
@@ -43,7 +43,7 @@ test('pushCrawlersNow submits IndexNow payloads cleanly and persists real report
   assert.equal(report.results.length, 3);
   assert.ok(report.results.every((r) => r.ok && r.status === 202));
   assert.equal(capturedBodies.length, 3);
-  assert.equal(capturedBodies[0].body.host, 'zeloconvert.ai.studio');
+  assert.equal(capturedBodies[0].body.host, 'www.convertb.com');
 
   const saved = getLastCrawlerPushReport(historyPath);
   assert.ok(saved);

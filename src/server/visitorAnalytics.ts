@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import geoip from 'geoip-country';
+import { resolveWritableDataDir } from './dataDir';
 
 export type TrafficChannel = 'Organic Search' | 'Direct' | 'Social' | 'Referral' | 'Campaign';
 export type DeviceCategory = 'Desktop' | 'Mobile' | 'Tablet' | 'Bot';
@@ -58,7 +59,7 @@ interface VisitorStoreFile {
   updatedAt: string;
 }
 
-const DEFAULT_STORE_PATH = path.resolve(process.cwd(), '.data', 'cc-visitor-events.json');
+const DEFAULT_STORE_PATH = path.join(resolveWritableDataDir(), 'cc-visitor-events.json');
 const MAX_VISITS = 2500;
 const MAX_SEARCHES = 1000;
 const MAX_CRAWLERS = 600;

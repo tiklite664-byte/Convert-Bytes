@@ -1394,7 +1394,7 @@ function getEnginePipelineExplanation(from: string, to: string, engine?: string)
     return `Rather than transcoding internal pixels or text, packaging ${from} into ${to} wraps your file inside a checksum-verified ${to} container using Archiver / Node Tar / Zlib inside an isolated server sandbox. Path traversal protection (ZipSlip filtering) ensures the resulting archive extracts safely on Windows, macOS, and Linux.`;
   }
   if (optGroup === 'image') {
-    return `Under the hood, ZeloConvert runs Sharp / libvips (and PDF.js or FFmpeg where rasterizing multi-page PDFs or vector frames) to decode ${from} into linear pixel buffers, apply optional resizing, rotation, or grayscale filters, and encode crisp ${to} output with exact color profile and quality preservation.`;
+    return `Under the hood, Convert Bytes runs Sharp / libvips (and PDF.js or FFmpeg where rasterizing multi-page PDFs or vector frames) to decode ${from} into linear pixel buffers, apply optional resizing, rotation, or grayscale filters, and encode crisp ${to} output with exact color profile and quality preservation.`;
   }
   if (optGroup === 'video') {
     return `Video and motion conversions from ${from} to ${to} execute inside bundled static FFmpeg 4.4 workers. Streams are demuxed, scaled or frame-rate tuned (CRF quality, 360p–1080p presets, or two-pass GIF palette generation), and muxed cleanly into ${to} without watermarks.`;
@@ -1517,7 +1517,7 @@ export const BLOG_POSTS: BlogPost[] = [
     summary:
       'Master the art of converting fixed-layout PDF documents into fully editable Microsoft Word DOCX files with pristine paragraph and table structures.',
     imageUrl: '/blog-cover/pdf-to-word-complete-guide.png',
-    imageAlt: 'PDF to DOCX document conversion workflow diagram in ZeloConvert',
+    imageAlt: 'PDF to DOCX document conversion workflow diagram in Convert Bytes',
     keywords: [
       'pdf to word',
       'pdf to docx',
@@ -1544,7 +1544,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: 'How Our Self-Contained PDF to DOCX Engine Works',
         paragraphs: [
-          'When you upload a PDF into ZeloConvert, the conversion worker executes inside an isolated temporary directory using our PDF-Parse and Word OpenXML compositor pipeline. Text streams, character encodings, and page breaks are normalized in memory without external cloud hops.',
+          'When you upload a PDF into Convert Bytes, the conversion worker executes inside an isolated temporary directory using our PDF-Parse and Word OpenXML compositor pipeline. Text streams, character encodings, and page breaks are normalized in memory without external cloud hops.',
         ],
         bullets: [
           'Paragraph reconstruction joins wrapped lines into continuous editable Word text runs.',
@@ -1572,7 +1572,7 @@ export const BLOG_POSTS: BlogPost[] = [
       },
       {
         question: 'Is there a page limit or watermark on PDF to Word conversions?',
-        answer: 'No. ZeloConvert converts files up to 150 MB completely free with zero watermarks or registration locks.',
+        answer: 'No. Convert Bytes converts files up to 150 MB completely free with zero watermarks or registration locks.',
       },
       {
         question: 'How long are my PDF and DOCX files kept on the server?',
@@ -1763,7 +1763,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: 'Customizing Page Size and Document Options',
         paragraphs: [
-          'Inside ZeloConvert, you can pick between standard A4, US Letter, and Legal page dimensions in the Options modal before running your DOCX to PDF job—ideal when preparing international applications or legal filings.',
+          'Inside Convert Bytes, you can pick between standard A4, US Letter, and Legal page dimensions in the Options modal before running your DOCX to PDF job—ideal when preparing international applications or legal filings.',
         ],
       },
     ],
@@ -1779,8 +1779,8 @@ export const BLOG_POSTS: BlogPost[] = [
         answer: 'You can select A4, US Letter, or Legal in the per-job Options modal before running conversion.',
       },
       {
-        question: 'Does ZeloConvert add watermarks to DOCX to PDF exports?',
-        answer: 'Never. Every PDF generated on ZeloConvert is 100% watermark-free and unrestricted.',
+        question: 'Does Convert Bytes add watermarks to DOCX to PDF exports?',
+        answer: 'Never. Every PDF generated on Convert Bytes is 100% watermark-free and unrestricted.',
       },
     ],
     relatedPairs: [
@@ -1892,7 +1892,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: 'Why Two-Pass Palette Generation Eliminates Banding',
         paragraphs: [
-          'Naive MP4-to-GIF converters rely on a fixed generic 256-color table, resulting in grainy color banding and washed-out gradients. ZeloConvert uses bundled FFmpeg two-pass `palettegen` and `paletteuse` filters to compute an optimal custom 256-color palette tailored specifically to your video frames.',
+          'Naive MP4-to-GIF converters rely on a fixed generic 256-color table, resulting in grainy color banding and washed-out gradients. Convert Bytes uses bundled FFmpeg two-pass `palettegen` and `paletteuse` filters to compute an optimal custom 256-color palette tailored specifically to your video frames.',
         ],
       },
       {
@@ -1914,7 +1914,7 @@ export const BLOG_POSTS: BlogPost[] = [
         answer: 'Select 480p or 360p resolution and 10–15 FPS in the Options menu before converting to minimize frame count and pixel area.',
       },
       {
-        question: 'Does ZeloConvert strip audio automatically when creating a GIF?',
+        question: 'Does Convert Bytes strip audio automatically when creating a GIF?',
         answer: 'Yes. GIF is an image-frame format with no audio channel, so FFmpeg cleanly exports the looping visual sequence.',
       },
     ],
@@ -2026,7 +2026,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: 'Preserving Alpha Transparency & Razor-Sharp Anti-Aliasing',
         paragraphs: [
-          'Powered by Sharp and libvips (librsvg), ZeloConvert renders SVG curves cleanly onto transparent RGBA pixel buffers—zero jagged white halos, zero ugly background boxes, and customizable output width or height inside the Options modal.',
+          'Powered by Sharp and libvips (librsvg), Convert Bytes renders SVG curves cleanly onto transparent RGBA pixel buffers—zero jagged white halos, zero ugly background boxes, and customizable output width or height inside the Options modal.',
         ],
       },
       {
@@ -2099,7 +2099,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: 'Preventing UTF-8 Accents & Leading-Zero Corruption',
         paragraphs: [
-          'ZeloConvert parses Excel XML cells cleanly into normalized UTF-8 CSV output—avoiding common regional semicolon mismatches and broken international characters that plague manual desktop "Save As" exports.',
+          'Convert Bytes parses Excel XML cells cleanly into normalized UTF-8 CSV output—avoiding common regional semicolon mismatches and broken international characters that plague manual desktop "Save As" exports.',
         ],
       },
     ],
@@ -2112,7 +2112,7 @@ export const BLOG_POSTS: BlogPost[] = [
     faqs: [
       {
         question: 'Can I convert legacy XLS or ODS spreadsheets to CSV as well?',
-        answer: 'Yes. ZeloConvert converts XLSX, legacy XLS, and LibreOffice ODS files cleanly into CSV, JSON, YAML, or TSV.',
+        answer: 'Yes. Convert Bytes converts XLSX, legacy XLS, and LibreOffice ODS files cleanly into CSV, JSON, YAML, or TSV.',
       },
       {
         question: 'How does CSV handle commas inside text cells?',
@@ -2269,7 +2269,7 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
 
   const fromProfile = getProfile(from, categoryId);
   const toProfile = getProfile(to, toEntry?.category || categoryId);
-  const engineLabel = fromEntry?.engine || 'ZeloConvert Self-Contained Engine';
+  const engineLabel = fromEntry?.engine || 'Convert Bytes Self-Contained Engine';
   const pipelineParagraph = directPair
     ? getEnginePipelineExplanation(from, to, fromEntry?.engine)
     : `Direct codec conversion from ${from} to ${to} is not active in this self-contained workspace.${
@@ -2293,7 +2293,7 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
     ? {
         heading: `3. Step-by-Step: How to Convert ${from} to ${to} Without Quality Loss`,
         paragraphs: [
-          `ZeloConvert processes ${from} to ${to} jobs directly in your browser without forcing account sign-ups, daily credit caps, or watermarks. Follow a clean three-step workflow to preserve structure and fidelity every time:`,
+          `Convert Bytes processes ${from} to ${to} jobs directly in your browser without forcing account sign-ups, daily credit caps, or watermarks. Follow a clean three-step workflow to preserve structure and fidelity every time:`,
         ],
         bullets: [
           `Step 1 — Import Your ${from} File: Drag and drop one or multiple ${from} files up to 150 MB directly into the converter, paste raw text, or fetch via public URL.`,
@@ -2355,7 +2355,7 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
       heading: `6. Automation with the Free REST v2 Jobs API`,
       paragraphs: [
         directPair
-          ? `Need to convert ${from} to ${to} in bulk or connect it to Zapier, Make, n8n, or your backend application? Every live converter on ZeloConvert maps 1:1 to our programmatic POST /api/v2/jobs pipeline using import/url, convert (output_format: "${to.toLowerCase()}"), and export/url tasks—complete with webhook completion callbacks and free verified API keys in your Dashboard.`
+          ? `Need to convert ${from} to ${to} in bulk or connect it to Zapier, Make, n8n, or your backend application? Every live converter on Convert Bytes maps 1:1 to our programmatic POST /api/v2/jobs pipeline using import/url, convert (output_format: "${to.toLowerCase()}"), and export/url tasks—complete with webhook completion callbacks and free verified API keys in your Dashboard.`
           : `Query GET /api/formats anytime to inspect exact live source-to-target support programmatically before submitting tasks to POST /api/v2/jobs.`,
       ],
     },
@@ -2376,7 +2376,7 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
     ? [
         {
           question: `How can I convert ${from} to ${to} online for free?`,
-          answer: `Open the ${from} to ${to} Converter on ZeloConvert, upload your ${from} file (up to 150 MB), optionally tune ${to} settings under Options, and click Convert. Exports are 100% free with no watermarks or sign-up wall.`,
+          answer: `Open the ${from} to ${to} Converter on Convert Bytes, upload your ${from} file (up to 150 MB), optionally tune ${to} settings under Options, and click Convert. Exports are 100% free with no watermarks or sign-up wall.`,
         },
         {
           question: `What is the main difference between ${from} and ${to}?`,
@@ -2384,7 +2384,7 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
         },
         {
           question: `Will converting ${from} to ${to} reduce quality or alter my formatting?`,
-          answer: `ZeloConvert uses ${engineLabel} to preserve structural integrity, character encoding, and crisp rendering. Opening the Options modal lets you tune lossless or high-DPI / high-bitrate settings whenever maximum precision is required.`,
+          answer: `Convert Bytes uses ${engineLabel} to preserve structural integrity, character encoding, and crisp rendering. Opening the Options modal lets you tune lossless or high-DPI / high-bitrate settings whenever maximum precision is required.`,
         },
         {
           question: `Is it safe to upload confidential ${from} files for ${to} conversion?`,
@@ -2397,7 +2397,7 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
       ]
     : [
         {
-          question: `Does ZeloConvert run direct ${from} to ${to} codec conversion?`,
+          question: `Does Convert Bytes run direct ${from} to ${to} codec conversion?`,
           answer: archiveFallbackSupported
             ? `${to} wraps your ${from} file safely as a lossless archive container rather than transcoding its internal content.`
             : `Direct ${from} to ${to} codec decoding is currently not active in this self-contained workspace. You can package ${from} files into ZIP, TAR, or TGZ archives or inspect supported formats on the ${from} Converter Hub.`,

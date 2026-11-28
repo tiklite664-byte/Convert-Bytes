@@ -265,7 +265,7 @@ function buildEpubBuffer(htmlBody: string, title: string): Buffer {
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
     <dc:title>${escapeHtml(title)}</dc:title>
     <dc:language>en</dc:language>
-    <dc:identifier id="bookid">urn:uuid:zeloconvert-export</dc:identifier>
+    <dc:identifier id="bookid">urn:uuid:convertbytes-export</dc:identifier>
   </metadata>
   <manifest>
     <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>
@@ -283,7 +283,7 @@ function buildEpubBuffer(htmlBody: string, title: string): Buffer {
     Buffer.from(
       `<?xml version="1.0" encoding="UTF-8"?>
 <ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
-  <head><meta name="dtb:uid" content="urn:uuid:zeloconvert-export"/></head>
+  <head><meta name="dtb:uid" content="urn:uuid:convertbytes-export"/></head>
   <docTitle><text>${escapeHtml(title)}</text></docTitle>
   <navMap>
     <navPoint id="navPoint-1" playOrder="1">
@@ -670,7 +670,7 @@ async function encodeRasterToPostScript(pngBuffer: Buffer, isEps: boolean): Prom
   return [
     isEps ? '%!PS-Adobe-3.0 EPSF-3.0' : '%!PS-Adobe-3.0',
     `%%BoundingBox: 0 0 ${info.width} ${info.height}`,
-    '%%Creator: ZeloConvert',
+    '%%Creator: Convert Bytes',
     '%%LanguageLevel: 2',
     '%%EndComments',
     'gsave',

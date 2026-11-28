@@ -22,9 +22,9 @@ import {
   type BlogPost,
 } from './blogData';
 
-export const BRAND_NAME = 'ZeloConvert';
-export const BRAND_SITE_URL = 'https://zeloconvert.ai.studio';
-export const BRAND_SUPPORT_EMAIL = 'support@zeloconvert.ai.studio';
+export const BRAND_NAME = 'Convert Bytes';
+export const BRAND_SITE_URL = 'https://www.convertb.com';
+export const BRAND_SUPPORT_EMAIL = 'support@convertb.com';
 
 export function getResolvedFormatEntry(ext: string): FormatEntry | undefined {
   return getFormatEntry(ext);
@@ -87,7 +87,7 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
   {
     path: '/save-website-pdf',
     section: 'Capture Websites',
-    title: 'Save Website as PDF | ZeloConvert',
+    title: 'Save Website as PDF | Convert Bytes',
     h1: 'Save Website as PDF',
     description:
       'Convert any web page or HTML markup file into a clean, print-ready PDF document online with customizable page size and layout.',
@@ -100,7 +100,7 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
   {
     path: '/website-png-screenshot',
     section: 'Capture Websites',
-    title: 'Website PNG Screenshot | ZeloConvert',
+    title: 'Website PNG Screenshot | Convert Bytes',
     h1: 'Website PNG Screenshot',
     description:
       'Render crisp lossless PNG captures and full-resolution images from documents, vector pages, and imported web URLs directly in your browser.',
@@ -113,7 +113,7 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
   {
     path: '/website-jpg-screenshot',
     section: 'Capture Websites',
-    title: 'Website JPG Screenshot | ZeloConvert',
+    title: 'Website JPG Screenshot | Convert Bytes',
     h1: 'Website JPG Screenshot',
     description:
       'Generate lightweight JPG snapshots from web URLs, HTML pages, and rendered PDF documents with adjustable quality controls.',
@@ -126,7 +126,7 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
   {
     path: '/pdf-a',
     section: 'PDF Tools',
-    title: 'Convert to PDF/A | ZeloConvert',
+    title: 'Convert to PDF/A | Convert Bytes',
     h1: 'Convert to PDF/A',
     description:
       'Turn Word DOCX, Markdown, HTML, images, and spreadsheets into standardized archival PDF documents straight from your browser free.',
@@ -138,7 +138,7 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
   {
     path: '/compress-pdf',
     section: 'PDF Tools',
-    title: 'Compress PDF | ZeloConvert',
+    title: 'Compress PDF | Convert Bytes',
     h1: 'Compress PDF',
     description:
       'Optimize PDF file size or export high-efficiency raster and document outputs with per-job DPI, rendering, and quality settings free.',
@@ -150,7 +150,7 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
   {
     path: '/merge-pdf',
     section: 'PDF Tools',
-    title: 'Merge & Package PDF | ZeloConvert',
+    title: 'Merge & Package PDF | Convert Bytes',
     h1: 'Merge & Package PDF',
     description:
       'Queue multiple PDF files and batch-package or convert them together into a single ZIP bundle or clean document output free online.',
@@ -162,7 +162,7 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
   {
     path: '/pdf-ocr',
     section: 'PDF Tools',
-    title: 'PDF Text & OCR Extraction | ZeloConvert',
+    title: 'PDF Text & OCR Extraction | Convert Bytes',
     h1: 'PDF Text Extraction',
     description:
       'Extract searchable plain text, clean Markdown, and editable DOCX content directly from uploaded PDF files in seconds right in your browser.',
@@ -174,7 +174,7 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
   {
     path: '/create-zip-archive',
     section: 'Archives',
-    title: 'Create ZIP Archive | ZeloConvert',
+    title: 'Create ZIP Archive | Convert Bytes',
     h1: 'Create ZIP Archive',
     description:
       'Package documents, images, audio, fonts, or existing TAR/TGZ archives into standard portable ZIP containers online free in your browser.',
@@ -186,7 +186,7 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
   {
     path: '/extract-zip-archive',
     section: 'Archives',
-    title: 'Extract & Convert Archive | ZeloConvert',
+    title: 'Extract & Convert Archive | Convert Bytes',
     h1: 'Extract & Repackage Archive',
     description:
       'Unpack and safely convert ZIP, TAR, TGZ, and GZ archives online free with strict ZipSlip path-traversal checks inside isolated job folders.',
@@ -198,7 +198,7 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
   {
     path: '/compress-png',
     section: 'Compress Media',
-    title: 'Compress PNG | ZeloConvert',
+    title: 'Compress PNG | Convert Bytes',
     h1: 'Compress PNG Images',
     description:
       'Reduce PNG image file size using lossless optimization or high-efficiency WEBP encoding powered by bundled Sharp & libvips free in browser.',
@@ -210,7 +210,7 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
   {
     path: '/compress-jpg',
     section: 'Compress Media',
-    title: 'Compress JPG | ZeloConvert',
+    title: 'Compress JPG | Convert Bytes',
     h1: 'Compress JPG Images',
     description:
       'Optimize JPG photographs online free with custom compression quality, resizing dimensions, and EXIF metadata stripping right in your browser.',
@@ -222,12 +222,12 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
   {
     path: '/compress-video',
     section: 'Compress Media',
-    title: 'ZeloConvert Compress Video Online — Reduce MP4 Free',
+    title: 'Convert Bytes Compress Video Online — Reduce MP4 Free',
     h1: 'Compress Video Free',
     description:
-      'Reduce MP4, MOV, MKV, and AVI file sizes online with ZeloConvert compress video tool. Downscale to 720p or 480p and tune CRF bitrate free.',
+      'Reduce MP4, MOV, MKV, and AVI file sizes online with Convert Bytes compress video tool. Downscale to 720p or 480p and tune CRF bitrate free.',
     heroLead:
-      'Shrink large MP4, MOV, and MKV clips with ZeloConvert compress video — adjust CRF quality, 720p/480p/360p resolution, and FPS free without watermarks.',
+      'Shrink large MP4, MOV, and MKV clips with Convert Bytes compress video — adjust CRF quality, 720p/480p/360p resolution, and FPS free without watermarks.',
     defaultFrom: 'MP4',
     defaultTo: 'WEBM',
   },
@@ -238,7 +238,7 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
     path: '/apis/file-conversion',
     section: 'Convert Files',
     label: 'File Conversion API',
-    title: 'File Conversion REST API (/v2/jobs) | ZeloConvert',
+    title: 'File Conversion REST API (/v2/jobs) | Convert Bytes',
     h1: 'File Conversion API',
     description:
       'Automate import/url, convert, and export/url pipelines across 99 live engines and 218 cataloged entries using POST /api/v2/jobs.',
@@ -251,7 +251,7 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
     path: '/apis/office-to-pdf',
     section: 'Convert Files',
     label: 'Office to PDF API',
-    title: 'Office to PDF API | ZeloConvert',
+    title: 'Office to PDF API | Convert Bytes',
     h1: 'Office to PDF API',
     description:
       'Convert DOCX, XLSX, PPTX, RTF, and ODT office files into clean PDF documents programmatically with custom DPI via POST /api/v2/jobs.',
@@ -264,7 +264,7 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
     path: '/apis/iwork-to-pdf',
     section: 'Convert Files',
     label: 'iWork to PDF API',
-    title: 'iWork & Document Packaging API | ZeloConvert',
+    title: 'iWork & Document Packaging API | Convert Bytes',
     h1: 'iWork & Document Packaging API',
     description:
       'Integrate document archival, metadata inspection, and automated PDF conversion workflows programmatically using our unified REST v2 Jobs API.',
@@ -277,10 +277,10 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
     path: '/apis/pdf-to-office',
     section: 'Convert Files',
     label: 'PDF to Office API',
-    title: 'PDF to Office API | ZeloConvert',
+    title: 'PDF to Office API | Convert Bytes',
     h1: 'PDF to Office API',
     description:
-      'Extract editable DOCX documents, clean HTML, Markdown, and plain text from PDF files programmatically using the ZeloConvert REST v2 API.',
+      'Extract editable DOCX documents, clean HTML, Markdown, and plain text from PDF files programmatically using the Convert Bytes REST v2 API.',
     heroLead:
       'Turn fixed-layout PDF inputs into structured DOCX, TXT, or Markdown via simple REST tasks.',
     defaultFrom: 'PDF',
@@ -290,7 +290,7 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
     path: '/apis/video-encoding',
     section: 'Convert Files',
     label: 'Video Encoding API',
-    title: 'Video Encoding API | ZeloConvert',
+    title: 'Video Encoding API | Convert Bytes',
     h1: 'Video Encoding API',
     description:
       'Transcode MP4, WEBM, MKV, MOV, and audio streams programmatically with custom codec, bitrate, resolution, and CRF flags via POST /api/v2/jobs.',
@@ -303,7 +303,7 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
     path: '/apis/markdown-for-llms',
     section: 'Convert Files',
     label: 'Markdown for LLMs',
-    title: 'Markdown for LLMs API | ZeloConvert',
+    title: 'Markdown for LLMs API | Convert Bytes',
     h1: 'Markdown Conversion API',
     description:
       'Transform DOCX, PDF, HTML, EPUB, and TXT sources into clean normalized Markdown pipelines over REST using POST /api/v2/jobs workflows.',
@@ -316,7 +316,7 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
     path: '/apis/html-to-pdf',
     section: 'Capture Websites',
     label: 'HTML to PDF API',
-    title: 'HTML to PDF API | ZeloConvert',
+    title: 'HTML to PDF API | Convert Bytes',
     h1: 'HTML to PDF API',
     description:
       'Fetch HTML files or remote web URLs and convert them into paginated PDF documents programmatically via POST /api/v2/jobs with SSRF checks.',
@@ -329,7 +329,7 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
     path: '/apis/website-screenshot',
     section: 'Capture Websites',
     label: 'Website Screenshot API',
-    title: 'Website Screenshot API | ZeloConvert',
+    title: 'Website Screenshot API | Convert Bytes',
     h1: 'Website Screenshot API',
     description:
       'Capture and render crisp PNG or JPG previews from web imports and document assets programmatically via POST /api/v2/jobs REST pipelines.',
@@ -342,7 +342,7 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
     path: '/apis/compress-pdf',
     section: 'Optimize Files',
     label: 'Compress PDF API',
-    title: 'Compress PDF API | ZeloConvert',
+    title: 'Compress PDF API | Convert Bytes',
     h1: 'Compress PDF API',
     description:
       'Control rendering DPI, target format, and document payload efficiency programmatically using REST v2 jobs with automatic 15-minute deletion.',
@@ -355,7 +355,7 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
     path: '/apis/compress-images',
     section: 'Optimize Files',
     label: 'Compress Images API',
-    title: 'Compress Images API | ZeloConvert',
+    title: 'Compress Images API | Convert Bytes',
     h1: 'Compress Images API',
     description:
       'Batch resize images, re-encode to WEBP/AVIF, and strip EXIF metadata via Sharp & libvips programmatically using our REST conversion Jobs API.',
@@ -368,7 +368,7 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
     path: '/apis/merge-pdf',
     section: 'Other APIs',
     label: 'Merge PDF API',
-    title: 'Merge & Batch PDF API | ZeloConvert',
+    title: 'Merge & Batch PDF API | Convert Bytes',
     h1: 'Batch PDF & Archive API',
     description:
       'Combine and package multi-file conversion jobs or bundle finished PDF outputs into clean ZIP downloads via POST /api/v2/jobs REST pipelines.',
@@ -381,7 +381,7 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
     path: '/apis/thumbnails',
     section: 'Other APIs',
     label: 'Thumbnail API',
-    title: 'Thumbnail Generation API | ZeloConvert',
+    title: 'Thumbnail Generation API | Convert Bytes',
     h1: 'Thumbnail API',
     description:
       'Generate sized PNG, JPG, and WEBP thumbnails from PDF documents, SVG vectors, and high-res images programmatically over POST /api/v2/jobs.',
@@ -394,7 +394,7 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
     path: '/apis/watermark',
     section: 'Other APIs',
     label: 'Watermark & Transforms API',
-    title: 'Image & Media Transforms API | ZeloConvert',
+    title: 'Image & Media Transforms API | Convert Bytes',
     h1: 'Image & Media Transforms API',
     description:
       'Apply rotation, grayscale filters, quality tuning, dimensions, and format transcoding in automated conversion pipelines via POST /api/v2/jobs.',
@@ -407,7 +407,7 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
     path: '/integrations',
     section: 'Integrations',
     label: 'No-Code Automation',
-    title: 'Webhook & No-Code Integrations | ZeloConvert',
+    title: 'Webhook & No-Code Integrations | Convert Bytes',
     h1: 'Automation & Integrations',
     description:
       'Connect POST /api/v2/jobs HTTP webhooks and standard JSON payloads directly with your Zapier, Make, n8n workflows, and cloud pipelines.',
@@ -420,7 +420,7 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
     path: '/mcp-server',
     section: 'Integrations',
     label: 'MCP Server',
-    title: 'Model Context Protocol Tooling API | ZeloConvert',
+    title: 'Model Context Protocol Tooling API | Convert Bytes',
     h1: 'Programmatic Tooling & REST Schema',
     description:
       'Discover structured JSON input/output schemas and conversion capabilities from our open /api/formats and /api/v2/jobs endpoints.',
@@ -433,10 +433,10 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
     path: '/docs',
     section: 'Documentation',
     label: 'API Documentation',
-    title: 'REST v2 API Documentation | ZeloConvert',
+    title: 'REST v2 API Documentation | Convert Bytes',
     h1: 'API Documentation',
     description:
-      'Complete task schema, multipart file upload, import/url, and export/url API documentation for the live ZeloConvert REST v2 jobs endpoint.',
+      'Complete task schema, multipart file upload, import/url, and export/url API documentation for the live Convert Bytes REST v2 jobs endpoint.',
     heroLead:
       'Test live JSON requests and explore supported format parameters right inside the API Console.',
     defaultFrom: 'DOCX',
@@ -446,7 +446,7 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
     path: '/docs/getting-started/quickstart-guide',
     section: 'Documentation',
     label: 'Quickstart Guide',
-    title: 'API Quickstart Guide | ZeloConvert',
+    title: 'API Quickstart Guide | Convert Bytes',
     h1: 'API Quickstart Guide',
     description:
       'Send your first import/url, convert, and export/url conversion job to POST /api/v2/jobs in under a minute with live interactive examples.',
@@ -459,7 +459,7 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
     path: '/job-builder',
     section: 'Documentation',
     label: 'Job Builder',
-    title: 'Interactive API Job Builder | ZeloConvert',
+    title: 'Interactive API Job Builder | Convert Bytes',
     h1: 'Interactive Job Builder',
     description:
       'Build, customize, and execute multi-task /api/v2/jobs JSON payloads visually from your browser with instant live download previews.',
@@ -500,124 +500,124 @@ const CATALOG_SUMMARY_SNAPSHOT = getCatalogSummary();
 
 export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
   pricing: {
-    title: 'Free & Unlimited Access | ZeloConvert',
+    title: 'Free & Unlimited Access | Convert Bytes',
     description:
       '100% free unlimited browser file conversions, 150 MB upload cap, and free workspace API keys with zero credits, subscriptions, or paywalls.',
     h1: 'Free & Transparent Access',
     heroLead:
-      'ZeloConvert is 100% free with zero paid subscriptions, credit card prompts, or paywalls across browser queues and workspace API keys.',
+      'Convert Bytes is 100% free with zero paid subscriptions, credit card prompts, or paywalls across browser queues and workspace API keys.',
   },
   security: {
-    title: 'Security & File Isolation | ZeloConvert',
+    title: 'Security & File Isolation | Convert Bytes',
     description:
       'Isolated per-job server directories, SSRF/ZipSlip protection, and 15-minute auto-deletion. Independent workspace with explicit scope boundaries.',
     h1: 'Security & File Isolation',
     heroLead:
-      'Technical safeguards built into ZeloConvert protect temporary job artifacts, archive extractions, and remote URL imports with 15-minute auto-deletion.',
+      'Technical safeguards built into Convert Bytes protect temporary job artifacts, archive extractions, and remote URL imports with 15-minute auto-deletion.',
   },
   api: {
-    title: 'File Conversion REST API (/v2/jobs) | ZeloConvert',
+    title: 'File Conversion REST API (/v2/jobs) | Convert Bytes',
     description: `Automate import/url, convert, and export/url pipelines across ${CATALOG_SUMMARY_SNAPSHOT.convertibleSourceFormatsCount} live conversion engines (${CATALOG_SUMMARY_SNAPSHOT.totalCatalogedFormats} cataloged entries) via POST /api/v2/jobs.`,
     h1: 'File Conversion API',
     heroLead: `Automate import, convert, and export pipelines across ${CATALOG_SUMMARY_SNAPSHOT.convertibleSourceFormatsCount} live conversion engines via REST v2 POST /api/v2/jobs.`,
   },
   about: {
-    title: 'About ZeloConvert | ZeloConvert',
+    title: 'About Convert Bytes | Convert Bytes',
     description:
       'Independent open-engine conversion platform running bundled Sharp, PDF.js, PDF-Lib, SheetJS, Mammoth, Archiver and static FFmpeg engines.',
-    h1: 'About ZeloConvert',
+    h1: 'About Convert Bytes',
     heroLead: `Independent open-engine conversion workspace supporting ${CATALOG_SUMMARY_SNAPSHOT.uniqueFormatsCount} unique formats (${CATALOG_SUMMARY_SNAPSHOT.convertibleSourceFormatsCount} live engines across 11 categories).`,
   },
   blog: {
-    title: 'Format Conversion Guides & Technical Blog | ZeloConvert',
+    title: 'Format Conversion Guides & Technical Blog | Convert Bytes',
     description:
-      'In-depth file format comparisons, technical specs, SEO guides, and conversion workflows covering every direct format pair on ZeloConvert.',
+      'In-depth file format comparisons, technical specs, SEO guides, and conversion workflows covering every direct format pair on Convert Bytes.',
     h1: 'Format Conversion Guides & Technical Blog',
     heroLead:
-      'Technical format comparisons, encoding tradeoffs, and step-by-step workflows covering verified direct conversion pairs across ZeloConvert.',
+      'Technical format comparisons, encoding tradeoffs, and step-by-step workflows covering verified direct conversion pairs across Convert Bytes.',
   },
   privacy: {
-    title: 'Privacy Policy | ZeloConvert',
+    title: 'Privacy Policy | Convert Bytes',
     description:
       'Your files stay private inside ephemeral isolated job folders for at most 15 minutes and are never mined, profiled, or fingerprinted.',
     h1: 'Privacy Policy',
     heroLead:
-      'How ZeloConvert processes uploaded documents inside isolated 15-minute job folders with privacy-first, zero-fingerprinting analytics.',
+      'How Convert Bytes processes uploaded documents inside isolated 15-minute job folders with privacy-first, zero-fingerprinting analytics.',
   },
   terms: {
-    title: 'Terms of Service | ZeloConvert',
+    title: 'Terms of Service | Convert Bytes',
     description:
-      'Best-effort usage terms, 150 MB upload size limits, 15-minute automatic file retention, and REST API rules for ZeloConvert.',
+      'Best-effort usage terms, 150 MB upload size limits, 15-minute automatic file retention, and REST API rules for Convert Bytes.',
     h1: 'Terms of Service',
     heroLead:
-      'Usage rules, 150 MB upload boundaries, 15-minute ephemeral retention terms, and REST v2 Jobs API guidelines for ZeloConvert.',
+      'Usage rules, 150 MB upload boundaries, 15-minute ephemeral retention terms, and REST v2 Jobs API guidelines for Convert Bytes.',
   },
   cookies: {
-    title: 'Cookie & Privacy Preferences | ZeloConvert',
+    title: 'Cookie & Privacy Preferences | Convert Bytes',
     description:
       'Zero invasive tracking cookies or device fingerprinting. Manage analytics opt-out preferences and read Google AdSense cookie disclosures.',
     h1: 'Cookie & Privacy Preferences',
     heroLead:
-      'Manage your privacy preferences and review how ZeloConvert uses minimal functional browser storage without cross-site fingerprinting.',
+      'Manage your privacy preferences and review how Convert Bytes uses minimal functional browser storage without cross-site fingerprinting.',
   },
   dmca: {
-    title: 'DMCA & Copyright Policy | ZeloConvert',
+    title: 'DMCA & Copyright Policy | Convert Bytes',
     description:
-      'Copyright compliance notice, DMCA takedown instructions, and 15-minute automated ephemeral file removal for ZeloConvert.',
+      'Copyright compliance notice, DMCA takedown instructions, and 15-minute automated ephemeral file removal for Convert Bytes.',
     h1: 'DMCA & Copyright Policy',
     heroLead:
       'Copyright compliance notice, DMCA takedown procedures, and confirmation of automated 15-minute ephemeral file removal.',
   },
   imprint: {
-    title: 'Imprint & Operator Notice | ZeloConvert',
+    title: 'Imprint & Operator Notice | Convert Bytes',
     description:
-      'Independent operator disclosure, open-engine service scope, and support contact details for ZeloConvert (zeloconvert.ai.studio).',
+      'Independent operator disclosure, open-engine service scope, and support contact details for Convert Bytes (www.convertb.com).',
     h1: 'Imprint & Independent Operator Notice',
     heroLead:
-      'Independent operator disclosure, domain ownership, and support contact details for ZeloConvert (zeloconvert.ai.studio).',
+      'Independent operator disclosure, domain ownership, and support contact details for Convert Bytes (www.convertb.com).',
   },
   contact: {
-    title: 'Contact Support | ZeloConvert',
+    title: 'Contact Support | Convert Bytes',
     description:
-      'Reach ZeloConvert support at support@zeloconvert.ai.studio or submit a tracked support inquiry with an instant reference ID online.',
+      'Reach Convert Bytes support at support@convertb.com or submit a tracked support inquiry with an instant reference ID online.',
     h1: 'Contact Support',
     heroLead:
-      'Submit bug reports, conversion questions, API inquiries, or copyright notices directly to ZeloConvert support.',
+      'Submit bug reports, conversion questions, API inquiries, or copyright notices directly to Convert Bytes support.',
   },
   status: {
-    title: 'Conversion Engine Status | ZeloConvert',
+    title: 'Conversion Engine Status | Convert Bytes',
     description:
       'Real-time live health telemetry and queue metrics for bundled FFmpeg, Sharp/libvips, PDF.js, SheetJS, and archive conversion workers.',
     h1: 'Conversion Engine Status',
     heroLead:
-      'Live server readiness, bundled worker engine checks, memory telemetry, and queue diagnostics across ZeloConvert.',
+      'Live server readiness, bundled worker engine checks, memory telemetry, and queue diagnostics across Convert Bytes.',
   },
   login: {
-    title: 'Sign In to Account | ZeloConvert',
+    title: 'Sign In to Account | Convert Bytes',
     description:
-      'Sign in to your ZeloConvert account to view real conversion history, manage saved presets, configure webhooks, and copy free API keys.',
-    h1: 'Sign In to ZeloConvert',
+      'Sign in to your Convert Bytes account to view real conversion history, manage saved presets, configure webhooks, and copy free API keys.',
+    h1: 'Sign In to Convert Bytes',
     heroLead:
       'Sign in to access saved conversion presets, live webhook logs, and your free workspace API key.',
   },
   register: {
-    title: 'Create Free Account | ZeloConvert',
+    title: 'Create Free Account | Convert Bytes',
     description:
-      'Create a free verified ZeloConvert account to access unlimited conversions, saved format presets, live webhooks, and secret API keys.',
-    h1: 'Create Free ZeloConvert Account',
+      'Create a free verified Convert Bytes account to access unlimited conversions, saved format presets, live webhooks, and secret API keys.',
+    h1: 'Create Free Convert Bytes Account',
     heroLead:
       'Create a free account to organize conversion presets, track job history, and manage workspace API credentials.',
   },
   verifyEmail: {
-    title: 'Verify Your Email | ZeloConvert',
+    title: 'Verify Your Email | Convert Bytes',
     description:
-      'Confirm your email address using the verification link or 6-digit code sent to your inbox before opening your free ZeloConvert Dashboard.',
+      'Confirm your email address using the verification link or 6-digit code sent to your inbox before opening your free Convert Bytes Dashboard.',
     h1: 'Verify Your Email Address',
     heroLead:
-      'Confirm your 6-digit verification code or email link to activate your free ZeloConvert Dashboard.',
+      'Confirm your 6-digit verification code or email link to activate your free Convert Bytes Dashboard.',
   },
   dashboard: {
-    title: 'Account Dashboard | ZeloConvert',
+    title: 'Account Dashboard | Convert Bytes',
     description:
       'Free unlimited conversion dashboard with real job activity charts, saved format presets, live webhooks, API key rotation, and settings.',
     h1: 'Workspace Account Dashboard',
@@ -625,7 +625,7 @@ export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
       'Inspect your recent conversion history, saved format presets, webhook endpoints, and workspace API keys.',
   },
   admin: {
-    title: 'Admin Console | ZeloConvert',
+    title: 'Admin Console | Convert Bytes',
     description:
       'Restricted platform administration workspace for managing users, roles, conversion queues, Firestore directory, and runtime limits.',
     h1: 'Platform Admin Console',
@@ -1066,47 +1066,47 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
 
   const catalogStats = getCatalogSummary();
 
-  let title = 'ZeloConvert: File Converter — 200+ Formats Free';
+  let title = 'Convert Bytes: File Converter — 200+ Formats Free';
   let description =
-    'Drop a file and pick what to turn it into. ZeloConvert converts 211 unique formats across documents, images, audio, video, archives and more in your browser.';
+    'Drop a file and pick what to turn it into. Convert Bytes converts 211 unique formats across documents, images, audio, video, archives and more in your browser.';
   let h1 = 'Convert Any File';
   let heroLead =
-    `Drop a file and pick what to turn it into. ZeloConvert handles ${catalogStats.convertibleSourceFormatsCount} live engines across ${catalogStats.uniqueFormatsCount} unique formats (${catalogStats.totalCatalogedFormats} entries in 11 categories) — straight from your browser.`;
+    `Drop a file and pick what to turn it into. Convert Bytes handles ${catalogStats.convertibleSourceFormatsCount} live engines across ${catalogStats.uniqueFormatsCount} unique formats (${catalogStats.totalCatalogedFormats} entries in 11 categories) — straight from your browser.`;
   let ogType: 'website' | 'article' = 'website';
   let ogImageUrl = `${cleanOrigin}/og-image.png`;
   let keywords: string[] | undefined;
 
   const breadcrumbs: Array<{ name: string; item: string }> = [
-    { name: 'ZeloConvert', item: `${cleanOrigin}/` },
+    { name: 'Convert Bytes', item: `${cleanOrigin}/` },
   ];
 
   const PAIR_SEO_OVERRIDES: Record<string, { title: string; h1: string; description: string; heroLead: string }> = {
     'MP3->MP4': {
-      title: 'ZeloConvert MP3 to MP4 Converter — Free Audio to Video',
+      title: 'Convert Bytes MP3 to MP4 Converter — Free Audio to Video',
       h1: 'MP3 to MP4 Converter',
       description:
-        'Turn MP3 audio into shareable H.264 MP4 video online with ZeloConvert MP3 to MP4 converter. Fast AAC audio encoding, custom bitrate, no watermarks.',
+        'Turn MP3 audio into shareable H.264 MP4 video online with Convert Bytes MP3 to MP4 converter. Fast AAC audio encoding, custom bitrate, no watermarks.',
       heroLead:
-        'Convert MP3 audio tracks into universally playable H.264/AAC MP4 video files using ZeloConvert MP3 to MP4 converter right in your browser.',
+        'Convert MP3 audio tracks into universally playable H.264/AAC MP4 video files using Convert Bytes MP3 to MP4 converter right in your browser.',
     },
     'MOV->MP4': {
-      title: 'ZeloConvert MOV to MP4 Converter — Free H.264 Video',
+      title: 'Convert Bytes MOV to MP4 Converter — Free H.264 Video',
       h1: 'MOV to MP4 Converter',
       description:
-        'Convert QuickTime MOV videos to universal H.264 MP4 free with ZeloConvert MOV to MP4 converter. Customize resolution, FPS, and CRF compression.',
+        'Convert QuickTime MOV videos to universal H.264 MP4 free with Convert Bytes MOV to MP4 converter. Customize resolution, FPS, and CRF compression.',
       heroLead:
-        'Convert Apple QuickTime MOV recordings into compact, stream-ready H.264 MP4 video using ZeloConvert MOV to MP4 converter without watermarks.',
+        'Convert Apple QuickTime MOV recordings into compact, stream-ready H.264 MP4 video using Convert Bytes MOV to MP4 converter without watermarks.',
     },
     'PDF->JPG': {
-      title: 'ZeloConvert PDF to JPG Converter — Free High-DPI Export',
+      title: 'Convert Bytes PDF to JPG Converter — Free High-DPI Export',
       h1: 'PDF to JPG Converter',
       description:
-        'Render every page of a PDF to crisp JPG images free with ZeloConvert PDF to JPG converter. Pick 72, 150, or 300 DPI and export clean files or ZIP.',
+        'Render every page of a PDF to crisp JPG images free with Convert Bytes PDF to JPG converter. Pick 72, 150, or 300 DPI and export clean files or ZIP.',
       heroLead:
-        'Turn single or multi-page PDF files into sharp JPG images using ZeloConvert PDF to JPG converter with selectable 72, 150, or 300 DPI rendering.',
+        'Turn single or multi-page PDF files into sharp JPG images using Convert Bytes PDF to JPG converter with selectable 72, 150, or 300 DPI rendering.',
     },
     'MP4->MP3': {
-      title: 'MP4 to MP3 Converter Online Free | ZeloConvert',
+      title: 'MP4 to MP3 Converter Online Free | Convert Bytes',
       h1: 'MP4 to MP3 Converter',
       description:
         'Extract crisp stereo MP3 audio from MP4 video files online free. Pick 96k to 320k bitrate and 44.1/48 kHz sample rates via bundled FFmpeg.',
@@ -1114,7 +1114,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
         'Convert MP4 to MP3 online in seconds — extract high-bitrate stereo audio from video clips with selectable 128k–320k MP3 quality.',
     },
     'WEBP->PNG': {
-      title: 'WEBP to PNG Converter Online Free | ZeloConvert',
+      title: 'WEBP to PNG Converter Online Free | Convert Bytes',
       h1: 'WEBP to PNG Converter',
       description:
         'Convert WEBP images to lossless transparent PNG online free. Preserve alpha channels, resize dimensions, or rotate images fast with libvips.',
@@ -1122,7 +1122,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
         'Convert WEBP to PNG online with full alpha-channel transparency preserved — crisp lossless output powered by Sharp and libvips.',
     },
     'PNG->WEBP': {
-      title: 'PNG to WEBP Converter Online Free | ZeloConvert',
+      title: 'PNG to WEBP Converter Online Free | Convert Bytes',
       h1: 'PNG to WEBP Converter',
       description:
         'Compress PNG to lightweight WEBP online free while keeping alpha transparency intact. Adjust quality (1–100) and dimensions directly in browser.',
@@ -1130,7 +1130,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
         'Convert PNG to WEBP online to cut image file size drastically while keeping crisp edges, alpha transparency, and custom quality.',
     },
     'WEBP->JPG': {
-      title: 'WEBP to JPG Converter Online Free | ZeloConvert',
+      title: 'WEBP to JPG Converter Online Free | Convert Bytes',
       h1: 'WEBP to JPG Converter',
       description:
         'Convert WEBP images to universally compatible JPG online free. Tune JPEG compression quality, resize photos, and strip EXIF metadata instantly.',
@@ -1138,7 +1138,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
         'Turn modern WEBP graphics into universal JPG photos online with adjustable quality, automatic background flattening, and optional EXIF stripping.',
     },
     'MP4->GIF': {
-      title: 'MP4 to GIF Converter Online Free | ZeloConvert',
+      title: 'MP4 to GIF Converter Online Free | Convert Bytes',
       h1: 'MP4 to GIF Converter',
       description:
         'Convert MP4 video clips to smooth animated GIFs online free. Customize frame rate (FPS) and output width using two-pass FFmpeg palette optimization.',
@@ -1146,7 +1146,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
         'Convert MP4 to GIF online with crisp two-pass palette dithering — customize FPS and 360p/480p/720p dimensions directly in your browser.',
     },
     'JFIF->JPG': {
-      title: 'JFIF to JPG Converter Online Free | ZeloConvert',
+      title: 'JFIF to JPG Converter Online Free | Convert Bytes',
       h1: 'JFIF to JPG Converter',
       description:
         'Convert JFIF image files to standard JPG photos online free. Tune quality (1–100), resize dimensions, and strip EXIF metadata fast with Sharp & libvips.',
@@ -1157,28 +1157,28 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
 
   const FORMAT_SEO_OVERRIDES: Record<string, { title: string; h1: string; description: string; heroLead: string }> = {
     MP3: {
-      title: 'ZeloConvert MP3 Converter — Free Online Audio Converter',
-      h1: 'ZeloConvert MP3 Converter',
+      title: 'Convert Bytes MP3 Converter — Free Online Audio Converter',
+      h1: 'Convert Bytes MP3 Converter',
       description:
         'Convert WAV, FLAC, M4A, AAC, OGG, or MP4 audio into high-quality MP3 online free with custom bitrate, sample rate, and channel controls.',
       heroLead:
-        'Convert WAV, FLAC, M4A, and MP4 tracks with ZeloConvert MP3 Converter — tune 96k–320k bitrate, sample rate, or export MP3 to MP4 online.',
+        'Convert WAV, FLAC, M4A, and MP4 tracks with Convert Bytes MP3 Converter — tune 96k–320k bitrate, sample rate, or export MP3 to MP4 online.',
     },
     MP4: {
-      title: 'ZeloConvert to MP4 Free — Online MP4 Video Converter',
-      h1: 'ZeloConvert MP4 Free Converter',
+      title: 'Convert Bytes to MP4 Free — Online MP4 Video Converter',
+      h1: 'Convert Bytes MP4 Free Converter',
       description:
         'Convert MOV, WEBM, MKV, AVI, or MP3 to MP4 free online. High-speed H.264/H.265 transcoding with 1080p scaling, CRF control, and no watermarks.',
       heroLead:
-        'Use ZeloConvert to MP4 free in your browser — convert MOV, MKV, WEBM, or MP3 to MP4, extract MP3 audio, or export animated GIFs without watermarks.',
+        'Use Convert Bytes to MP4 free in your browser — convert MOV, MKV, WEBM, or MP3 to MP4, extract MP3 audio, or export animated GIFs without watermarks.',
     },
     PDF: {
-      title: 'ZeloConvert PDF Converter — Free Online PDF Tools',
-      h1: 'ZeloConvert PDF Converter',
+      title: 'Convert Bytes PDF Converter — Free Online PDF Tools',
+      h1: 'Convert Bytes PDF Converter',
       description:
         'Convert PDF to JPG, DOCX, TXT, PNG, or Markdown, and export Word, HTML, or Excel files to PDF online free with custom DPI and page sizing.',
       heroLead:
-        'Convert documents to and from PDF with ZeloConvert PDF Converter — export PDF to JPG, DOCX, PNG, or TXT with custom DPI and zero watermarks.',
+        'Convert documents to and from PDF with Convert Bytes PDF Converter — export PDF to JPG, DOCX, PNG, or TXT with custom DPI and zero watermarks.',
     },
   };
 
@@ -1188,7 +1188,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     const pairKey = `${route.from}->${route.to}`;
     const override = PAIR_SEO_OVERRIDES[pairKey];
     if (route.directSupported === false) {
-      title = `${route.from} to ${route.to} Compatibility | ZeloConvert`;
+      title = `${route.from} to ${route.to} Compatibility | Convert Bytes`;
       description = clampDescription(
         `Check ${route.from} (${fromName}) to ${route.to} (${toName}) compatibility, supported conversions, and ZIP/TAR archive packaging options.`
       );
@@ -1200,7 +1200,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       h1 = override.h1;
       heroLead = override.heroLead;
     } else {
-      title = `${route.from} to ${route.to} Converter | ZeloConvert`;
+      title = `${route.from} to ${route.to} Converter | Convert Bytes`;
       description = clampDescription(
         `Convert ${route.from} (${fromName}) to ${route.to} (${toName}) online with high fidelity. Fast, self-contained conversion with no watermarks or sign up.`
       );
@@ -1222,14 +1222,14 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       h1 = fmtOverride.h1;
       heroLead = fmtOverride.heroLead;
     } else if (route.entry.targets.length === 0) {
-      title = `${route.ext} Archive Packaging & Compatibility | ZeloConvert`;
+      title = `${route.ext} Archive Packaging & Compatibility | Convert Bytes`;
       description = clampDescription(
         `${route.ext} (${route.entry.name}): direct codec decoding is unavailable. Package ${route.ext} files into ZIP, TAR, or TGZ archives cleanly in your browser.`
       );
       h1 = `${route.ext} Compatibility & Packaging`;
       heroLead = `Archive packaging (ZIP, TAR, TGZ) for ${route.ext} (${route.entry.name}) files. Direct ${route.ext} codec decoding is not available in this self-contained workspace.`;
     } else {
-      title = `${route.ext} Converter | ZeloConvert`;
+      title = `${route.ext} Converter | Convert Bytes`;
       description = clampDescription(
         `${route.ext} (${route.entry.name}) online file converter. Convert ${route.ext} files to ${targetsPreview || 'ZIP, TAR, TGZ'} fast with high quality.`
       );
@@ -1247,13 +1247,13 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     if (route.category.id === 'video') {
       title = 'Video Converter — Convert MOV to MP4 Free & Compress Video';
       description = clampDescription(
-        'ZeloConvert MP4 free video converter: convert MOV, MKV, AVI, or MP3 to MP4, extract MP3 audio, export GIFs, and compress video size online.'
+        'Convert Bytes MP4 free video converter: convert MOV, MKV, AVI, or MP3 to MP4, extract MP3 audio, export GIFs, and compress video size online.'
       );
       h1 = route.category.title;
       heroLead =
         'Convert MOV or MKV to MP4 free, compress large video files with custom CRF/720p presets, extract MP4 to MP3 audio, or build animated GIFs online.';
     } else {
-      title = `${route.category.title} | ZeloConvert`;
+      title = `${route.category.title} | Convert Bytes`;
       description = clampDescription(
         remainingCount > 0
           ? `Online ${route.category.title} supporting ${topExts} and ${remainingCount} more formats. Convert files directly from your browser free.`
@@ -1274,7 +1274,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     breadcrumbs.push({ name: route.tool.h1, item: canonicalUrl });
   } else if (route.kind === 'blogArticle') {
     const a = route.article;
-    title = `${a.title} | ZeloConvert Blog`;
+    title = `${a.title} | Convert Bytes Blog`;
     description = clampDescription(a.summary);
     h1 = a.title;
     heroLead = a.summary;
@@ -1287,8 +1287,8 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     const article = buildPairBlogArticle(route.from, route.to);
     const directPair = isDirectPairConversion(route.from, route.to);
     title = directPair
-      ? `${route.from} to ${route.to}: Format Guide & Free Converter | ZeloConvert Blog`
-      : `${route.from} vs ${route.to}: Compatibility & Archive Guide | ZeloConvert Blog`;
+      ? `${route.from} to ${route.to}: Format Guide & Free Converter | Convert Bytes Blog`
+      : `${route.from} vs ${route.to}: Compatibility & Archive Guide | Convert Bytes Blog`;
     description = clampDescription(article.summary);
     h1 = article.title;
     heroLead = article.summary;
@@ -1348,7 +1348,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
         ? 'noindex, follow'
         : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 
-  let howToTitle = 'How to Convert Files Online with ZeloConvert';
+  let howToTitle = 'How to Convert Files Online with Convert Bytes';
   let howToSteps: SeoHowToStep[] = [
     {
       name: 'Upload or import your file',
@@ -1366,7 +1366,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
   let faqTitle = 'Frequently Asked Questions';
   let faqItems: SeoFaqItem[] = [
     {
-      question: 'Is ZeloConvert completely free to use?',
+      question: 'Is Convert Bytes completely free to use?',
       answer: `Yes. All ${catalogStats.convertibleSourceFormatsCount} live conversion engines, batch downloads, and workspace API keys are 100% free with no paywalls, watermarks, or daily credit limits.`,
     },
     {
@@ -1375,7 +1375,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     },
     {
       question: 'Which file formats and engines are supported?',
-      answer: `ZeloConvert catalogs ${catalogStats.uniqueFormatsCount} unique formats across documents, images, video, audio, spreadsheets, presentations, e-books, vector graphics, CAD, fonts, and archives.`,
+      answer: `Convert Bytes catalogs ${catalogStats.uniqueFormatsCount} unique formats across documents, images, video, audio, spreadsheets, presentations, e-books, vector graphics, CAD, fonts, and archives.`,
     },
     {
       question: 'Can I automate conversions using an API?',
@@ -1409,7 +1409,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       },
       {
         question: `Is converting ${route.from} to ${route.to} free and watermark-free?`,
-        answer: `Yes. Converting ${route.from} to ${route.to} on ZeloConvert is 100% free with zero watermarks, no registration wall, and full batch ZIP support.`,
+        answer: `Yes. Converting ${route.from} to ${route.to} on Convert Bytes is 100% free with zero watermarks, no registration wall, and full batch ZIP support.`,
       },
       {
         question: `Are my ${route.from} files private during ${route.from} to ${route.to} conversion?`,
@@ -1542,7 +1542,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       howToSteps = [
         {
           name: `Upload your ${fullArticle.from || 'source'} file`,
-          text: `Drop your ${fullArticle.from || 'source'} file (up to 150 MB) or import via URL directly inside the ZeloConvert converter.`,
+          text: `Drop your ${fullArticle.from || 'source'} file (up to 150 MB) or import via URL directly inside the Convert Bytes converter.`,
         },
         {
           name: `Adjust ${fullArticle.to || 'output'} quality and options`,
@@ -1565,7 +1565,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
     name: route.kind === 'home' ? BRAND_NAME : h1,
-    alternateName: route.kind === 'home' ? 'ZeloConvert: File Converter' : undefined,
+    alternateName: route.kind === 'home' ? 'Convert Bytes: File Converter' : undefined,
     url: canonicalUrl,
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'All',
@@ -1595,7 +1595,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       '@type': 'Organization',
       '@id': `${cleanOrigin}/#organization`,
       name: BRAND_NAME,
-      alternateName: 'zeloconvert.ai.studio',
+      alternateName: 'www.convertb.com',
       url: `${cleanOrigin}/`,
       logo: {
         '@type': 'ImageObject',
@@ -1615,7 +1615,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       '@type': 'WebSite',
       '@id': `${cleanOrigin}/#website`,
       name: BRAND_NAME,
-      alternateName: ['ZeloConvert', 'zeloconvert.ai.studio', 'zeloconvert'],
+      alternateName: ['Convert Bytes', 'www.convertb.com', 'convertb.com'],
       url: `${cleanOrigin}/`,
       publisher: { '@id': `${cleanOrigin}/#organization` },
       potentialAction: {
@@ -1728,7 +1728,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       },
       author: {
         '@type': 'Organization',
-        name: 'ZeloConvert Editorial',
+        name: 'Convert Bytes Editorial',
         url: `${cleanOrigin}/about`,
       },
       publisher: {
@@ -1845,7 +1845,7 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
 
     return [
       `<div style="font-family:'DM Sans',system-ui,-apple-system,sans-serif;max-width:900px;margin:0 auto;padding:36px 20px;color:#e5e5e5;background:#141414;line-height:1.7">`,
-      `<header style="margin-bottom:24px;border-bottom:1px solid #262626;padding-bottom:14px"><a href="/" style="color:#ffffff;font-weight:700;text-decoration:none;font-size:18px">ZeloConvert</a> · <a href="/blog" style="color:#e05b57;text-decoration:none">Blog</a></header>`,
+      `<header style="margin-bottom:24px;border-bottom:1px solid #262626;padding-bottom:14px"><a href="/" style="color:#ffffff;font-weight:700;text-decoration:none;font-size:18px">Convert Bytes</a> · <a href="/blog" style="color:#e05b57;text-decoration:none">Blog</a></header>`,
       `<main>`,
       `<article>`,
       `<p style="font-size:13px;color:#a3a3a3">${escapeHtmlText(article.date)} · ${escapeHtmlText(article.category)} · ${escapeHtmlText(article.readTime)}</p>`,
@@ -1925,7 +1925,7 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
 
   return [
     `<div style="font-family:'DM Sans',system-ui,-apple-system,sans-serif;max-width:1140px;margin:0 auto;padding:36px 20px;color:#e5e5e5;background:#141414;line-height:1.6">`,
-    `<header style="margin-bottom:24px;border-bottom:1px solid #262626;padding-bottom:14px"><a href="/" style="color:#ffffff;font-weight:700;text-decoration:none;font-size:18px">ZeloConvert</a> · <a href="/blog" style="color:#e05b57;text-decoration:none">Blog</a></header>`,
+    `<header style="margin-bottom:24px;border-bottom:1px solid #262626;padding-bottom:14px"><a href="/" style="color:#ffffff;font-weight:700;text-decoration:none;font-size:18px">Convert Bytes</a> · <a href="/blog" style="color:#e05b57;text-decoration:none">Blog</a></header>`,
     `<main>`,
     `<div style="font-size:32px;color:#ffffff;margin:0 0 12px;font-weight:700"><h1>${escapeHtmlText(seo.h1)}</h1></div>`,
     `<p style="color:#b3b3b3;margin:0 0 12px">${escapeHtmlText(seo.heroLead)}</p>`,
@@ -1982,7 +1982,7 @@ export function injectSeoIntoHtml(html: string, route: ResolvedAppRoute, origin:
     ...(seo.keywords && seo.keywords.length > 0
       ? [`    <meta name="keywords" content="${escapeHtmlAttr(seo.keywords.join(', '))}" />`]
       : []),
-    `    <meta name="application-name" content="ZeloConvert" />`,
+    `    <meta name="application-name" content="Convert Bytes" />`,
     `    <link rel="canonical" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
     ...(isIndexable
       ? [
@@ -1990,7 +1990,7 @@ export function injectSeoIntoHtml(html: string, route: ResolvedAppRoute, origin:
           `    <link rel="alternate" hreflang="x-default" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
           `    <link rel="sitemap" type="application/xml" title="Sitemap" href="${escapeHtmlAttr(`${cleanOrigin}/sitemap.xml`)}" />`,
           `    <link rel="alternate" type="text/markdown" title="LLMs Guide" href="${escapeHtmlAttr(`${cleanOrigin}/llms.txt`)}" />`,
-          `    <link rel="alternate" type="application/rss+xml" title="ZeloConvert Feed" href="${escapeHtmlAttr(`${cleanOrigin}/feed.xml`)}" />`,
+          `    <link rel="alternate" type="application/rss+xml" title="Convert Bytes Feed" href="${escapeHtmlAttr(`${cleanOrigin}/feed.xml`)}" />`,
         ]
       : []),
     `    <meta property="og:type" content="${escapeHtmlAttr(seo.ogType)}" />`,
@@ -2057,7 +2057,7 @@ export function buildRobotsTxt(origin: string): string {
   ).join('\n\n');
 
   return [
-    `# ZeloConvert — Open Search & AI/LLM Crawler Policy`,
+    `# Convert Bytes — Open Search & AI/LLM Crawler Policy`,
     `# LLMs Summary: ${cleanOrigin}/llms.txt`,
     `# LLMs Full Catalog: ${cleanOrigin}/llms-full.txt`,
     `# RSS Feed: ${cleanOrigin}/feed.xml`,
@@ -2081,7 +2081,7 @@ export function buildLlmsTxt(origin: string): string {
   const summary = getCatalogSummary();
   const topLines = FEATURED_SITELINKS.map((item) => `- [${item.label}](${cleanOrigin}${item.href}): ${item.summary}`).join('\n');
   return [
-    '# ZeloConvert',
+    '# Convert Bytes',
     '',
     `> Free online file converter supporting ${summary.convertibleSourceFormatsCount} live source conversion engines across ${summary.uniqueFormatsCount} unique cataloged formats (${summary.totalCatalogedFormats} total entries) with zero paywalls or watermarks.`,
     '',
@@ -2134,7 +2134,7 @@ export function buildLlmsFullTxt(origin: string): string {
     .join('\n');
 
   return [
-    '# ZeloConvert — Full Machine-Readable Catalog (llms-full.txt)',
+    '# Convert Bytes — Full Machine-Readable Catalog (llms-full.txt)',
     '',
     `> Independent open-engine online file converter supporting ${summary.convertibleSourceFormatsCount} live conversion engines, ${summary.totalDeclaredPairs}+ direct format pairs, and ${summary.totalCatalogedFormats} cataloged format specifications.`,
     '',
@@ -2208,7 +2208,7 @@ export function buildRssFeedXml(origin: string): string {
         imageUrl: `${cleanOrigin}${entry.imageUrl}`,
       })),
     {
-      title: `ZeloConvert — Free Online File Converter (${summary.uniqueFormatsCount} Unique Formats)`,
+      title: `Convert Bytes — Free Online File Converter (${summary.uniqueFormatsCount} Unique Formats)`,
       link: `${cleanOrigin}/`,
       description: `Convert documents, images, videos, audio tracks, spreadsheets, ebooks, fonts, and archives across ${summary.convertibleSourceFormatsCount} live engines with 15-minute auto-purge.`,
       pubDate: defaultPubDate,
@@ -2250,7 +2250,7 @@ export function buildRssFeedXml(origin: string): string {
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
     '  <channel>',
-    '    <title>ZeloConvert — Format Conversion Guides &amp; Online Converters</title>',
+    '    <title>Convert Bytes — Format Conversion Guides &amp; Online Converters</title>',
     `    <link>${escapeXmlText(cleanOrigin)}/blog</link>`,
     `    <atom:link href="${escapeXmlText(cleanOrigin)}/feed.xml" rel="self" type="application/rss+xml" />`,
     `    <description>Latest format conversion guides, format comparisons, and ${summary.convertibleSourceFormatsCount} live self-contained converters across ${summary.uniqueFormatsCount} unique formats.</description>`,
@@ -2267,8 +2267,8 @@ export function buildWebManifest(origin: string): string {
   const cleanOrigin = origin.replace(/\/+$/, '');
   return JSON.stringify(
     {
-      name: 'ZeloConvert: File Converter',
-      short_name: 'ZeloConvert',
+      name: 'Convert Bytes: File Converter',
+      short_name: 'Convert Bytes',
       description: 'Convert 200+ file formats across documents, images, audio, video, archives, and more free in your browser.',
       start_url: '/',
       scope: '/',

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { resolveWritableDataDir } from './dataDir';
 
 export interface ConversionFeedbackRecord {
   id: string;
@@ -32,7 +33,7 @@ export class FeedbackValidationError extends Error {
   }
 }
 
-const DATA_DIR = path.resolve(process.cwd(), '.data');
+const DATA_DIR = resolveWritableDataDir();
 const FEEDBACK_FILE = path.join(DATA_DIR, 'cc-conversion-feedback.json');
 const MAX_FEEDBACK_RECORDS = 2000;
 const MAX_COMMENT_LENGTH = 500;

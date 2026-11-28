@@ -117,7 +117,7 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
               onClick={(e) => handleLinkClick(e, '/')}
               className="hover:text-[#e05b57] transition-colors"
             >
-              ZeloConvert
+              Convert Bytes
             </a>
             <ChevronRight className="w-3.5 h-3.5 text-neutral-500" />
             {categoryMeta && (
@@ -328,7 +328,7 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
               onClick={(e) => handleLinkClick(e, '/')}
               className="hover:text-[#e05b57] transition-colors"
             >
-              ZeloConvert
+              Convert Bytes
             </a>
             <ChevronRight className="w-3.5 h-3.5 text-neutral-500" />
             <span className="text-neutral-900 dark:text-neutral-200 font-medium">
@@ -474,7 +474,7 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
             onClick={(e) => handleLinkClick(e, '/')}
             className="hover:text-[#e05b57] transition-colors"
           >
-            ZeloConvert
+            Convert Bytes
           </a>
           <ChevronRight className="w-3.5 h-3.5 text-neutral-500" />
           <a

@@ -19,7 +19,7 @@ test('PDF -> DOCX and PDF -> TXT produce valid non-empty outputs', async () => {
 
   const txtRes = await runRealConversion(sample.path, tmpOut, sample.spec.filename, 'PDF', 'TXT');
   const txtContent = fs.readFileSync(txtRes.outputPath, 'utf8');
-  assert.match(txtContent, /ZeloConvert Sample Quarterly Report/);
+  assert.match(txtContent, /Convert Bytes Sample Quarterly Report/);
 });
 
 test('PDF -> PNG/JPG renders real PDF.js + Sharp pages (including uploaded sample PDF)', async () => {
@@ -200,7 +200,7 @@ test('All 11 benchmark category conversions preserve real structure and readable
   assert.ok(epub);
   const epubPdf = await runRealConversion(epub.path, tmpOut, epub.spec.filename, 'EPUB', 'PDF');
   const epubPdfContent = await extractPdfText(epubPdf.outputPath);
-  assert.match(epubPdfContent, /ZeloConvert Sample Field Guide/);
+  assert.match(epubPdfContent, /Convert Bytes Sample Field Guide/);
   assert.match(epubPdfContent, /This real EPUB archive verifies conversion/);
 
   // 8. Archives: ZIP -> TAR (extract TAR and verify exact inner file tree and JSON payload)

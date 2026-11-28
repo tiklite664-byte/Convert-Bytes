@@ -152,7 +152,7 @@ export function FormatCatalog({
         const summary = getCatalogSummary();
         return (
           <p className="mt-2.5 text-[14px] text-neutral-600 dark:text-neutral-400 leading-relaxed">
-            ZeloConvert catalogs {summary.uniqueFormatsCount} unique formats (
+            Convert Bytes catalogs {summary.uniqueFormatsCount} unique formats (
             {summary.totalCatalogedFormats} entries across {FORMAT_CATEGORIES.length} categories):{' '}
             {summary.convertibleSourceFormatsCount} live conversion engines handle direct codec,
             document, vector, geo, and spreadsheet conversions, while dashed legacy/RAW entries

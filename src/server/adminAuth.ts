@@ -34,6 +34,9 @@ const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 const RATE_LIMIT_MAX_ATTEMPTS = 10;
 
 function resolveDefaultDataDir(): string {
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    return os.tmpdir();
+  }
   const preferred = path.resolve(process.cwd(), '.data');
   try {
     fs.mkdirSync(preferred, { recursive: true });
