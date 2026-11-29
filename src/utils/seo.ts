@@ -103,7 +103,7 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
     title: 'Website PNG Screenshot | Convert Bytes',
     h1: 'Website PNG Screenshot',
     description:
-      'Render crisp lossless PNG captures and full-resolution images from documents, vector pages, and imported web URLs directly in your browser.',
+      'Render crisp lossless PNG captures and full-resolution images from documents, vector pages, and imported web URLs online with isolated server-side processing.',
     heroLead:
       'Capture and export sharp transparent or full-resolution PNG output from uploaded files or web URLs.',
     defaultFrom: 'HTML',
@@ -129,7 +129,7 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
     title: 'Convert to PDF/A | Convert Bytes',
     h1: 'Convert to PDF/A',
     description:
-      'Turn Word DOCX, Markdown, HTML, images, and spreadsheets into standardized archival PDF documents straight from your browser free.',
+      'Turn Word DOCX, Markdown, HTML, images, and spreadsheets into standardized archival PDF documents online with isolated server-side processing free.',
     heroLead:
       'Produce self-contained, archival-grade PDF output from DOCX, TXT, HTML, Markdown, and raster images.',
     defaultFrom: 'DOCX',
@@ -165,7 +165,7 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
     title: 'PDF Text & OCR Extraction | Convert Bytes',
     h1: 'PDF Text Extraction',
     description:
-      'Extract searchable plain text, clean Markdown, and editable DOCX content directly from uploaded PDF files in seconds right in your browser.',
+      'Extract searchable plain text, clean Markdown, and editable DOCX content directly from uploaded PDF files in seconds online with isolated server-side processing.',
     heroLead:
       'Extract text and structured content from PDF documents into clean TXT, Markdown, or DOCX output.',
     defaultFrom: 'PDF',
@@ -177,7 +177,7 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
     title: 'Create ZIP Archive | Convert Bytes',
     h1: 'Create ZIP Archive',
     description:
-      'Package documents, images, audio, fonts, or existing TAR/TGZ archives into standard portable ZIP containers online free in your browser.',
+      'Package documents, images, audio, fonts, or existing TAR/TGZ archives into standard portable ZIP containers online free online.',
     heroLead:
       'Bundle files or repackage TAR/GZIP inputs into portable, ZipSlip-safe ZIP archives.',
     defaultFrom: 'TAR',
@@ -213,7 +213,7 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
     title: 'Compress JPG | Convert Bytes',
     h1: 'Compress JPG Images',
     description:
-      'Optimize JPG photographs online free with custom compression quality, resizing dimensions, and EXIF metadata stripping right in your browser.',
+      'Optimize JPG photographs online free with custom compression quality, resizing dimensions, and EXIF metadata stripping online with isolated server-side processing.',
     heroLead:
       'Compress large JPG photos to lightweight WEBP or strip EXIF overhead while keeping sharp detail.',
     defaultFrom: 'JPG',
@@ -539,18 +539,18 @@ export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
   privacy: {
     title: 'Privacy Policy | Convert Bytes',
     description:
-      'Your files stay private inside ephemeral isolated job folders for at most 15 minutes and are never mined, profiled, or fingerprinted.',
+      'Uploaded files are processed in isolated job folders. Source files are removed after processing, and output files are automatically cleared according to the configured retention window.',
     h1: 'Privacy Policy',
     heroLead:
-      'How Convert Bytes processes uploaded documents inside isolated 15-minute job folders with privacy-first, zero-fingerprinting analytics.',
+      'Learn how Convert Bytes handles uploaded documents in isolated job folders, applies automatic file cleanup, and uses privacy-conscious visitor analytics.',
   },
   terms: {
     title: 'Terms of Service | Convert Bytes',
     description:
-      'Best-effort usage terms, 150 MB upload size limits, 15-minute automatic file retention, and REST API rules for Convert Bytes.',
+      'Usage terms, configurable upload size limits and automatic file retention, plus REST API rules for Convert Bytes.',
     h1: 'Terms of Service',
     heroLead:
-      'Usage rules, 150 MB upload boundaries, 15-minute ephemeral retention terms, and REST v2 Jobs API guidelines for Convert Bytes.',
+      'Usage rules, upload size boundaries, automatic file-retention settings, and REST v2 Jobs API guidelines for Convert Bytes.',
   },
   cookies: {
     title: 'Cookie & Privacy Preferences | Convert Bytes',
@@ -563,10 +563,10 @@ export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
   dmca: {
     title: 'DMCA & Copyright Policy | Convert Bytes',
     description:
-      'Copyright compliance notice, DMCA takedown instructions, and 15-minute automated ephemeral file removal for Convert Bytes.',
+      'Copyright compliance notice, DMCA takedown instructions, and information about automatic file cleanup for Convert Bytes.',
     h1: 'DMCA & Copyright Policy',
     heroLead:
-      'Copyright compliance notice, DMCA takedown procedures, and confirmation of automated 15-minute ephemeral file removal.',
+      'Copyright compliance notice, DMCA takedown procedures, and information about automatic file cleanup.',
   },
   imprint: {
     title: 'Imprint & Operator Notice | Convert Bytes',
@@ -1068,10 +1068,10 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
 
   let title = 'Convert Bytes: File Converter — 200+ Formats Free';
   let description =
-    'Drop a file and pick what to turn it into. Convert Bytes converts 211 unique formats across documents, images, audio, video, archives and more in your browser.';
+    'Convert 211 unique file formats online across documents, images, audio, video, and archives with isolated processing and no software installation.';
   let h1 = 'Convert Any File';
   let heroLead =
-    `Drop a file and pick what to turn it into. Convert Bytes handles ${catalogStats.convertibleSourceFormatsCount} live engines across ${catalogStats.uniqueFormatsCount} unique formats (${catalogStats.totalCatalogedFormats} entries in 11 categories) — straight from your browser.`;
+    `Upload a file, choose an output format, and convert online with ${catalogStats.convertibleSourceFormatsCount} conversion engines across ${catalogStats.uniqueFormatsCount} formats in 11 categories. Files are processed in isolated jobs.`;
   let ogType: 'website' | 'article' = 'website';
   let ogImageUrl = `${cleanOrigin}/og-image.png`;
   let keywords: string[] | undefined;
@@ -1105,13 +1105,21 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       heroLead:
         'Convert uncompressed WAV audio into smaller MP3 files with adjustable bitrate and sample-rate options.',
     },
+    'JPG->PNG': {
+      title: 'JPG to PNG Converter Online Free | Convert Bytes',
+      h1: 'JPG to PNG Converter',
+      description:
+        'Convert JPG images to PNG online free. Create lossless PNG files from JPEG photos for editing, sharing, and graphics workflows with Convert Bytes.',
+      heroLead:
+        'Turn JPG photos into PNG images online with isolated processing. Upload your JPEG, convert it, and download the PNG result.',
+    },
     'MP3->MP4': {
       title: 'Convert Bytes MP3 to MP4 Converter — Free Audio to Video',
       h1: 'MP3 to MP4 Converter',
       description:
         'Turn MP3 audio into shareable H.264 MP4 video online with Convert Bytes MP3 to MP4 converter. Fast AAC audio encoding, custom bitrate, no watermarks.',
       heroLead:
-        'Convert MP3 audio tracks into universally playable H.264/AAC MP4 video files using Convert Bytes MP3 to MP4 converter right in your browser.',
+        'Convert MP3 audio tracks into universally playable H.264/AAC MP4 video files using Convert Bytes MP3 to MP4 converter online with isolated server-side processing.',
     },
     'MOV->MP4': {
       title: 'Convert Bytes MOV to MP4 Converter — Free H.264 Video',
@@ -1167,7 +1175,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       description:
         'Convert MP4 video clips to smooth animated GIFs online free. Customize frame rate (FPS) and output width using two-pass FFmpeg palette optimization.',
       heroLead:
-        'Convert MP4 to GIF online with crisp two-pass palette dithering — customize FPS and 360p/480p/720p dimensions directly in your browser.',
+        'Convert MP4 to GIF online with crisp two-pass palette dithering — customize FPS and 360p/480p/720p dimensions online with isolated server-side processing.',
     },
     'JFIF->JPG': {
       title: 'JFIF to JPG Converter Online Free | Convert Bytes',
@@ -1194,7 +1202,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       description:
         'Convert MOV, WEBM, MKV, AVI, or MP3 to MP4 free online. High-speed H.264/H.265 transcoding with 1080p scaling, CRF control, and no watermarks.',
       heroLead:
-        'Use Convert Bytes to MP4 free in your browser — convert MOV, MKV, WEBM, or MP3 to MP4, extract MP3 audio, or export animated GIFs without watermarks.',
+        'Use Convert Bytes to MP4 free online — convert MOV, MKV, WEBM, or MP3 to MP4, extract MP3 audio, or export animated GIFs without watermarks.',
     },
     PDF: {
       title: 'Convert Bytes PDF Converter — Free Online PDF Tools',
@@ -1248,7 +1256,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     } else if (route.entry.targets.length === 0) {
       title = `${route.ext} Archive Packaging & Compatibility | Convert Bytes`;
       description = clampDescription(
-        `${route.ext} (${route.entry.name}): direct codec decoding is unavailable. Package ${route.ext} files into ZIP, TAR, or TGZ archives cleanly in your browser.`
+        `${route.ext} (${route.entry.name}): direct codec decoding is unavailable. Package ${route.ext} files into ZIP, TAR, or TGZ archives cleanly online.`
       );
       h1 = `${route.ext} Compatibility & Packaging`;
       heroLead = `Archive packaging (ZIP, TAR, TGZ) for ${route.ext} (${route.entry.name}) files. Direct ${route.ext} codec decoding is not available in this self-contained workspace.`;
@@ -1281,13 +1289,13 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       description = clampDescription(
         remainingCount > 0
           ? `Online ${route.category.title} supporting ${topExts} and ${remainingCount} more formats. Convert files directly from your browser free.`
-          : `Online ${route.category.title} supporting ${topExts} conversions with custom options and archive packaging directly in your browser free.`
+          : `Online ${route.category.title} supporting ${topExts} conversions with custom options and archive packaging online with isolated server-side processing free.`
       );
       h1 = route.category.title;
       heroLead =
         remainingCount > 0
-          ? `Online ${route.category.title.toLowerCase()} supporting ${topExts} and ${remainingCount} more formats — fast, high-fidelity conversion in your browser.`
-          : `Online ${route.category.title.toLowerCase()} supporting ${topExts} — fast, high-fidelity conversion directly in your browser.`;
+          ? `Online ${route.category.title.toLowerCase()} supporting ${topExts} and ${remainingCount} more formats — fast, high-fidelity conversion online.`
+          : `Online ${route.category.title.toLowerCase()} supporting ${topExts} — fast, high-fidelity conversion online with isolated server-side processing.`;
     }
     breadcrumbs.push({ name: route.category.title, item: canonicalUrl });
   } else if (route.kind === 'tool') {
@@ -1437,7 +1445,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       },
       {
         question: `Are my ${route.from} files private during ${route.from} to ${route.to} conversion?`,
-        answer: `Every ${route.from} to ${route.to} job executes in an isolated per-job directory with SSRF and ZipSlip checks, and files are automatically deleted within 15 minutes.`,
+        answer: `Every ${route.from} to ${route.to} job executes in an isolated per-job directory with SSRF and ZipSlip checks, and output files follow the configured retention window (15 minutes by default).`,
       },
       {
         question: `Can I convert multiple ${route.from} files to ${route.to} at once?`,
@@ -1457,7 +1465,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       },
       {
         name: 'Convert and export instantly',
-        text: 'Start the conversion job, preview compatible files right in your browser, and download cleanly.',
+        text: 'Start the conversion job, preview compatible files online with isolated server-side processing, and download cleanly.',
       },
     ];
     faqTitle = `${route.ext} Converter FAQ`;
@@ -1809,7 +1817,7 @@ export const FEATURED_SITELINKS: Array<{ href: string; label: string; summary: s
   { href: '/image-converter', label: 'Image Converter', summary: 'Convert PNG, JPG, WEBP, GIF, AVIF, TIFF, SVG, and JFIF images online.' },
   { href: '/mov-to-mp4', label: 'MOV to MP4 Converter', summary: 'Convert QuickTime MOV videos to universal H.264 MP4 free.' },
   { href: '/pdf-converter', label: 'PDF Converter', summary: 'Convert PDF documents to JPG, DOCX, TXT, PNG, or Markdown free.' },
-  { href: '/pdf-to-jpg', label: 'PDF to JPG Converter', summary: 'Render PDF pages to high-DPI JPG images cleanly in your browser.' },
+  { href: '/pdf-to-jpg', label: 'PDF to JPG Converter', summary: 'Render PDF pages to high-DPI JPG images cleanly online.' },
   { href: '/compress-video', label: 'Compress Video', summary: 'Shrink MP4, MOV, and MKV clips with 720p/480p scaling and CRF control.' },
   { href: '/save-website-pdf', label: 'Save Website as PDF', summary: 'Turn public web pages and HTML markup into printable PDF documents.' },
   { href: '/compress-png', label: 'Compress PNG', summary: 'Reduce PNG size using lossless optimization or WEBP encoding.' },
@@ -2334,7 +2342,7 @@ export function buildWebManifest(origin: string): string {
     {
       name: 'Convert Bytes: File Converter',
       short_name: 'Convert Bytes',
-      description: 'Convert 200+ file formats across documents, images, audio, video, archives, and more free in your browser.',
+      description: 'Convert 200+ file formats across documents, images, audio, video, archives, and more free online.',
       start_url: '/',
       scope: '/',
       display: 'standalone',
@@ -2373,6 +2381,7 @@ const HIGH_PRIORITY_SITELINK_PATHS = new Set([
   '/pdf-to-docx',
   '/docx-to-pdf',
   '/wav-to-mp3',
+  '/jpg-to-png',
   '/mp4-to-mp3',
   '/webp-to-jpg',
   '/webp-to-png',
