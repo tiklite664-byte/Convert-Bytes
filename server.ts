@@ -45,6 +45,7 @@ import {
   type AdminSessionRecord,
   checkAdminLoginRateLimit,
   claimAdminCredentials,
+  createAdminSessionForEmail,
   clearAdminLoginFailures,
   getAdminAuthMode,
   getAdminDefaultUsernameHint,
@@ -56,6 +57,8 @@ import {
 } from './src/server/adminAuth';
 import {
   AuthValidationError,
+  isAdminEmail,
+  verifyFirebaseIdToken,
   registerPendingEmailUser,
   refreshVerificationChallenge,
   verifyEmailByToken,
@@ -1757,15 +1760,55 @@ export async function createApp(): Promise<express.Express> {
   app.get('/api/admin/auth/status', (req, res) => {
     const session = getAdminSessionFromReq(req);
     const mode = getAdminAuthMode();
+    const googleEnabled = Boolean(readFirebaseWebApiKey());
     return res.json({
-      mode,
+      mode: googleEnabled ? 'env' : mode,
       authenticated: Boolean(session),
       username: session?.username || null,
       defaultUsername: mode === 'unclaimed' ? getAdminDefaultUsernameHint() : 'admin',
+      googleEnabled,
     });
   });
 
+  app.post('/api/admin/auth/google', async (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const rate = checkAdminLoginRateLimit(clientIp);
+    if (!rate.allowed) {
+      return res.status(429).json({
+        error: `Too many failed administrator sign-in attempts. Retry in ${rate.retryAfterSeconds || 60}s.`,
+      });
+    }
+
+    try {
+      const firebaseApiKey = readFirebaseWebApiKey();
+      if (!firebaseApiKey) {
+        return res.status(503).json({ error: 'Google administrator sign-in is not configured.' });
+      }
+      const identity = await verifyFirebaseIdToken(req.body?.firebaseIdToken, firebaseApiKey);
+      if (!isAdminEmail(identity.email)) {
+        recordAdminLoginFailure(clientIp);
+        return res.status(403).json({ error: 'This Google account is not authorized for administrator access.' });
+      }
+      const session = createAdminSessionForEmail(identity.email);
+      clearAdminLoginFailures(clientIp);
+      return res.json({
+        success: true,
+        token: session.token,
+        username: session.username,
+        mode: session.mode,
+        expiresAt: session.expiresAt,
+      });
+    } catch (err) {
+      recordAdminLoginFailure(clientIp);
+      const status = err instanceof AuthValidationError || err instanceof AdminAuthError ? err.statusCode : 401;
+      return res.status(status).json({ error: (err as Error).message || 'Administrator Google sign-in failed.' });
+    }
+  });
+
   app.post('/api/admin/auth/setup', (req, res) => {
+    if (readFirebaseWebApiKey()) {
+      return res.status(403).json({ error: 'First-run administrator claiming is disabled. Sign in with the authorized Google account.' });
+    }
     try {
       const { username, password } = req.body as { username?: string; password?: string };
       const result = claimAdminCredentials(username, password);
