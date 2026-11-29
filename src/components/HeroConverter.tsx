@@ -62,6 +62,7 @@ interface HeroConverterProps {
   onSubmitFeedback?: (id: string, rating: number, comment: string) => Promise<void>;
   localModeEnabled?: boolean;
   onToggleLocalMode?: () => void;
+  globalBatchProgress?: number;
 }
 
 const SAMPLE_BUTTONS = [
@@ -140,6 +141,7 @@ export function HeroConverter({
   onSubmitFeedback,
   localModeEnabled = true,
   onToggleLocalMode,
+  globalBatchProgress,
 }: HeroConverterProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
@@ -923,6 +925,30 @@ export function HeroConverter({
                   </button>
                 </div>
               </div>
+
+              {/* Sticky Global Conversion Progress Bar */}
+              {isConvertingAny && (
+                <div
+                  className="sticky top-0 z-20 px-5 py-3.5 bg-neutral-900/95 dark:bg-[#191919]/95 backdrop-blur-md border-b border-neutral-200 dark:border-white/[0.08] flex flex-col gap-2 shadow-md transition-all"
+                  data-testid="global-progress-bar"
+                >
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-white flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-[#b5302d] animate-pulse" />
+                      <span>Global Conversion Progress</span>
+                    </span>
+                    <span className="font-mono font-bold text-white tabular-nums text-sm">
+                      {globalBatchProgress ?? 0}%
+                    </span>
+                  </div>
+                  <div className="w-full h-2.5 bg-neutral-800 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-[#b5302d] transition-all duration-300 ease-out rounded-full shadow-[0_0_12px_rgba(181,48,45,0.5)]"
+                      style={{ width: `${globalBatchProgress ?? 0}%` }}
+                    />
+                  </div>
+                </div>
+              )}
 
               {/* Queue Rows */}
               <div className="divide-y divide-neutral-200 dark:divide-white/[0.06] overflow-y-auto">

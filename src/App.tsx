@@ -969,6 +969,10 @@ export default function App() {
   };
 
   const isConvertingAny = queue.some((q) => q.status === 'converting');
+  const convertingQueueItems = queue.filter((q) => q.status === 'converting');
+  const globalBatchProgress = convertingQueueItems.length > 0
+    ? Math.round(convertingQueueItems.reduce((acc, q) => acc + (q.progress || 0), 0) / convertingQueueItems.length)
+    : queue.every((q) => q.status === 'finished') && queue.length > 0 ? 100 : 0;
   const hasDetailsSection =
     (route.kind === 'home' && !route.isFallback) ||
     route.kind === 'pair' ||
@@ -1126,6 +1130,7 @@ export default function App() {
               onClearFinished={handleClearFinished}
               onDownloadAllZip={handleDownloadAllZip}
               isConvertingAny={isConvertingAny}
+              globalBatchProgress={globalBatchProgress}
               autoShowcase={route.kind === 'home' && !userPickedFormats && activeModal === null}
               onAutoShowcaseStep={handleAutoShowcaseStep}
               urlCaptureMode={route.kind === 'tool' && Boolean(route.tool.openUrlImport)}

@@ -2360,12 +2360,16 @@ export async function createApp(): Promise<express.Express> {
     const readProdHtmlTemplate = (): string => {
       if (cachedProdHtml) return cachedProdHtml;
       for (const candidate of candidateTemplates) {
-        if (fs.existsSync(candidate)) {
-          cachedProdHtml = fs.readFileSync(candidate, 'utf8');
-          return cachedProdHtml;
+        try {
+          if (fs.existsSync(candidate)) {
+            cachedProdHtml = fs.readFileSync(candidate, 'utf8');
+            return cachedProdHtml;
+          }
+        } catch {
+          // continue
         }
       }
-      throw new Error('No HTML template found for SSR rendering.');
+      return `<!doctype html><html><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Convert Bytes: File Converter — 200+ Formats Free</title><meta name="description" content="Convert 200+ file formats free in your browser." /></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>`;
     };
     if (!isServerless && fs.existsSync(distPath)) {
       app.use(express.static(distPath, { index: false }));
