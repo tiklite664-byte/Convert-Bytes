@@ -1,11 +1,10 @@
 import express from 'express';
 import fs from 'node:fs';
 import { execFile } from 'node:child_process';
-import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import type { Archiver, ArchiverOptions } from 'archiver';
+import { ZipArchive } from 'archiver';
 import multer from 'multer';
 import { v4 as uuidv4 } from 'uuid';
 import sharp from 'sharp';
@@ -109,10 +108,6 @@ import {
   resolveAppRoute,
 } from './src/utils/seo';
 
-const require = createRequire(import.meta.url);
-const { ZipArchive } = require('archiver') as unknown as {
-  ZipArchive: new (options?: ArchiverOptions) => Archiver;
-};
 
 const execFileAsync = promisify(execFile);
 

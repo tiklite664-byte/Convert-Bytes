@@ -70,11 +70,14 @@ test('CSV -> XLSX and CSV -> YAML produce real outputs', async () => {
 test('SVG -> PNG and PNG -> WEBP produce real raster images', async () => {
   const svgSample = await getOrCreateSampleFile('svg');
   assert.ok(svgSample);
-  const pngRes = await runRealConversion(svgSample.path, tmpOut, svgSample.spec.filename, 'SVG', 'PNG');
+  // Keep this test's outputs isolated from the larger benchmark test, which
+  // converts the same vector-emblem.svg fixture concurrently.
+  const svgWebpOut = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-svg-webp-'));
+  const pngRes = await runRealConversion(svgSample.path, svgWebpOut, svgSample.spec.filename, 'SVG', 'PNG');
   const pngMagic = fs.readFileSync(pngRes.outputPath).subarray(1, 4).toString('ascii');
   assert.equal(pngMagic, 'PNG');
 
-  const webpRes = await runRealConversion(pngRes.outputPath, tmpOut, pngRes.outputFilename, 'PNG', 'WEBP', { quality: 80 });
+  const webpRes = await runRealConversion(pngRes.outputPath, svgWebpOut, pngRes.outputFilename, 'PNG', 'WEBP', { quality: 80 });
   const riff = fs.readFileSync(webpRes.outputPath).subarray(0, 4).toString('ascii');
   assert.equal(riff, 'RIFF');
 });
