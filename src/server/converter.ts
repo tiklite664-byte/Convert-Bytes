@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import zlib from 'node:zlib';
 import { createCanvas, GlobalFonts } from '@napi-rs/canvas';
 import AdmZip from 'adm-zip';
-import type { Archiver, ArchiverOptions } from 'archiver';
+import { ZipArchive, TarArchive } from 'archiver';
 import { Document, HeadingLevel, Packer, Paragraph, TextRun } from 'docx';
 import ffmpegStatic from 'ffmpeg-static';
 import * as yaml from 'js-yaml';
@@ -38,10 +38,6 @@ import {
 import { sanitizeConversionOptions } from './urlSafety';
 
 const require = createRequire(import.meta.url);
-const { ZipArchive, TarArchive } = require('archiver') as unknown as {
-  ZipArchive: new (options?: ArchiverOptions) => Archiver;
-  TarArchive: new (options?: ArchiverOptions) => Archiver;
-};
 const seekBzip = require('seek-bzip') as { decode: (buf: Uint8Array) => Uint8Array };
 const XLSX = (XLSXNamespace as unknown as { default?: typeof XLSXNamespace }).default || XLSXNamespace;
 
