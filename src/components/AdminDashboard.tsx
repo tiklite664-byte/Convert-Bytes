@@ -48,6 +48,7 @@ const ADMIN_CATALOG_FALLBACK = getCatalogSummary();
 import {
   auth,
   fetchFirestoreAdmins,
+  signInWithGooglePopup,
   fetchFirestoreAllUsers,
   grantFirestoreAdmin,
   revokeFirestoreAdmin,
@@ -348,6 +349,7 @@ export function AdminGate({
 }) {
   const [statusLoading, setStatusLoading] = useState(true);
   const [authMode, setAuthMode] = useState<'env' | 'claimed' | 'unclaimed'>('claimed');
+  const [googleEnabled, setGoogleEnabled] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -364,9 +366,11 @@ export function AdminGate({
           const data = (await resp.json()) as {
             mode?: 'env' | 'claimed' | 'unclaimed';
             defaultUsername?: string;
+            googleEnabled?: boolean;
           };
           const resolvedMode = data.mode || 'claimed';
-          setAuthMode(resolvedMode);
+          setGoogleEnabled(Boolean(data.googleEnabled));
+          setAuthMode(data.googleEnabled ? 'env' : resolvedMode);
           setUsername('');
           setPassword('');
         }
@@ -381,6 +385,30 @@ export function AdminGate({
       cancelled = true;
     };
   }, []);
+
+  const handleGoogleAdminSignIn = async () => {
+    setError('');
+    setSubmitting(true);
+    try {
+      const { firebaseIdToken } = await signInWithGooglePopup();
+      const resp = await fetch('/api/admin/auth/google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ firebaseIdToken }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'Administrator Google sign-in failed.');
+      onAuthenticated({
+        token: data.token,
+        username: data.username,
+        mode: data.mode || 'env',
+      });
+    } catch (err) {
+      setError((err as Error).message || 'Unable to sign in with Google.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -440,14 +468,50 @@ export function AdminGate({
           {authMode === 'unclaimed' ? 'Claim Private Admin Access' : 'Administrator Sign-In'}
         </h1>
         <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1.5 leading-relaxed">
-          {authMode === 'unclaimed'
-            ? 'Set your private administrator username and password once. Credentials are hashed on the server and remain exclusive to /admin.'
-            : 'Enter your private administrator credentials to unlock platform governance.'}
+          {googleEnabled
+            ? 'Sign in with the authorized administrator Google account to unlock platform governance.'
+            : authMode === 'unclaimed'
+              ? 'Set your private administrator username and password once. Credentials are hashed on the server and remain exclusive to /admin.'
+              : 'Enter your private administrator credentials to unlock platform governance.'}
         </p>
 
         {statusLoading ? (
           <div className="py-10 text-center text-xs text-neutral-500 dark:text-neutral-400">
             Checking administrator security state...
+          </div>
+        ) : googleEnabled ? (
+          <div className="mt-6 space-y-4">
+            {error && (
+              <div
+                role="alert"
+                className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-500/30 text-xs text-red-700 dark:text-red-200 flex items-center gap-2"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={handleGoogleAdminSignIn}
+              disabled={submitting}
+              className="w-full py-3 px-4 rounded-lg bg-[#b5302d] hover:bg-[#9b2724] text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              <Lock className="w-4 h-4" />
+              <span>{submitting ? 'Verifying Google account...' : 'Continue with administrator Google account'}</span>
+            </button>
+            <p className="text-[11px] text-neutral-500 dark:text-neutral-400 text-center">
+              Only the authorized administrator account can enter this console.
+            </p>
+            <div className="pt-2 text-center">
+              <button
+                type="button"
+                onClick={() => onNavigate('/')}
+                className="inline-flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Return to Converter</span>
+              </button>
+            </div>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
