@@ -60,6 +60,7 @@ export interface StandaloneAdminSession {
   token: string;
   username: string;
   mode: 'env' | 'claimed';
+  expiresAt?: number;
 }
 
 export interface AdminDashboardProps {
