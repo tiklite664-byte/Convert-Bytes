@@ -583,6 +583,68 @@ function upsertVerifiedGoogleUser(
   return { user: sanitizeUser(user!), token: sessionToken };
 }
 
+export interface VerifiedFirebaseIdentity {
+  uid: string;
+  email: string;
+  emailVerified: boolean;
+  displayName?: string;
+}
+
+export async function verifyFirebaseIdToken(
+  firebaseIdToken: string,
+  firebaseApiKey: string,
+  fetcher: typeof fetch = fetch
+): Promise<VerifiedFirebaseIdentity> {
+  const cleanApiKey = typeof firebaseApiKey === 'string' ? firebaseApiKey.trim() : '';
+  if (!cleanApiKey) {
+    throw new AuthValidationError('Firebase Google Sign-In is not configured on this server.', 503);
+  }
+
+  const token = typeof firebaseIdToken === 'string' ? firebaseIdToken.trim() : '';
+  if (!token || token.split('.').length !== 3) {
+    throw new AuthValidationError('A valid Firebase ID token is required.', 400);
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  let payload: FirebaseAccountLookupResponse;
+  try {
+    const resp = await fetcher(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(cleanApiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken: token }),
+        signal: controller.signal,
+      }
+    );
+    if (!resp.ok) {
+      throw new AuthValidationError('Firebase Google token verification failed.', 401);
+    }
+    payload = (await resp.json()) as FirebaseAccountLookupResponse;
+  } catch (err) {
+    if (err instanceof AuthValidationError) throw err;
+    throw new AuthValidationError('Unable to verify Google sign-in token with Firebase.', 401);
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const record = payload.users?.[0];
+  if (!record || record.disabled) {
+    throw new AuthValidationError('Google account is missing or disabled.', 401);
+  }
+  if (!record.emailVerified || !record.email || !isValidEmailAddress(record.email) || !record.localId) {
+    throw new AuthValidationError('Account email is missing or not verified yet.', 401, 'EMAIL_NOT_VERIFIED');
+  }
+
+  return {
+    uid: record.localId,
+    email: record.email.trim().toLowerCase(),
+    emailVerified: true,
+    ...(record.displayName ? { displayName: record.displayName } : {}),
+  };
+}
+
 export async function loginWithVerifiedFirebaseToken(
   firebaseIdToken: string,
   firebaseApiKey: string,
