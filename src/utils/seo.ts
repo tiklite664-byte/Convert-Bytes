@@ -1576,9 +1576,9 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     publisher: { '@id': `${cleanOrigin}/#organization` },
     description,
     featureList: [
-      `Direct conversion across ${catalogStats.convertibleSourceFormatsCount} live source engines and ${catalogStats.uniqueFormatsCount} unique cataloged formats`,
+      `Free online conversion across 200+ formats (${catalogStats.convertibleSourceFormatsCount} live source engines, ${catalogStats.uniqueFormatsCount} unique cataloged formats)`,
       'Documents, images, video, audio, spreadsheets, presentations, e-books, archives, vector, CAD, and fonts',
-      'Per-job options for quality, DPI, video codec, resolution, CRF, bitrate, and sample rate',
+      'Zero-upload local browser image conversion plus FFmpeg video/audio trim and custom quality, DPI, codec, CRF, bitrate options',
       'Browser conversion plus REST v2 Jobs API (/api/v2/jobs) with automatic 15-minute file deletion',
     ],
     offers: {
@@ -1797,6 +1797,39 @@ export const FEATURED_SITELINKS: Array<{ href: string; label: string; summary: s
   { href: '/apis/file-conversion', label: 'File Conversion API', summary: 'Automate conversion workflows using POST /api/v2/jobs.' },
 ];
 
+export const POPULAR_CONVERSION_LINKS: ReadonlyArray<{ href: string; label: string }> = [
+  { href: '/jpg-to-png', label: 'JPG to PNG' },
+  { href: '/mp4-to-mp3', label: 'MP4 to MP3' },
+  { href: '/pdf-to-docx', label: 'PDF to DOCX' },
+  { href: '/webp-to-jpg', label: 'WEBP to JPG' },
+  { href: '/png-to-jpg', label: 'PNG to JPG' },
+  { href: '/png-to-webp', label: 'PNG to WEBP' },
+  { href: '/webp-to-png', label: 'WEBP to PNG' },
+  { href: '/pdf-to-jpg', label: 'PDF to JPG' },
+  { href: '/docx-to-pdf', label: 'DOCX to PDF' },
+  { href: '/mov-to-mp4', label: 'MOV to MP4' },
+  { href: '/mp4-to-gif', label: 'MP4 to GIF' },
+  { href: '/mp3-to-mp4', label: 'MP3 to MP4' },
+  { href: '/wav-to-mp3', label: 'WAV to MP3' },
+  { href: '/mkv-to-mp4', label: 'MKV to MP4' },
+  { href: '/avi-to-mp4', label: 'AVI to MP4' },
+  { href: '/flac-to-mp3', label: 'FLAC to MP3' },
+  { href: '/m4a-to-mp3', label: 'M4A to MP3' },
+  { href: '/jfif-to-jpg', label: 'JFIF to JPG' },
+  { href: '/svg-to-png', label: 'SVG to PNG' },
+  { href: '/pdf-to-txt', label: 'PDF to TXT' },
+  { href: '/csv-to-xlsx', label: 'CSV to XLSX' },
+  { href: '/xlsx-to-csv', label: 'XLSX to CSV' },
+  { href: '/json-to-csv', label: 'JSON to CSV' },
+  { href: '/md-to-pdf', label: 'MD to PDF' },
+  { href: '/html-to-pdf', label: 'HTML to PDF' },
+  { href: '/epub-to-pdf', label: 'EPUB to PDF' },
+  { href: '/tiff-to-png', label: 'TIFF to PNG' },
+  { href: '/webm-to-mp4', label: 'WEBM to MP4' },
+  { href: '/ogg-to-mp3', label: 'OGG to MP3' },
+  { href: '/aac-to-mp3', label: 'AAC to MP3' },
+];
+
 function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): string {
   if (
     route.kind === 'info' &&
@@ -1923,6 +1956,10 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
           .join('')}</dl></section>`
       : '';
 
+  const popularConversionNavLinks = POPULAR_CONVERSION_LINKS.map(
+    (item) => `<a href="${escapeHtmlAttr(item.href)}" style="margin-right:12px;color:#d4d4d4">${escapeHtmlText(item.label)}</a>`
+  ).join('');
+
   return [
     `<div style="font-family:'DM Sans',system-ui,-apple-system,sans-serif;max-width:1140px;margin:0 auto;padding:36px 20px;color:#e5e5e5;background:#141414;line-height:1.6">`,
     `<header style="margin-bottom:24px;border-bottom:1px solid #262626;padding-bottom:14px"><a href="/" style="color:#ffffff;font-weight:700;text-decoration:none;font-size:18px">Convert Bytes</a> · <a href="/blog" style="color:#e05b57;text-decoration:none">Blog</a></header>`,
@@ -1935,6 +1972,7 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
     howToList,
     faqList,
     `<nav aria-label="Popular File Converters" style="margin-top:28px"><h2>Popular Converters</h2><ul>${navLinks}</ul></nav>`,
+    `<nav aria-label="Popular Conversions" style="margin-top:20px"><h2>Popular Conversions</h2><div>${popularConversionNavLinks}</div></nav>`,
     `<footer style="margin-top:32px;padding-top:16px;border-top:1px solid #262626;font-size:13px"><a href="/about" style="color:#e05b57;margin-right:16px">About</a><a href="/pricing" style="color:#e05b57;margin-right:16px">Pricing</a><a href="/security" style="color:#e05b57;margin-right:16px">Security</a><a href="/privacy" style="color:#e05b57;margin-right:16px">Privacy Policy</a><a href="/terms" style="color:#e05b57;margin-right:16px">Terms of Service</a><a href="/cookies" style="color:#e05b57;margin-right:16px">Cookie Policy</a><a href="/dmca" style="color:#e05b57;margin-right:16px">DMCA</a><a href="/contact" style="color:#e05b57">Contact</a></footer>`,
     `</main>`,
     `</div>`,
@@ -2011,8 +2049,11 @@ export function injectSeoIntoHtml(html: string, route: ResolvedAppRoute, origin:
   const headAdditions = headAdditionsList.join('\n');
 
   out = out.replace(/<\/head>/i, `${headAdditions}\n  </head>`);
-  if (out.includes('<div id="root"></div>')) {
-    out = out.replace('<div id="root"></div>', `<div id="root">${buildCrawlableSsrShell(seo, route)}</div>`);
+  const wrappedShell = `<!--SSR_SHELL_START-->${buildCrawlableSsrShell(seo, route)}<!--SSR_SHELL_END-->`;
+  if (/<!--SSR_SHELL_START-->[\s\S]*?<!--SSR_SHELL_END-->/.test(out)) {
+    out = out.replace(/<!--SSR_SHELL_START-->[\s\S]*?<!--SSR_SHELL_END-->/, wrappedShell);
+  } else if (out.includes('<div id="root"></div>')) {
+    out = out.replace('<div id="root"></div>', `<div id="root">${wrappedShell}</div>`);
   }
   return out;
 }
@@ -2371,6 +2412,15 @@ export function buildSitemapXml(
         lastmod: resolvedLastmod,
       });
     }
+  }
+
+  for (const popular of POPULAR_CONVERSION_LINKS) {
+    urls.push({
+      loc: `${cleanOrigin}${popular.href}`,
+      priority: HIGH_PRIORITY_SITELINK_PATHS.has(popular.href) ? '0.95' : '0.9',
+      changefreq: 'weekly',
+      lastmod: resolvedLastmod,
+    });
   }
 
   for (const src of getAllConvertibleSourceFormats()) {

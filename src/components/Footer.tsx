@@ -1,4 +1,5 @@
 import { Moon, Sun } from 'lucide-react';
+import { POPULAR_CONVERSION_LINKS } from '../utils/seo';
 
 interface FooterProps {
   darkMode: boolean;
@@ -176,39 +177,48 @@ export function Footer({ darkMode, onToggleTheme, onNavigate }: FooterProps) {
         </button>
       </div>
 
-      <div className="max-w-[1140px] mx-auto mt-8 pt-6 border-t border-neutral-300/70 dark:border-white/[0.06] flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px]">
-        <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-neutral-500 dark:text-neutral-400 mr-1">
-          Popular Converters
-        </span>
-        {[
-          ['/pdf-converter', 'PDF Converter'],
-          ['/image-converter', 'Image Converter'],
-          ['/video-converter', 'Video Converter'],
-          ['/audio-converter', 'Audio Converter'],
-          ['/jfif-to-jpg', 'JFIF to JPG'],
-          ['/mp4-to-mp3', 'MP4 to MP3'],
-          ['/mov-to-mp4', 'MOV to MP4'],
-          ['/pdf-to-jpg', 'PDF to JPG'],
-          ['/compress-video', 'Compress Video'],
-          ['/save-website-pdf', 'Save Website PDF'],
-          ['/compress-pdf', 'Compress PDF'],
-          ['/compress-png', 'Compress PNG'],
-          ['/compress-jpg', 'Compress JPG'],
-          ['/mp3-to-mp4', 'MP3 to MP4'],
-          ['/mp4-to-gif', 'MP4 to GIF'],
-          ['/webp-to-png', 'WEBP to PNG'],
-          ['/png-to-webp', 'PNG to WEBP'],
-          ['/webp-to-jpg', 'WEBP to JPG'],
-        ].map(([href, label]) => (
-          <a
-            key={href}
-            href={href}
-            onClick={(e) => handleLink(e, href)}
-            className="text-neutral-600 dark:text-neutral-400 hover:text-[#c84844] transition-colors whitespace-nowrap"
-          >
-            {label}
-          </a>
-        ))}
+      <div className="max-w-[1140px] mx-auto mt-8 pt-6 border-t border-neutral-300/70 dark:border-white/[0.06] space-y-3 text-[12px]">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-neutral-500 dark:text-neutral-400 mr-1">
+            Popular Converters
+          </span>
+          {[
+            ['/pdf-converter', 'PDF Converter'],
+            ['/image-converter', 'Image Converter'],
+            ['/video-converter', 'Video Converter'],
+            ['/audio-converter', 'Audio Converter'],
+            ['/compress-video', 'Compress Video'],
+            ['/save-website-pdf', 'Save Website PDF'],
+            ['/compress-pdf', 'Compress PDF'],
+            ['/compress-png', 'Compress PNG'],
+            ['/compress-jpg', 'Compress JPG'],
+          ].map(([href, label]) => (
+            <a
+              key={href}
+              href={href}
+              onClick={(e) => handleLink(e, href)}
+              className="text-neutral-600 dark:text-neutral-400 hover:text-[#c84844] transition-colors whitespace-nowrap"
+            >
+              {label}
+            </a>
+          ))}
+        </div>
+
+        <nav aria-label="Popular Conversions" className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-neutral-500 dark:text-neutral-400 mr-1">
+            Popular Conversions
+          </span>
+          {POPULAR_CONVERSION_LINKS.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              onClick={(e) => handleLink(e, item.href)}
+              className="text-neutral-600 dark:text-neutral-400 hover:text-[#c84844] transition-colors whitespace-nowrap"
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
       </div>
     </footer>
   );

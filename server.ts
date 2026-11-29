@@ -344,11 +344,16 @@ async function checkBinaryVersion(cmd: string, args: string[]): Promise<{ availa
 export async function createApp(): Promise<express.Express> {
   const app = express();
   app.set('trust proxy', 1);
-  app.use((_req, res, next) => {
+  app.use((req, res, next) => {
+    const rawHost = req.get('x-forwarded-host')?.split(',')[0]?.trim() || req.get('host') || '';
+    const hostOnly = rawHost.split(':')[0]?.toLowerCase() || '';
+    if (hostOnly === 'convertb.com' && (req.method === 'GET' || req.method === 'HEAD')) {
+      return res.redirect(301, `https://www.convertb.com${req.originalUrl}`);
+    }
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-    next();
+    return next();
   });
   app.use(express.json({ limit: '5mb' }));
 
@@ -2344,23 +2349,43 @@ export async function createApp(): Promise<express.Express> {
         return next(err);
       }
     });
-  } else if (!isServerless) {
+  } else {
     const distPath = path.resolve(process.cwd(), 'dist');
-    const distIndexPath = path.join(distPath, 'index.html');
-    app.use(express.static(distPath, { index: false }));
+    const candidateTemplates = [
+      path.join(distPath, '_ssr_template.html'),
+      path.join(distPath, 'index.html'),
+      path.resolve(process.cwd(), 'index.html'),
+    ];
+    let cachedProdHtml: string | null = null;
+    const readProdHtmlTemplate = (): string => {
+      if (cachedProdHtml) return cachedProdHtml;
+      for (const candidate of candidateTemplates) {
+        if (fs.existsSync(candidate)) {
+          cachedProdHtml = fs.readFileSync(candidate, 'utf8');
+          return cachedProdHtml;
+        }
+      }
+      throw new Error('No HTML template found for SSR rendering.');
+    };
+    if (!isServerless && fs.existsSync(distPath)) {
+      app.use(express.static(distPath, { index: false }));
+    }
     app.get('*', (req, res, next) => {
       if (req.path.startsWith('/api/') || STATIC_ASSET_EXT_RE.test(req.path)) {
         return next();
       }
       try {
-        const rawHtml = fs.readFileSync(distIndexPath, 'utf8');
+        const rawHtml = readProdHtmlTemplate();
         const searchIndex = req.originalUrl.indexOf('?');
         const search = searchIndex !== -1 ? req.originalUrl.slice(searchIndex) : '';
         const origin = getRequestOrigin(req);
         const route = resolveAppRoute(req.path, search);
         const seo = buildSeoMetadata(route, origin);
         const html = injectSeoIntoHtml(rawHtml, route, origin);
-        const headers: Record<string, string> = { 'Content-Type': 'text/html; charset=utf-8' };
+        const headers: Record<string, string> = {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400',
+        };
         if (seo.robots && seo.robots.startsWith('noindex')) {
           headers['X-Robots-Tag'] = seo.robots;
         } else {

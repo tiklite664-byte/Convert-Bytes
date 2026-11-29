@@ -281,7 +281,10 @@ export default function App() {
   }, [adminSession]);
 
   const seo = useMemo(() => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://www.convertb.com';
+    let origin = typeof window !== 'undefined' ? window.location.origin : 'https://www.convertb.com';
+    if (typeof window !== 'undefined' && window.location.hostname.toLowerCase() === 'convertb.com') {
+      origin = 'https://www.convertb.com';
+    }
     return buildSeoMetadata(route, origin);
   }, [route]);
 

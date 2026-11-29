@@ -22,9 +22,9 @@ import {
 } from '../utils/seo';
 
 const OPTIONS_BY_GROUP: Record<OptionGroup, string[]> = {
-  image: ['Quality (1–100)', 'Width / Height (px)', 'Rotate (0°/90°/180°/270°)', 'Grayscale Filter', 'Strip EXIF Metadata'],
-  video: ['Video Codec (H.264 / H.265 / VP9)', 'Resolution (360p–1080p)', 'FPS Rate', 'CRF Compression'],
-  audio: ['Audio Bitrate (96k–320k)', 'Sample Rate (22/44.1/48 kHz)', 'Channels (Mono / Stereo)'],
+  image: ['Zero-Upload Browser Canvas Mode', 'Quality (1–100)', 'Width / Height (px)', 'Rotate (0°/90°/180°/270°)', 'Grayscale Filter', 'Strip EXIF Metadata'],
+  video: ['Trim / Cut Clip (Start & End Time)', 'Video Codec (H.264 / H.265 / VP9)', 'Resolution (360p–1080p)', 'FPS Rate', 'CRF Compression'],
+  audio: ['Trim / Cut Clip (Start & End Time)', 'Audio Bitrate (96k–320k)', 'Sample Rate (22/44.1/48 kHz)', 'Channels (Mono / Stereo)'],
   document: ['Page Size (A4 / Letter / Legal)', 'Render DPI (72 / 150 / 300)'],
   spreadsheet: ['Structured Delimiter Normalization', 'Sheet Tabular Mapping'],
   archive: ['DEFLATE Compression Level', 'ZipSlip Safe Paths'],

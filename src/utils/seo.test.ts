@@ -13,6 +13,7 @@ import {
   CATEGORY_CONVERTER_ROUTES,
   INFO_PAGE_META,
   injectSeoIntoHtml,
+  POPULAR_CONVERSION_LINKS,
   PUBLIC_PAGE_H1_MAP,
   resolveAppRoute,
   TOOL_ROUTES,
@@ -560,6 +561,53 @@ test('buildSitemapXml includes optional lastmod for every URL defaulting to curr
   const omittedXml = buildSitemapXml('https://example.com', { includeLastmod: false });
   assert.equal(omittedXml.includes('<lastmod>'), false);
   assert.equal([...omittedXml.matchAll(/<url>/g)].length, urlCount);
+});
+
+test('all 30 POPULAR_CONVERSION_LINKS resolve cleanly, emit FAQPage + WebApplication JSON-LD, appear in sitemap, and injectSeoIntoHtml is idempotent', () => {
+  assert.equal(POPULAR_CONVERSION_LINKS.length, 30);
+  const origin = 'https://www.convertb.com';
+  const xml = buildSitemapXml(origin);
+  const seenHrefs = new Set<string>();
+
+  const homeMeta = buildSeoMetadata(resolveAppRoute('/'), origin);
+  const homeWebApp = homeMeta.jsonLd.find((d) => d['@type'] === 'WebApplication') as
+    | { isAccessibleForFree?: boolean; offers?: { price?: string }; featureList?: string[] }
+    | undefined;
+  assert.ok(homeWebApp);
+  assert.equal(homeWebApp.isAccessibleForFree, true);
+  assert.equal(homeWebApp.offers?.price, '0');
+  assert.equal(homeWebApp.featureList?.some((f) => f.includes('200+ formats')), true);
+
+  for (const item of POPULAR_CONVERSION_LINKS) {
+    assert.equal(seenHrefs.has(item.href), false, `Duplicate popular conversion href: ${item.href}`);
+    seenHrefs.add(item.href);
+
+    const route = resolveAppRoute(item.href);
+    assert.equal(route.kind, 'pair', `Expected pair route for ${item.href}`);
+    if (route.kind === 'pair') {
+      assert.equal(isConversionSupported(route.from, route.to), true, `Expected supported pair for ${item.href}`);
+      assert.notEqual(route.directSupported, false, `Expected direct pair for ${item.href}`);
+    }
+
+    const meta = buildSeoMetadata(route, origin);
+    assert.equal(meta.canonicalUrl, `${origin}${item.href}`);
+    assert.ok(meta.title.length > 10);
+    assert.ok(meta.description.length >= 90 && meta.description.length <= 160);
+    assert.ok(meta.h1.length > 5);
+    assert.equal(meta.faqItems.length >= 3, true);
+    assert.equal(meta.jsonLd.some((d) => d['@type'] === 'FAQPage'), true, `Missing FAQPage JSON-LD for ${item.href}`);
+    assert.equal(meta.jsonLd.some((d) => d['@type'] === 'WebApplication'), true, `Missing WebApplication JSON-LD for ${item.href}`);
+    assert.equal(xml.includes(`<loc>${origin}${item.href}</loc>`), true, `Missing ${item.href} in sitemap.xml`);
+  }
+
+  const baseShell = '<!doctype html><html><head><title>Convert Bytes</title><meta name="description" content="desc" /><meta property="og:title" content="t" /><meta property="og:description" content="d" /></head><body><div id="root"></div></body></html>';
+  const preRenderedHome = injectSeoIntoHtml(baseShell, resolveAppRoute('/'), origin);
+  const reRenderedPair = injectSeoIntoHtml(preRenderedHome, resolveAppRoute('/mp4-to-mp3'), origin);
+  assert.equal([...reRenderedPair.matchAll(/<link rel="canonical"/g)].length, 1);
+  assert.equal(reRenderedPair.includes(`<link rel="canonical" href="${origin}/mp4-to-mp3" />`), true);
+  assert.equal(reRenderedPair.includes('<h1>MP4 to MP3 Converter</h1>'), true);
+  assert.equal(reRenderedPair.includes('<h1>Convert Any File</h1>'), false);
+  assert.equal([...reRenderedPair.matchAll(/<!--SSR_SHELL_START-->/g)].length, 1);
 });
 
 
