@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { isAdminEmail } from './auth';
 
 export type AdminAuthMode = 'env' | 'claimed' | 'unclaimed';
 
@@ -19,6 +20,7 @@ export interface AdminSessionRecord {
   mode: 'env' | 'claimed';
   createdAt: number;
   expiresAt: number;
+  email?: string;
 }
 
 export class AdminAuthError extends Error {
@@ -130,6 +132,34 @@ export function getAdminDefaultUsernameHint(): string {
   return 'admin';
 }
 
+export function createAdminSessionForEmail(rawEmail: string): AdminSessionRecord {
+  const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : '';
+  if (!isAdminEmail(email)) {
+    throw new AdminAuthError('This Google account is not authorized for administrator access.', 403);
+  }
+  const secret = process.env.ADMIN_SESSION_SECRET || '';
+  if (secret.length < 48) {
+    throw new AdminAuthError('Administrator session signing is not configured on this deployment.', 503);
+  }
+
+  const now = Date.now();
+  const expiresAt = now + 2 * 60 * 60 * 1000;
+  const payload = Buffer.from(
+    JSON.stringify({ email, username: email, mode: 'env', createdAt: now, expiresAt }),
+    'utf8'
+  ).toString('base64url');
+  const signingInput = `cc_adm_v1.${payload}`;
+  const signature = crypto.createHmac('sha256', secret).update(signingInput).digest('base64url');
+  return {
+    token: `${signingInput}.${signature}`,
+    username: email,
+    email,
+    mode: 'env',
+    createdAt: now,
+    expiresAt,
+  };
+}
+
 function issueAdminSession(username: string, mode: 'env' | 'claimed'): AdminSessionRecord {
   const now = Date.now();
   // Prune expired sessions opportunistically
@@ -153,6 +183,42 @@ function issueAdminSession(username: string, mode: 'env' | 'claimed'): AdminSess
 export function getAdminSession(token: string | undefined | null): AdminSessionRecord | null {
   if (!token || typeof token !== 'string') return null;
   const trimmed = token.trim();
+
+  if (trimmed.startsWith('cc_adm_v1.')) {
+    const secret = process.env.ADMIN_SESSION_SECRET || '';
+    if (secret.length < 48) return null;
+    const parts = trimmed.split('.');
+    if (parts.length !== 3) return null;
+    const signingInput = `cc_adm_v1.${parts[1]}`;
+    const expected = crypto.createHmac('sha256', secret).update(signingInput).digest();
+    let supplied: Buffer;
+    try {
+      supplied = Buffer.from(parts[2], 'base64url');
+    } catch {
+      return null;
+    }
+    if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) return null;
+    try {
+      const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as {
+        email?: string; username?: string; mode?: string; createdAt?: number; expiresAt?: number;
+      };
+      const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : '';
+      if (!isAdminEmail(email) || payload.mode !== 'env' || !Number.isFinite(payload.expiresAt) || Date.now() > Number(payload.expiresAt)) {
+        return null;
+      }
+      return {
+        token: trimmed,
+        email,
+        username: email,
+        mode: 'env',
+        createdAt: Number(payload.createdAt) || 0,
+        expiresAt: Number(payload.expiresAt),
+      };
+    } catch {
+      return null;
+    }
+  }
+
   if (!trimmed.startsWith('cc_adm_')) return null;
   const session = adminSessions.get(trimmed);
   if (!session) return null;
