@@ -95,11 +95,11 @@ test('buildSeoMetadata produces tailored title, description, canonical, and Sche
 });
 
 test('injectSeoIntoHtml updates metadata while preserving Google verification tag', () => {
-  const baseHtml = `<!doctype html><html><head><meta name="google-site-verification" content="ZXsIyC5SlwHVOOvG15hfZrUMlkbi6F3hxYQ_324fej0" /><title>Old</title><meta name="description" content="Old desc" /><meta property="og:title" content="Old" /><meta property="og:description" content="Old" /></head><body></body></html>`;
+  const baseHtml = `<!doctype html><html><head><meta name="google-site-verification" content="ULqS87-elEOuanUC9tY2wNs0-otO21h8pslC2ybKics" /><title>Old</title><meta name="description" content="Old desc" /><meta property="og:title" content="Old" /><meta property="og:description" content="Old" /></head><body></body></html>`;
   const route = resolveAppRoute('/ttf-to-woff');
   const injected = injectSeoIntoHtml(baseHtml, route, 'https://example.com');
 
-  assert.equal(injected.includes('ZXsIyC5SlwHVOOvG15hfZrUMlkbi6F3hxYQ_324fej0'), true);
+  assert.equal(injected.includes('ULqS87-elEOuanUC9tY2wNs0-otO21h8pslC2ybKics'), true);
   assert.equal(injected.includes('<title>TTF to WOFF Converter | Convert Bytes</title>'), true);
   assert.equal(injected.includes('<link rel="canonical" href="https://example.com/ttf-to-woff" />'), true);
   assert.equal(injected.includes('application/ld+json'), true);
