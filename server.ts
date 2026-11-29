@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import type { Archiver, ArchiverOptions } from 'archiver';
-import * as archiverPackage from 'archiver';
+import { ZipArchive } from 'archiver';
 import multer from 'multer';
 import { v4 as uuidv4 } from 'uuid';
 import sharp from 'sharp';
@@ -109,9 +109,6 @@ import {
   resolveAppRoute,
 } from './src/utils/seo';
 
-const { ZipArchive } = archiverPackage as unknown as {
-  ZipArchive: new (options?: ArchiverOptions) => Archiver;
-};
 
 const execFileAsync = promisify(execFile);
 
