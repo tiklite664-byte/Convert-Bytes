@@ -24,16 +24,19 @@ test('Firebase config is valid and targets the provisioned named Firestore datab
   );
 });
 
-test('Firestore client uses adaptive transport instead of forcing legacy XHR long-polling', () => {
+test('Firestore client uses adaptive XHR transport with useFetchStreams disabled to prevent FetchXmlHttp AbortError', () => {
   const settings = (
     db as unknown as {
       _settings?: {
         experimentalForceLongPolling?: boolean;
         experimentalAutoDetectLongPolling?: boolean;
+        useFetchStreams?: boolean;
       };
     }
   )._settings;
   assert.notEqual(settings?.experimentalForceLongPolling, true);
+  assert.equal(settings?.experimentalAutoDetectLongPolling, true);
+  assert.equal(settings?.useFetchStreams, false);
 });
 
 test('handleFirestoreError emits structured JSON matching FirestoreErrorInfo', () => {

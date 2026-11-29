@@ -1,5 +1,23 @@
 [
   {
+    "id": "ad-1795923611912-okpv",
+    "timestamp": 1795923611912,
+    "slot": "header",
+    "type": "click"
+  },
+  {
+    "id": "ad-1795923611912-358h",
+    "timestamp": 1795923611912,
+    "slot": "header",
+    "type": "impression"
+  },
+  {
+    "id": "ad-1795923611912-g8ap",
+    "timestamp": 1795923611912,
+    "slot": "header",
+    "type": "impression"
+  },
+  {
     "id": "ad-1795890561878-l2so",
     "timestamp": 1795890561878,
     "slot": "header",
