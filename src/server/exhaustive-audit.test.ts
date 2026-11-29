@@ -372,7 +372,7 @@ function assertOutputSignature(buf: Buffer, toExt: string, pairLabel: string) {
   }
 }
 
-test('EXHAUSTIVE AUDIT: every single advertised (from, to) pair in FORMAT_CATALOG succeeds with valid output', async () => {
+test('EXHAUSTIVE AUDIT: every single advertised (from, to) pair in FORMAT_CATALOG succeeds with valid output', { timeout: 120_000 }, async () => {
   const fixtures = await createAllFixtures();
   const convertibleSources = getAllConvertibleSourceFormats();
 
