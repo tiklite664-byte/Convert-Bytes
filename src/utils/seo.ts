@@ -1081,6 +1081,30 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
   ];
 
   const PAIR_SEO_OVERRIDES: Record<string, { title: string; h1: string; description: string; heroLead: string }> = {
+    'PDF->DOCX': {
+      title: 'PDF to Word Converter Online Free | Convert Bytes',
+      h1: 'PDF to Word Converter (PDF to DOCX)',
+      description:
+        'Convert PDF files into editable Microsoft Word DOCX documents online free. Extract text and document structure into an editable file with Convert Bytes.',
+      heroLead:
+        'Turn PDF documents into editable Word DOCX files online. Upload a PDF and export a DOCX document for further editing.',
+    },
+    'DOCX->PDF': {
+      title: 'Word to PDF Converter Online Free | Convert Bytes',
+      h1: 'Word to PDF Converter (DOCX to PDF)',
+      description:
+        'Convert Word DOCX documents to PDF online free. Create portable PDF files from editable Word documents while preserving document layout.',
+      heroLead:
+        'Convert DOCX Word documents into portable PDF files online, ready to share, view, and print.',
+    },
+    'WAV->MP3': {
+      title: 'WAV to MP3 Converter Online Free | Convert Bytes',
+      h1: 'WAV to MP3 Converter',
+      description:
+        'Convert large WAV audio files to compact MP3 online free. Choose audio bitrate and sample rate to create widely compatible MP3 tracks.',
+      heroLead:
+        'Convert uncompressed WAV audio into smaller MP3 files with adjustable bitrate and sample-rate options.',
+    },
     'MP3->MP4': {
       title: 'Convert Bytes MP3 to MP4 Converter — Free Audio to Video',
       h1: 'MP3 to MP4 Converter',
@@ -1798,19 +1822,19 @@ export const FEATURED_SITELINKS: Array<{ href: string; label: string; summary: s
 ];
 
 export const POPULAR_CONVERSION_LINKS: ReadonlyArray<{ href: string; label: string }> = [
-  { href: '/jpg-to-png', label: 'JPG to PNG' },
+  { href: '/pdf-to-docx', label: 'PDF to Word (DOCX)' },
+  { href: '/docx-to-pdf', label: 'Word (DOCX) to PDF' },
+  { href: '/wav-to-mp3', label: 'WAV to MP3' },
   { href: '/mp4-to-mp3', label: 'MP4 to MP3' },
-  { href: '/pdf-to-docx', label: 'PDF to DOCX' },
+  { href: '/jpg-to-png', label: 'JPG to PNG' },
   { href: '/webp-to-jpg', label: 'WEBP to JPG' },
   { href: '/png-to-jpg', label: 'PNG to JPG' },
   { href: '/png-to-webp', label: 'PNG to WEBP' },
   { href: '/webp-to-png', label: 'WEBP to PNG' },
   { href: '/pdf-to-jpg', label: 'PDF to JPG' },
-  { href: '/docx-to-pdf', label: 'DOCX to PDF' },
   { href: '/mov-to-mp4', label: 'MOV to MP4' },
   { href: '/mp4-to-gif', label: 'MP4 to GIF' },
   { href: '/mp3-to-mp4', label: 'MP3 to MP4' },
-  { href: '/wav-to-mp3', label: 'WAV to MP3' },
   { href: '/mkv-to-mp4', label: 'MKV to MP4' },
   { href: '/avi-to-mp4', label: 'AVI to MP4' },
   { href: '/flac-to-mp3', label: 'FLAC to MP3' },
@@ -2346,7 +2370,12 @@ function escapeXmlText(value: string): string {
 const HIGH_PRIORITY_SITELINK_PATHS = new Set([
   '/pdf-converter',
   '/image-converter',
+  '/pdf-to-docx',
+  '/docx-to-pdf',
+  '/wav-to-mp3',
   '/mp4-to-mp3',
+  '/webp-to-jpg',
+  '/webp-to-png',
   '/mov-to-mp4',
   '/jfif-to-jpg',
   '/pdf-to-jpg',
