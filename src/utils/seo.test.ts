@@ -620,6 +620,7 @@ test('priority conversion pages have dedicated metadata and remain prominent in 
     ['/pdf-to-docx', 'PDF to Word Converter Online Free | Convert Bytes', 'PDF to Word Converter (PDF to DOCX)', 'PDF', 'DOCX'],
     ['/docx-to-pdf', 'Word to PDF Converter Online Free | Convert Bytes', 'Word to PDF Converter (DOCX to PDF)', 'DOCX', 'PDF'],
     ['/wav-to-mp3', 'WAV to MP3 Converter Online Free | Convert Bytes', 'WAV to MP3 Converter', 'WAV', 'MP3'],
+    ['/jpg-to-png', 'JPG to PNG Converter Online Free | Convert Bytes', 'JPG to PNG Converter', 'JPG', 'PNG'],
   ] as const;
 
   for (const [path, expectedTitle, expectedH1, from, to] of priorityPairs) {
@@ -642,6 +643,13 @@ test('priority conversion pages have dedicated metadata and remain prominent in 
     ['/pdf-to-docx', '/docx-to-pdf', '/wav-to-mp3', '/mp4-to-mp3']
   );
   assert.equal(POPULAR_CONVERSION_LINKS.length, 30);
+
+  const homeMeta = buildSeoMetadata(resolveAppRoute('/'), origin);
+  assert.equal(homeMeta.description.includes('in your browser'), false);
+  assert.equal(homeMeta.heroLead.includes('straight from your browser'), false);
+  const privacyMeta = buildSeoMetadata(resolveAppRoute('/privacy'), origin);
+  assert.equal(privacyMeta.description.includes('at most 15 minutes'), false);
+  assert.equal(privacyMeta.description.includes('configured retention window'), true);
 
   const sitemap = buildSitemapXml(origin);
   for (const path of ['/pdf-to-docx', '/docx-to-pdf', '/wav-to-mp3', '/webp-to-jpg', '/webp-to-png']) {
