@@ -1,7 +1,6 @@
 import express from 'express';
 import fs from 'node:fs';
 import { execFile } from 'node:child_process';
-import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -108,11 +107,6 @@ import {
   injectSeoIntoHtml,
   resolveAppRoute,
 } from './src/utils/seo';
-
-const require = createRequire(import.meta.url);
-const { ZipArchive } = require('archiver') as unknown as {
-  ZipArchive: new (options?: ArchiverOptions) => Archiver;
-};
 
 const execFileAsync = promisify(execFile);
 
@@ -1175,7 +1169,7 @@ export async function createApp(): Promise<express.Express> {
     res.json({ deleted: true });
   });
 
-  app.post('/api/jobs/batch-zip', (req, res) => {
+  app.post('/api/jobs/batch-zip', async (req, res, next) => {
     const jobIds = Array.isArray(req.body?.jobIds) ? (req.body.jobIds as string[]) : [];
     const validJobs = jobIds.map((id) => getJobRecord(id)).filter((j): j is JobRecord => Boolean(j && fs.existsSync(j.outputPath)));
     if (validJobs.length === 0) {
@@ -1183,7 +1177,15 @@ export async function createApp(): Promise<express.Express> {
     }
     res.setHeader('Content-Type', 'application/zip');
     res.setHeader('Content-Disposition', 'attachment; filename="convertbytes-batch.zip"');
-    const archive = new ZipArchive({ zlib: { level: 6 } });
+    let archive: Archiver;
+    try {
+      const { ZipArchive } = (await import('archiver')) as unknown as {
+        ZipArchive: new (options?: ArchiverOptions) => Archiver;
+      };
+      archive = new ZipArchive({ zlib: { level: 6 } });
+    } catch (error) {
+      return next(error);
+    }
     archive.on('error', () => res.end());
     archive.pipe(res);
     const usedNames = new Set<string>();
