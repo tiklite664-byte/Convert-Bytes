@@ -612,3 +612,49 @@ test('all 30 POPULAR_CONVERSION_LINKS resolve cleanly, emit FAQPage + WebApplica
 
 
 
+
+
+test('priority conversion pages have dedicated metadata and remain prominent in the sitemap', () => {
+  const origin = 'https://www.convertb.com';
+  const priorityPairs = [
+    ['/pdf-to-docx', 'PDF to Word Converter Online Free | Convert Bytes', 'PDF to Word Converter (PDF to DOCX)', 'PDF', 'DOCX'],
+    ['/docx-to-pdf', 'Word to PDF Converter Online Free | Convert Bytes', 'Word to PDF Converter (DOCX to PDF)', 'DOCX', 'PDF'],
+    ['/wav-to-mp3', 'WAV to MP3 Converter Online Free | Convert Bytes', 'WAV to MP3 Converter', 'WAV', 'MP3'],
+  ] as const;
+
+  for (const [path, expectedTitle, expectedH1, from, to] of priorityPairs) {
+    assert.equal(isConversionSupported(from, to), true, `Expected supported pair ${from}->${to}`);
+    const route = resolveAppRoute(path);
+    assert.equal(route.kind, 'pair');
+    if (route.kind === 'pair') {
+      assert.notEqual(route.directSupported, false);
+    }
+    const meta = buildSeoMetadata(route, origin);
+    assert.equal(meta.title, expectedTitle);
+    assert.equal(meta.h1, expectedH1);
+    assert.equal(meta.robots?.startsWith('index, follow'), true);
+    assert.equal(meta.canonicalUrl, `${origin}${path}`);
+    assert.equal(meta.description.length >= 120 && meta.description.length <= 160, true);
+  }
+
+  assert.deepEqual(
+    POPULAR_CONVERSION_LINKS.slice(0, 4).map((item) => item.href),
+    ['/pdf-to-docx', '/docx-to-pdf', '/wav-to-mp3', '/mp4-to-mp3']
+  );
+  assert.equal(POPULAR_CONVERSION_LINKS.length, 30);
+
+  const sitemap = buildSitemapXml(origin);
+  for (const path of ['/pdf-to-docx', '/docx-to-pdf', '/wav-to-mp3', '/webp-to-jpg', '/webp-to-png']) {
+    assert.equal(
+      sitemap.includes(`<loc>${origin}${path}</loc><lastmod>`),
+      true,
+      `Expected priority URL ${path} in sitemap`
+    );
+    assert.equal(
+      sitemap.includes(`<loc>${origin}${path}</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod><changefreq>monthly</changefreq><priority>0.95</priority>`) ||
+      sitemap.includes(`<loc>${origin}${path}</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod><changefreq>weekly</changefreq><priority>0.95</priority>`),
+      true,
+      `Expected high sitemap priority for ${path}`
+    );
+  }
+});
