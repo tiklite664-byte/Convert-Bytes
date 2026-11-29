@@ -1,45 +1,83 @@
-# Privacy-first conversion and 150 MB scalability plan
+# Account-preserving authentication and 150 MB file lifecycle
 
-## Non-negotiable privacy rules
+## Product decision
 
-- Do not create or use database tables for customer accounts, email addresses, IP addresses, filenames, uploaded bytes, output bytes, conversion history, presets, webhooks, or user analytics.
-- Do not persist uploaded or converted file contents in Supabase or another database.
-- Uploaded source and generated output files may exist only as private, short-lived processing artifacts. They must be deleted on success, failure, cancellation, and expiry.
-- Do not log request bodies, file names, signed URLs, authorization tokens, or file contents.
-- No persistent user profile, conversion history, or file history is part of this architecture.
-- If temporary job coordination metadata is required for distributed execution, keep only opaque random job identifiers, state, and expiry in a TTL-only ephemeral store; never include identity, filename, IP, file bytes, or content-derived values. If no suitable TTL store is configured, fail closed rather than silently persisting user data elsewhere.
+Preserve the existing user-facing capabilities. Do not disable or silently remove:
+- User registration and sign-in
+- User dashboard and account settings
+- Conversion history
+- Saved presets
+- User API keys and webhook settings
+- Administrator dashboard and user-management capabilities
 
-## 150 MB upload design
+The intended authentication provider is Supabase Auth, with exactly two sign-in methods:
+1. Email + password (with email verification)
+2. Google OAuth (Gmail / Google account)
+
+Do not add social providers beyond Google or other login methods unless the product owner explicitly asks.
+
+## Authentication migration and compatibility
+
+- The current application uses Firebase Authentication, Firebase/Firestore features, and a separate local server-side account/session store. Supabase Auth is not yet integrated into the application.
+- Migrate in stages. Keep the existing Firebase login path available until Supabase sign-in, dashboard access, saved features, and account recovery have passed Preview testing.
+- Do not delete Firebase users, Firestore documents, local auth data, or existing account records as part of the migration.
+- Do not assume Firebase UIDs equal Supabase Auth user IDs. Build an explicit, verified account-link/migration path before moving user-owned records.
+- Verify Supabase access tokens server-side on every protected API request. Do not trust client-supplied role, emailVerified, or user_metadata for authorization.
+- Use the verified Supabase user ID as the owner key for new user-owned records.
+- Administrator access must be granted by a server-controlled allowlist / trusted authorization source, never by user-editable metadata.
+- Replace admin credentials and sessions stored in Vercel local temp files or process memory with Supabase Auth-backed identity and server-side authorization. Do not expose an admin setup/claim flow to anonymous visitors.
+- Keep service-role credentials server-only. The browser may use only the Supabase publishable key.
+
+## User data and privacy
+
+- Keep the minimum account data required for existing functionality: verified account identity, profile preferences, saved presets, API-key metadata, webhook configuration, and conversion history.
+- Store user-owned records in Supabase tables with Row Level Security enabled and strict ownership policies based on `auth.uid()`.
+- Never allow users to assign themselves administrator privileges or change their own role.
+- Do not store uploaded source bytes or generated output bytes in Supabase database tables.
+- Do not persist file contents, previews, or file-derived content.
+- Keep conversion history only as required by the existing dashboard feature; avoid collecting unrelated identifiers or expanding analytics.
+- Never log passwords, access/refresh tokens, authorization headers, signed URLs, file contents, or full request bodies.
+- Do not make user records publicly readable.
+
+## 150 MB upload and conversion design
 
 - Preserve the advertised 150 MB per-file limit.
 - Browser-to-private-Vercel-Blob direct upload is required; do not route 150 MB request bodies through a Vercel Function.
-- Authorize each upload token server-side, bind it to an opaque random job ID, enforce size/type limits, and use private access.
+- Authorize each upload server-side, bind it to a cryptographically random opaque job ID, enforce size/type limits, and use private access.
 - Use resumable/multipart uploads for files over 100 MB.
 - Verify upload completion and ownership of the opaque job token before conversion.
 - Keep source and output objects private; never publish public Blob URLs.
-- Delete both source and output objects after successful download, cancellation, failure, or a short hard TTL. Add a scheduled orphan cleanup as a backstop.
+- Delete source and output objects after successful download, cancellation, failure, or a short hard TTL. Add scheduled orphan cleanup as a backstop.
 - Never lower the 150 MB limit to work around Vercel's request-body limit.
 
 ## Processing and reliability
 
 - Do not assume Vercel Function local disk or in-memory Maps are shared across instances.
-- Do not rely on local filesystem job records for cross-instance status/download.
+- Do not rely on local filesystem job records or in-memory admin sessions for cross-instance status, authorization, or download.
 - Long-running conversion execution must use an explicitly supported execution/queue design and be tested against the active Vercel plan and runtime limits before rollout.
-- Keep the existing conversion formats and API contracts compatible during migration.
+- Keep existing conversion formats and API contracts compatible during migration.
 - Preserve static assets and public SEO pages; do not change crawler HTML behavior without separate verification.
 - Add per-job resource limits, concurrency controls, abuse protection, bounded retries, and deterministic cleanup.
 - Never run production stress tests.
 
-## Database decision
+## Supabase project status
 
-The connected Supabase project is intentionally left without tables or customer data. It is not needed for this no-persistent-user-data design. Do not add migrations or schemas unless the product owner explicitly changes this privacy requirement.
+- Project: `iieskronemynwijjqluz` (EU West 2).
+- The public schema currently has no application tables or migrations.
+- Do not create tables until the account data model and RLS policies are reviewed and tested.
+- The database linter currently reports that `public.rls_auto_enable()` is executable by anonymous and authenticated roles. Investigate and remediate this separately before exposing application tables; do not invoke or depend on that function.
+- Configure the Supabase Auth Site URL and exact redirect URLs for production and Preview environments.
+- Google OAuth requires a Google OAuth client ID and secret configured in the Supabase Auth provider settings. Never commit or expose the client secret.
 
 ## Rollout gates
 
-1. Implement behind a feature flag or isolated route; preserve the current path until Preview tests pass.
-2. Verify 150 MB direct upload, multipart resume, private object access, conversion, download, and deletion.
-3. Verify cleanup after success, failure, timeout, cancellation, and abandoned uploads.
-4. Verify job status and download across separate function instances.
-5. Verify no customer data appears in Supabase, logs, analytics, or persistent storage.
-6. Run build, typecheck, unit, integration, and security checks.
-7. Promote to production only after all gates pass and rollback is ready.
+1. Implement authentication and account storage on an isolated branch; preserve existing Firebase compatibility during migration.
+2. Configure email/password and Google OAuth in Supabase; test confirmation, login, logout, refresh, password reset, and redirect allowlists.
+3. Verify existing accounts can be linked/migrated without losing history, presets, API keys, or webhooks.
+4. Verify every user-owned table has RLS and negative cross-user access tests.
+5. Verify admin authorization survives cold starts and separate Vercel instances, with no anonymous setup path.
+6. Verify 150 MB direct upload, multipart resume, private object access, conversion, download, and deletion.
+7. Verify cleanup after success, failure, timeout, cancellation, and abandoned uploads.
+8. Verify job status and download across separate function instances.
+9. Run build, typecheck, unit, integration, and security checks.
+10. Promote to production only after all gates pass and rollback is ready.
