@@ -4,7 +4,6 @@ import { execFile } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import type { Archiver, ArchiverOptions } from 'archiver';
 import { ZipArchive } from 'archiver';
 import multer from 'multer';
 import { v4 as uuidv4 } from 'uuid';
