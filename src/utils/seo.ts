@@ -539,7 +539,7 @@ export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
   privacy: {
     title: 'Privacy Policy | Convert Bytes',
     description:
-      'Uploaded files are processed in isolated job folders. Source files are removed after processing, and output files are automatically cleared according to the configured retention window.',
+      'Files are processed in isolated job folders. Source uploads are removed after processing; output files follow the configured automatic retention period.',
     h1: 'Privacy Policy',
     heroLead:
       'Learn how Convert Bytes handles uploaded documents in isolated job folders, applies automatic file cleanup, and uses privacy-conscious visitor analytics.',
