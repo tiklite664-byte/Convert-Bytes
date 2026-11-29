@@ -26,6 +26,7 @@ export interface QueueItem {
   outputSizeBytes?: number;
   mimeType?: string;
   engineUsed?: string;
+  processedLocally?: boolean;
   durationMs?: number;
   downloadUrl?: string;
   previewUrl?: string;

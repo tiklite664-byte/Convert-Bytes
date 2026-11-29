@@ -17,6 +17,7 @@ import {
   Loader2,
   RefreshCw,
   Search,
+  ShieldCheck,
   Star,
   Trash2,
   Wrench,
@@ -32,6 +33,7 @@ import {
   getSupportedTargets,
   normalizeExtension,
 } from '../utils/conversionLogic';
+import { canConvertLocally } from '../utils/localConverter';
 
 interface HeroConverterProps {
   heroTitle?: string;
@@ -58,6 +60,8 @@ interface HeroConverterProps {
   onCaptureUrl?: (url: string, toFormat: string) => Promise<void>;
   onMergePdfs?: () => Promise<void>;
   onSubmitFeedback?: (id: string, rating: number, comment: string) => Promise<void>;
+  localModeEnabled?: boolean;
+  onToggleLocalMode?: () => void;
 }
 
 const SAMPLE_BUTTONS = [
@@ -134,6 +138,8 @@ export function HeroConverter({
   onCaptureUrl,
   onMergePdfs,
   onSubmitFeedback,
+  localModeEnabled = true,
+  onToggleLocalMode,
 }: HeroConverterProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
@@ -858,13 +864,30 @@ export function HeroConverter({
             <div className="text-left">
               {/* Queue Header */}
               <div className="px-5 py-3.5 border-b border-neutral-200 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3 bg-neutral-50/70 dark:bg-[#1e1e1e] rounded-t-lg">
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <span className="text-sm font-semibold text-neutral-900 dark:text-white">
                     Conversion Queue
                   </span>
                   <span className="text-xs text-neutral-500 dark:text-neutral-400 tabular-nums">
                     {queue.length} {queue.length === 1 ? 'file' : 'files'}
                   </span>
+                  {onToggleLocalMode && (
+                    <button
+                      type="button"
+                      data-testid="local-mode-toggle"
+                      aria-pressed={localModeEnabled}
+                      onClick={onToggleLocalMode}
+                      title="Convert compatible images and text files directly on your device without uploading"
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
+                        localModeEnabled
+                          ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                          : 'border-neutral-300 dark:border-white/10 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-white/10'
+                      }`}
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                      <span>{localModeEnabled ? 'Zero-Upload Local Mode: On' : 'Zero-Upload Local Mode: Off'}</span>
+                    </button>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <label
@@ -906,6 +929,8 @@ export function HeroConverter({
                 {queue.map((item) => {
                   const targets = getSupportedTargets(item.fromFormat);
                   const hasCustomOpts = Object.keys(item.options).length > 0;
+                  const isLocalEligible =
+                    localModeEnabled && canConvertLocally(item.fromFormat, item.toFormat, item.options);
 
                   return (
                     <div
@@ -928,6 +953,19 @@ export function HeroConverter({
                                 ? ` → ${item.outputFormat} (${formatBytes(item.outputSizeBytes)})`
                                 : ''}
                             </p>
+                            {(item.processedLocally || (item.status === 'ready' && isLocalEligible)) && (
+                              <p
+                                data-testid="local-privacy-indicator"
+                                className="mt-0.5 inline-flex items-center gap-1 text-[11.5px] font-medium text-emerald-700 dark:text-emerald-400"
+                              >
+                                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                                <span>
+                                  {item.processedLocally
+                                    ? '100% Private · Processed locally on your device'
+                                    : 'Zero-Upload Ready · Runs locally on your device'}
+                                </span>
+                              </p>
+                            )}
                             {item.status === 'error' && item.error && (
                               <p className="text-xs text-red-600 dark:text-red-400 mt-1 flex items-center gap-1">
                                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
@@ -1253,7 +1291,11 @@ export function HeroConverter({
               {/* Queue Footer */}
               <div className="px-5 py-3.5 bg-neutral-50 dark:bg-[#1e1e1e] border-t border-neutral-200 dark:border-white/[0.08] rounded-b-lg flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3 text-xs text-neutral-500 dark:text-neutral-400">
-                  <span>Auto-deleted after 15m</span>
+                  <span>
+                    {queue.length > 0 && queue.every((q) => q.processedLocally || (localModeEnabled && canConvertLocally(q.fromFormat, q.toFormat, q.options)))
+                      ? 'Processed locally on your device — zero upload'
+                      : 'Auto-deleted after 15m'}
+                  </span>
                   {finishedCount > 0 && (
                     <>
                       <span>·</span>

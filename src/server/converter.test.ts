@@ -431,6 +431,50 @@ test('OTF font converts cleanly to PNG, JPG, PDF, and WOFF', async () => {
   }
 });
 
+test('FFmpeg trims video and audio clips cleanly using trimStart and trimEnd', async () => {
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  const execFileAsync = promisify(execFile);
+  const { buildFfmpegTrimInputArgs, FFMPEG_BIN } = await import('./converter');
+
+  assert.deepEqual(buildFfmpegTrimInputArgs({ trimStart: '00:05', trimEnd: '00:15' }), ['-ss', '5', '-t', '10']);
+  assert.deepEqual(buildFfmpegTrimInputArgs({ trimEnd: '00:04' }), ['-t', '4']);
+  assert.deepEqual(buildFfmpegTrimInputArgs({ trimStart: '10', trimEnd: '5' }), ['-ss', '10']);
+
+  const longMp4 = path.join(tmpOut, 'two-sec.mp4');
+  await execFileAsync(FFMPEG_BIN, [
+    '-y',
+    '-f', 'lavfi', '-i', 'color=c=blue:s=128x128:d=2.0',
+    '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=mono',
+    '-t', '2.0',
+    '-c:v', 'libx264', '-c:a', 'aac',
+    longMp4,
+  ]);
+
+  const trimmedVid = await runRealConversion(longMp4, tmpOut, 'two-sec.mp4', 'MP4', 'MOV', {
+    trimStart: '0.2',
+    trimEnd: '0.7',
+  });
+  assert.ok(trimmedVid.sizeBytes > 500);
+
+  let vidProbe = '';
+  try {
+    await execFileAsync(FFMPEG_BIN, ['-v', 'info', '-i', trimmedVid.outputPath]);
+  } catch (err: unknown) {
+    vidProbe = String((err as { stderr?: string }).stderr || '');
+  }
+  assert.match(vidProbe, /Duration:\s*00:00:00\.[456]/);
+
+  const wavSample = await getOrCreateSampleFile('wav');
+  assert.ok(wavSample);
+  const trimmedAudio = await runRealConversion(wavSample.path, tmpOut, wavSample.spec.filename, 'WAV', 'MP3', {
+    trimStart: '0.1',
+    trimEnd: '0.4',
+  });
+  assert.ok(trimmedAudio.sizeBytes > 200);
+});
+
+
 
 
 

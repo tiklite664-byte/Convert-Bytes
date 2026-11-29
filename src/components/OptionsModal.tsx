@@ -1,7 +1,11 @@
-import { RotateCcw, Sliders, X } from 'lucide-react';
+import { RotateCcw, Scissors, Sliders, X } from 'lucide-react';
 import { useState } from 'react';
 import type { QueueItem } from '../types/converter';
-import { type ConversionOptions, getOptionGroupForTarget } from '../utils/conversionLogic';
+import {
+  type ConversionOptions,
+  getOptionGroupForTarget,
+  parseTrimTimestampSeconds,
+} from '../utils/conversionLogic';
 
 interface OptionsModalProps {
   item: QueueItem;
@@ -11,11 +15,47 @@ interface OptionsModalProps {
 
 export function OptionsModal({ item, onClose, onSave }: OptionsModalProps) {
   const [opts, setOpts] = useState<ConversionOptions>({ ...item.options });
+  const [trimError, setTrimError] = useState('');
   const group = getOptionGroupForTarget(item.fromFormat, item.toFormat);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave(item.id, opts);
+    setTrimError('');
+    const nextOpts: ConversionOptions = { ...opts };
+
+    if (group === 'video' || group === 'audio') {
+      const rawStart = nextOpts.trimStart?.trim() || '';
+      const rawEnd = nextOpts.trimEnd?.trim() || '';
+      const parsedStart = rawStart ? parseTrimTimestampSeconds(rawStart) : undefined;
+      const parsedEnd = rawEnd ? parseTrimTimestampSeconds(rawEnd) : undefined;
+
+      if (rawStart && parsedStart === undefined) {
+        setTrimError('Start time must be seconds (e.g. 5 or 12.5) or MM:SS (e.g. 01:30).');
+        return;
+      }
+      if (rawEnd && parsedEnd === undefined) {
+        setTrimError('End time must be seconds (e.g. 25) or MM:SS (e.g. 02:15).');
+        return;
+      }
+      if (parsedEnd !== undefined && parsedEnd <= (parsedStart ?? 0)) {
+        setTrimError('End time must be greater than start time.');
+        return;
+      }
+
+      if (parsedStart !== undefined && parsedStart > 0) {
+        nextOpts.trimStart = rawStart;
+      } else {
+        delete nextOpts.trimStart;
+      }
+
+      if (parsedEnd !== undefined) {
+        nextOpts.trimEnd = rawEnd;
+      } else {
+        delete nextOpts.trimEnd;
+      }
+    }
+
+    onSave(item.id, nextOpts);
     onClose();
   };
 
@@ -271,6 +311,54 @@ export function OptionsModal({ item, onClose, onSave }: OptionsModalProps) {
             </div>
           )}
 
+          {(group === 'video' || group === 'audio') && (
+            <div className="pt-4 border-t border-neutral-200 dark:border-neutral-800 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-semibold text-neutral-800 dark:text-neutral-200">
+                <Scissors className="w-3.5 h-3.5 text-[#b5302d]" />
+                <span>Trim / Cut Clip (Optional)</span>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="opt-trim-start" className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                    Trim Start (sec or MM:SS)
+                  </label>
+                  <input
+                    id="opt-trim-start"
+                    type="text"
+                    placeholder="00:00"
+                    value={opts.trimStart ?? ''}
+                    onChange={(e) => {
+                      setTrimError('');
+                      setOpts({ ...opts, trimStart: e.target.value });
+                    }}
+                    className="w-full px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#141414] text-neutral-900 dark:text-white font-mono text-xs tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="opt-trim-end" className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                    Trim End (sec or MM:SS)
+                  </label>
+                  <input
+                    id="opt-trim-end"
+                    type="text"
+                    placeholder="Full length"
+                    value={opts.trimEnd ?? ''}
+                    onChange={(e) => {
+                      setTrimError('');
+                      setOpts({ ...opts, trimEnd: e.target.value });
+                    }}
+                    className="w-full px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#141414] text-neutral-900 dark:text-white font-mono text-xs tabular-nums"
+                  />
+                </div>
+              </div>
+              {trimError && (
+                <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+                  {trimError}
+                </p>
+              )}
+            </div>
+          )}
+
           {(group === 'document' || group === 'spreadsheet') && (
             <div className="grid grid-cols-2 gap-4">
               <div>
@@ -316,7 +404,10 @@ export function OptionsModal({ item, onClose, onSave }: OptionsModalProps) {
         <div className="px-6 py-4 bg-neutral-50 dark:bg-[#161616] border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-3">
           <button
             type="button"
-            onClick={() => setOpts({})}
+            onClick={() => {
+              setTrimError('');
+              setOpts({});
+            }}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white"
           >
             <RotateCcw className="w-3.5 h-3.5" />

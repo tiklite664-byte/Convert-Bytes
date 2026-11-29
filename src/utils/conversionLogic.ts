@@ -20,6 +20,9 @@ export interface ConversionOptions {
   resolution?: 'original' | '1080p' | '720p' | '480p' | '360p';
   fps?: number;
   crf?: number;
+  // Audio / Video Trim options
+  trimStart?: string;
+  trimEnd?: string;
   // Audio options
   audioBitrate?: '96k' | '128k' | '192k' | '256k' | '320k';
   sampleRate?: 22050 | 44100 | 48000;
@@ -30,6 +33,50 @@ export interface ConversionOptions {
 }
 
 export type OptionGroup = 'image' | 'video' | 'audio' | 'document' | 'archive' | 'spreadsheet';
+
+const MAX_TRIM_SECONDS = 86400; // 24 hours
+
+/**
+ * Parses seconds ("12.5"), MM:SS ("01:30"), or HH:MM:SS ("00:01:30") into bounded seconds.
+ */
+export function parseTrimTimestampSeconds(raw: unknown): number | undefined {
+  if (typeof raw === 'number') {
+    if (!Number.isFinite(raw) || raw < 0 || raw > MAX_TRIM_SECONDS) return undefined;
+    return Math.round(raw * 1000) / 1000;
+  }
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+
+  if (/^\d+(?:\.\d+)?$/.test(trimmed)) {
+    const num = Number(trimmed);
+    if (!Number.isFinite(num) || num < 0 || num > MAX_TRIM_SECONDS) return undefined;
+    return Math.round(num * 1000) / 1000;
+  }
+
+  const parts = trimmed.split(':');
+  if (parts.length < 2 || parts.length > 3) return undefined;
+  if (parts.some((p, idx) => (idx < parts.length - 1 ? !/^\d+$/.test(p) : !/^\d+(?:\.\d+)?$/.test(p)))) {
+    return undefined;
+  }
+
+  let total = 0;
+  if (parts.length === 2) {
+    const mins = Number(parts[0]);
+    const secs = Number(parts[1]);
+    if (secs >= 60) return undefined;
+    total = mins * 60 + secs;
+  } else {
+    const hrs = Number(parts[0]);
+    const mins = Number(parts[1]);
+    const secs = Number(parts[2]);
+    if (mins >= 60 || secs >= 60) return undefined;
+    total = hrs * 3600 + mins * 60 + secs;
+  }
+
+  if (!Number.isFinite(total) || total < 0 || total > MAX_TRIM_SECONDS) return undefined;
+  return Math.round(total * 1000) / 1000;
+}
 
 const COMPOUND_EXTENSIONS = ['TAR.GZ', 'TAR.BZ2', 'TAR.XZ', 'TAR.LZ', 'TAR.7Z'];
 

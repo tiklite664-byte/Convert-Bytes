@@ -37,6 +37,11 @@ import {
   normalizeExtension,
 } from './utils/conversionLogic';
 import {
+  buildZipBlob,
+  canConvertLocally,
+  convertLocally,
+} from './utils/localConverter';
+import {
   buildFaqPageJsonLd,
   buildSeoMetadata,
   getPairPath,
@@ -132,6 +137,7 @@ export default function App() {
   const [editingOptionsItem, setEditingOptionsItem] = useState<QueueItem | null>(null);
   const [previewItem, setPreviewItem] = useState<QueueItem | null>(null);
   const [urlImportOpen, setUrlImportOpen] = useState(false);
+  const [localModeEnabled, setLocalModeEnabled] = useState(true);
   const [authNotice, setAuthNotice] = useState<string>(initialState.notice);
   const [privacyNoticeDone, setPrivacyNoticeDone] = useState<boolean>(() => {
     try {
@@ -608,6 +614,44 @@ export default function App() {
   const convertItem = async (item: QueueItem) => {
     handleUpdateItem(item.id, { status: 'converting', progress: 35, error: undefined });
 
+    if (localModeEnabled && canConvertLocally(item.fromFormat, item.toFormat, item.options)) {
+      try {
+        const localRes = await convertLocally(item.file, item.fromFormat, item.toFormat, item.options);
+        if (item.inlineBlobUrl) {
+          URL.revokeObjectURL(item.inlineBlobUrl);
+        }
+        const blobUrl = URL.createObjectURL(localRes.blob);
+        handleUpdateItem(item.id, {
+          status: 'finished',
+          progress: 100,
+          processedLocally: true,
+          outputFilename: localRes.outputFilename,
+          outputFormat: localRes.outputFormat,
+          outputSizeBytes: localRes.sizeBytes,
+          mimeType: localRes.mimeType,
+          engineUsed: localRes.engineUsed,
+          durationMs: localRes.durationMs,
+          downloadUrl: blobUrl,
+          previewUrl: blobUrl,
+          inlineBlobUrl: blobUrl,
+        });
+
+        void saveFirestoreConversion({
+          id: item.id,
+          filename: item.filename,
+          fromFormat: item.fromFormat,
+          toFormat: item.toFormat,
+          sizeBytes: item.sizeBytes,
+          success: true,
+          durationMs: localRes.durationMs,
+          engineUsed: localRes.engineUsed,
+        }).catch(() => {});
+        return;
+      } catch {
+        // Fall through seamlessly to server engine if browser decoder cannot handle this specific file
+      }
+    }
+
     const formData = new FormData();
     formData.append('file', item.file);
     formData.append('fromFormat', item.fromFormat);
@@ -626,10 +670,14 @@ export default function App() {
         throw new Error(data.error || 'Conversion failed.');
       }
 
+      if (item.inlineBlobUrl) {
+        URL.revokeObjectURL(item.inlineBlobUrl);
+      }
       const blobUrl = createBlobUrlFromBase64(data.inlineDataBase64, data.mimeType);
       handleUpdateItem(item.id, {
         status: 'finished',
         progress: 100,
+        processedLocally: false,
         jobId: data.jobId,
         outputFilename: data.outputFilename,
         outputFormat: data.outputFormat,
@@ -704,7 +752,38 @@ export default function App() {
   };
 
   const handleDownloadAllZip = async () => {
-    const jobIds = queue.filter((q) => q.status === 'finished' && q.jobId).map((q) => q.jobId!);
+    const finished = queue.filter((q) => q.status === 'finished');
+    if (finished.length === 0) return;
+
+    const hasLocalOnly = finished.some((q) => !q.jobId && q.downloadUrl);
+    if (hasLocalOnly) {
+      const entries: { filename: string; data: Uint8Array }[] = [];
+      for (const item of finished) {
+        if (!item.downloadUrl) continue;
+        const resp = await fetch(item.downloadUrl);
+        if (!resp.ok) continue;
+        const buf = await resp.arrayBuffer();
+        entries.push({
+          filename: item.outputFilename || item.filename,
+          data: new Uint8Array(buf),
+        });
+      }
+      if (entries.length === 0) {
+        throw new Error('No converted outputs are available to archive.');
+      }
+      const zipBlob = buildZipBlob(entries);
+      const url = URL.createObjectURL(zipBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'convertbytes-batch.zip';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      return;
+    }
+
+    const jobIds = finished.filter((q) => q.jobId).map((q) => q.jobId!);
     if (jobIds.length === 0) return;
 
     const resp = await fetch('/api/jobs/batch-zip', {
@@ -1051,6 +1130,8 @@ export default function App() {
               onCaptureUrl={handleCaptureUrl}
               onMergePdfs={handleMergePdfs}
               onSubmitFeedback={handleSubmitFeedback}
+              localModeEnabled={localModeEnabled}
+              onToggleLocalMode={() => setLocalModeEnabled((prev) => !prev)}
             />
 
             <FormatDetailsSection route={route} onNavigate={navigateTo} />

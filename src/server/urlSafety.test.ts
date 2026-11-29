@@ -70,6 +70,8 @@ test('sanitizeConversionOptions clamps numeric bounds and filters allowlisted en
     channels: 7,
     pageSize: 'Letter',
     dpi: 1200,
+    trimStart: '00:05',
+    trimEnd: '00:18.5',
   });
 
   assert.deepEqual(cleaned, {
@@ -85,7 +87,21 @@ test('sanitizeConversionOptions clamps numeric bounds and filters allowlisted en
     sampleRate: 44100,
     pageSize: 'Letter',
     dpi: 600,
+    trimStart: '5',
+    trimEnd: '18.5',
   });
+
+  const invalidTrim = sanitizeConversionOptions({
+    trimStart: '20',
+    trimEnd: '10', // end <= start must be dropped
+  });
+  assert.deepEqual(invalidTrim, { trimStart: '20' });
+
+  const injectedTrim = sanitizeConversionOptions({
+    trimStart: '5;whoami',
+    trimEnd: '-3',
+  });
+  assert.deepEqual(injectedTrim, {});
 });
 
 test('isEmailDeliveryConfigured disables local OTP fallback under serverless Vercel unless Resend or SMTP is set', () => {

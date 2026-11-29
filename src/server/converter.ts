@@ -22,6 +22,7 @@ import * as XLSXNamespace from 'xlsx';
 import {
   type ConversionOptions,
   normalizeExtension,
+  parseTrimTimestampSeconds,
   replaceFileExtension,
 } from '../utils/conversionLogic';
 import { flattenRecord, parseXmlForSpreadsheet } from './xmlParser';
@@ -1061,6 +1062,23 @@ async function convertImage(
   };
 }
 
+export function buildFfmpegTrimInputArgs(options: ConversionOptions): string[] {
+  const startSec = parseTrimTimestampSeconds(options.trimStart);
+  const endSec = parseTrimTimestampSeconds(options.trimEnd);
+  const args: string[] = [];
+  if (startSec !== undefined && startSec > 0) {
+    args.push('-ss', String(startSec));
+  }
+  if (endSec !== undefined) {
+    const baseStart = startSec ?? 0;
+    if (endSec > baseStart) {
+      const duration = Math.round((endSec - baseStart) * 1000) / 1000;
+      args.push('-t', String(duration));
+    }
+  }
+  return args;
+}
+
 async function convertAudio(
   inputPath: string,
   outputDir: string,
@@ -1070,6 +1088,7 @@ async function convertAudio(
 ): Promise<Omit<ConversionResult, 'durationMs' | 'sizeBytes'>> {
   const outName = replaceFileExtension(originalName, toExt);
   const outPath = path.join(outputDir, outName);
+  const trimArgs = buildFfmpegTrimInputArgs(options);
 
   const codecMap: Record<string, string> = {
     MP3: 'libmp3lame',
@@ -1098,6 +1117,7 @@ async function convertAudio(
       '-y',
       '-f', 'lavfi',
       '-i', 'color=c=#141414:s=1280x720:r=24',
+      ...trimArgs,
       '-i', inputPath,
       '-c:v', 'libx264',
       '-tune', 'stillimage',
@@ -1117,7 +1137,7 @@ async function convertAudio(
     };
   }
 
-  const args: string[] = ['-y', '-i', inputPath, '-vn'];
+  const args: string[] = ['-y', ...trimArgs, '-i', inputPath, '-vn'];
   const codec = codecMap[toExt];
   if (codec) args.push('-c:a', codec);
   if (options.audioBitrate && !['WAV', 'FLAC', 'AIFF', 'AIF', 'AIFC', 'AU', 'CAF', 'VOC'].includes(toExt)) {
@@ -1168,6 +1188,7 @@ async function convertVideo(
 
   const outName = replaceFileExtension(originalName, toExt);
   const outPath = path.join(outputDir, outName);
+  const trimArgs = buildFfmpegTrimInputArgs(options);
 
   if (toExt === 'GIF') {
     const fps = options.fps || 12;
@@ -1182,6 +1203,7 @@ async function convertVideo(
     try {
       await execFileAsync(FFMPEG_BIN, [
         '-y',
+        ...trimArgs,
         '-i',
         inputPath,
         '-vf',
@@ -1195,6 +1217,7 @@ async function convertVideo(
       // Fallback for single-frame or ultra-short clips (e.g. short OGV) where fps resampling drops frames
       await execFileAsync(FFMPEG_BIN, [
         '-y',
+        ...trimArgs,
         '-i',
         inputPath,
         '-vf',
@@ -1210,7 +1233,7 @@ async function convertVideo(
     };
   }
 
-  const args: string[] = ['-y', '-i', inputPath];
+  const args: string[] = ['-y', ...trimArgs, '-i', inputPath];
 
   const heightMap: Record<string, number> = {
     '1080p': 1080,

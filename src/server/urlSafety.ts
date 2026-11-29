@@ -1,5 +1,5 @@
 import net from 'node:net';
-import type { ConversionOptions } from '../utils/conversionLogic';
+import { type ConversionOptions, parseTrimTimestampSeconds } from '../utils/conversionLogic';
 
 /**
  * Normalizes a URL hostname (stripping IPv6 brackets and trailing DNS dots)
@@ -176,6 +176,15 @@ export function sanitizeConversionOptions(raw: unknown): ConversionOptions {
   const dpi = clampIntInRange(src.dpi, 72, 600);
   if (dpi !== undefined) {
     out.dpi = dpi as ConversionOptions['dpi'];
+  }
+
+  const startSec = parseTrimTimestampSeconds(src.trimStart);
+  const endSec = parseTrimTimestampSeconds(src.trimEnd);
+  if (startSec !== undefined) {
+    out.trimStart = String(startSec);
+  }
+  if (endSec !== undefined && endSec > (startSec ?? 0)) {
+    out.trimEnd = String(endSec);
   }
 
   return out;
