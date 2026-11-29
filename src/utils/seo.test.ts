@@ -79,9 +79,9 @@ test('resolveAppRoute handles home, pair, format, category, tool, and api routes
 test('buildSeoMetadata produces tailored title, description, canonical, and Schema.org JSON-LD', () => {
   const route = resolveAppRoute('/docx-to-pdf');
   const meta = buildSeoMetadata(route, 'https://example.com');
-  assert.equal(meta.title, 'DOCX to PDF Converter | Convert Bytes');
+  assert.equal(meta.title, 'Word to PDF Converter Online Free | Convert Bytes');
   assert.equal(meta.canonicalUrl, 'https://example.com/docx-to-pdf');
-  assert.equal(meta.h1, 'DOCX to PDF Converter');
+  assert.equal(meta.h1, 'Word to PDF Converter (DOCX to PDF)');
   assert.equal(meta.description.length >= 90 && meta.description.length <= 160, true);
   assert.equal(meta.jsonLd[0]['@type'], 'WebApplication');
   assert.equal(meta.jsonLd[1]['@type'], 'BreadcrumbList');
@@ -649,7 +649,7 @@ test('priority conversion pages have dedicated metadata and remain prominent in 
   assert.equal(homeMeta.heroLead.includes('straight from your browser'), false);
   const privacyMeta = buildSeoMetadata(resolveAppRoute('/privacy'), origin);
   assert.equal(privacyMeta.description.includes('at most 15 minutes'), false);
-  assert.equal(privacyMeta.description.includes('configured retention window'), true);
+  assert.equal(privacyMeta.description.includes('configured automatic retention period'), true);
 
   const sitemap = buildSitemapXml(origin);
   for (const path of ['/pdf-to-docx', '/docx-to-pdf', '/wav-to-mp3', '/webp-to-jpg', '/webp-to-png']) {
