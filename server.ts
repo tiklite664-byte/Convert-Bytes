@@ -1,3 +1,4 @@
+import { verifySupabaseIdentity } from './src/server/supabaseIdentity';
 import express from 'express';
 import fs from 'node:fs';
 import { execFile } from 'node:child_process';
@@ -1781,10 +1782,17 @@ export async function createApp(): Promise<express.Express> {
 
     try {
       const firebaseApiKey = readFirebaseWebApiKey();
-      if (!firebaseApiKey) {
-        return res.status(503).json({ error: 'Google administrator sign-in is not configured.' });
+      const supabaseToken = typeof req.body?.supabaseAccessToken === 'string' ? req.body.supabaseAccessToken : '';
+      if (!supabaseToken && !firebaseApiKey) {
+        return res.status(503).json({ error: 'Administrator sign-in is not configured.' });
       }
-      const identity = await verifyFirebaseIdToken(req.body?.firebaseIdToken, firebaseApiKey);
+      const identity = supabaseToken
+        ? await verifySupabaseIdentity(supabaseToken)
+        : await verifyFirebaseIdToken(req.body?.firebaseIdToken, firebaseApiKey);
+      if (!identity) {
+        recordAdminLoginFailure(clientIp);
+        return res.status(401).json({ error: 'Invalid administrator identity.' });
+      }
       if (!isAdminEmail(identity.email)) {
         recordAdminLoginFailure(clientIp);
         return res.status(403).json({ error: 'This Google account is not authorized for administrator access.' });
