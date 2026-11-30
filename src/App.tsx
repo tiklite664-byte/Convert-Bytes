@@ -49,9 +49,6 @@ import {
   validateJsonLd,
   type ResolvedAppRoute,
 } from './utils/seo';
-import {
-  saveFirestoreConversion,
-} from './utils/firebase';
 
 const INITIAL_STATS: StatsData = {
   filesConverted: 0,
@@ -654,16 +651,6 @@ export default function App() {
           inlineBlobUrl: blobUrl,
         });
 
-        void saveFirestoreConversion({
-          id: item.id,
-          filename: item.filename,
-          fromFormat: item.fromFormat,
-          toFormat: item.toFormat,
-          sizeBytes: item.sizeBytes,
-          success: true,
-          durationMs: localRes.durationMs,
-          engineUsed: localRes.engineUsed,
-        }).catch(() => {});
         return;
       } catch {
         // Fall through seamlessly to server engine if browser decoder cannot handle this specific file
@@ -713,32 +700,12 @@ export default function App() {
       } else {
         refreshStats();
       }
-      void saveFirestoreConversion({
-        id: data.jobId,
-        filename: item.filename,
-        fromFormat: item.fromFormat,
-        toFormat: item.toFormat,
-        sizeBytes: item.sizeBytes,
-        success: true,
-        durationMs: data.durationMs || 0,
-        engineUsed: data.engineUsed || 'converter',
-      }).catch(() => {});
     } catch (err) {
       handleUpdateItem(item.id, {
         status: 'error',
         progress: 0,
         error: (err as Error).message,
       });
-      void saveFirestoreConversion({
-        filename: item.filename,
-        fromFormat: item.fromFormat,
-        toFormat: item.toFormat,
-        sizeBytes: item.sizeBytes,
-        success: false,
-        durationMs: 0,
-        engineUsed: 'converter',
-        error: (err as Error).message,
-      }).catch(() => {});
     }
   };
 
@@ -951,16 +918,6 @@ export default function App() {
       throw new Error(data.error || 'Website capture failed.');
     }
     handleUrlConverted(data);
-    void saveFirestoreConversion({
-      id: data.jobId,
-      filename: data.inputFilename || url,
-      fromFormat: data.inputFormat || 'URL',
-      toFormat: data.outputFormat || toFormat,
-      sizeBytes: data.inputSizeBytes || 0,
-      success: true,
-      durationMs: data.durationMs || 0,
-      engineUsed: data.engineUsed || 'url-capture',
-    }).catch(() => {});
   };
 
   const handleMergePdfs = async () => {
