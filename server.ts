@@ -56,17 +56,12 @@ import {
 } from './src/server/adminAuth';
 import {
   AuthValidationError,
-  registerPendingEmailUser,
-  refreshVerificationChallenge,
-  verifyEmailByToken,
-  verifyEmailByCode,
-  loginUser,
-  loginWithVerifiedFirebaseToken,
-  loginWithVerifiedGoogleToken,
-  getUserByToken,
+  SUPABASE_URL,
+  supabaseAuthRequest,
+  getVerifiedSupabaseUser,
+  finishSupabaseSession,
   getUserByApiKey,
   getUserById,
-  revokeSession,
   regenerateUserApiKey,
   updateUserAccount,
   addUserPreset,
@@ -84,11 +79,6 @@ import {
   listGlobalConversionHistory,
   getActiveSessionsCount,
 } from './src/server/auth';
-import {
-  EmailDeliveryNotConfiguredError,
-  isEmailDeliveryConfigured,
-  sendVerificationEmail,
-} from './src/server/mailer';
 import { FORMAT_CATALOG, FORMAT_CATEGORIES } from './src/data/formats';
 import {
   type ConversionOptions,
@@ -351,6 +341,17 @@ export async function createApp(): Promise<express.Express> {
     return next();
   });
   app.use(express.json({ limit: '5mb' }));
+  // Request-local identity, verified against Supabase on every authenticated API request.
+  const verifiedUsers = new WeakMap<express.Request, Awaited<ReturnType<typeof getVerifiedSupabaseUser>>>();
+  app.use(async (req, _res, next) => {
+    const token = req.headers.authorization?.startsWith('Bearer ') ? req.headers.authorization.slice(7).trim() : '';
+    if (req.path.startsWith('/api/') && !req.path.startsWith('/api/admin/') &&
+        token && token.split('.').length === 3 && req.path !== '/api/auth/logout') {
+      try { verifiedUsers.set(req, await getVerifiedSupabaseUser(token)); } catch { /* Fail closed. */ }
+    }
+    next();
+  });
+
 
   app.get('/api/health', async (_req, res) => {
     const ffmpeg = await checkBinaryVersion(FFMPEG_BIN, ['-version']);
@@ -1258,24 +1259,11 @@ export async function createApp(): Promise<express.Express> {
   }
 
   function getAuthUser(req: express.Request) {
-    const authHeader = req.headers.authorization || '';
-    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-    const xApiKey = typeof req.headers['x-api-key'] === 'string' ? req.headers['x-api-key'].trim() : '';
-    const queryToken = typeof req.query.token === 'string' ? req.query.token.trim() : '';
-    const token = bearer || queryToken;
-    if (token) {
-      if (token.startsWith('cc_live_')) {
-        const apiUser = getUserByApiKey(token);
-        if (apiUser) return apiUser;
-      }
-      const sessionUser = getUserByToken(token);
-      if (sessionUser) return sessionUser;
-    }
-    if (xApiKey) {
-      const apiUser = getUserByApiKey(xApiKey);
-      if (apiUser) return apiUser;
-    }
-    return null;
+    const user = verifiedUsers.get(req);
+    if (user) return user;
+    const bearer = req.headers.authorization?.startsWith('Bearer ') ? req.headers.authorization.slice(7).trim() : '';
+    const apiKey = typeof req.headers['x-api-key'] === 'string' ? req.headers['x-api-key'].trim() : '';
+    return getUserByApiKey(apiKey || bearer);
   }
 
   function dispatchUserWebhooks(
@@ -1311,214 +1299,100 @@ export async function createApp(): Promise<express.Express> {
     }
   }
 
-  const readFirebaseWebApiKey = (): string => {
-    try {
-      const cfgPath = path.join(process.cwd(), 'firebase-applet-config.json');
-      if (!fs.existsSync(cfgPath)) return '';
-      const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as { apiKey?: string };
-      return typeof parsed.apiKey === 'string' ? parsed.apiKey.trim() : '';
-    } catch {
-      return '';
-    }
-  };
 
-  app.get('/api/auth/providers', (_req, res) => {
-    const firebaseApiKey = readFirebaseWebApiKey();
-    const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim() || '';
-    const hasGoogle = Boolean(firebaseApiKey || googleClientId);
-    return res.json({
-      emailPassword: true,
-      emailVerificationRequired: true,
-      emailDeliveryConfigured: isEmailDeliveryConfigured(),
-      firebaseEmailSupported: Boolean(firebaseApiKey),
-      google: hasGoogle,
-      googleMode: firebaseApiKey ? 'firebase' : googleClientId ? 'gsi' : null,
-      googleClientId: googleClientId || null,
-      facebook: false,
-      twitter: false,
-      sso: false,
+  // Supabase is the only interactive authentication provider.
+  const authCallback = 'https://www.convertb.com/verify-email';
+  const sendAuthError = (res: express.Response, err: unknown) => {
+    const status = err instanceof AuthValidationError ? err.statusCode : 503;
+    return res.status(status).json({
+      error: err instanceof AuthValidationError ? err.message : 'Authentication service is temporarily unavailable.',
+      ...(err instanceof AuthValidationError && err.code ? { code: err.code } : {}),
     });
+  };
+  app.use('/api/auth', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
   });
-
+  app.get('/api/auth/providers', (_req, res) => res.json({
+    emailPassword: true, emailVerificationRequired: true, emailDeliveryConfigured: true,
+    google: true, googleMode: 'supabase', googleClientId: null,
+    facebook: false, twitter: false, sso: false,
+  }));
   app.post('/api/auth/register', async (req, res) => {
     try {
       if (!getPlatformSettings().allowRegistration) {
-        return res.status(403).json({
-          code: 'REGISTRATION_DISABLED',
-          error: 'New account registrations are currently paused by an administrator.',
-        });
+        return res.status(403).json({ code: 'REGISTRATION_DISABLED', error: 'Registration is paused.' });
       }
-      if (!isEmailDeliveryConfigured()) {
-        return res.status(503).json({
-          code: 'EMAIL_DELIVERY_NOT_CONFIGURED',
-          error:
-            'Server email verification delivery is not configured (SMTP or RESEND_API_KEY missing). Configure SMTP/Resend or sign up via verified Google/Firebase Email.',
-        });
+      const { email, password } = req.body || {};
+      if (typeof email !== 'string' || typeof password !== 'string' || password.length < 8) {
+        return res.status(400).json({ error: 'Enter an email address and a password of at least 8 characters.' });
       }
-      const { email, password, username } = req.body || {};
-      const { user, verificationToken, verificationCode } = registerPendingEmailUser(
-        email,
-        password,
-        username
-      );
-      const verifyUrl = `${getRequestOrigin(req)}/verify-email?token=${encodeURIComponent(verificationToken)}`;
-      await sendVerificationEmail({
-        to: user.email,
-        username: user.username,
-        code: verificationCode,
-        verifyUrl,
-      });
-      return res.status(201).json({
-        requiresEmailVerification: true,
-        email: user.email,
-        message: `Verification code generated for ${user.email}. Check your email or server console logs.`,
-      });
-    } catch (err) {
-      if (err instanceof EmailDeliveryNotConfiguredError) {
-        return res.status(503).json({ code: 'EMAIL_DELIVERY_NOT_CONFIGURED', error: err.message });
-      }
-      if (err instanceof AuthValidationError) {
-        return res.status(err.statusCode).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
-      }
-      return res.status(500).json({ error: (err as Error).message || 'Failed to register account.' });
-    }
+      const data = await supabaseAuthRequest('signup?redirect_to=' + encodeURIComponent(authCallback), { email: email.trim().toLowerCase(), password });
+      if (data.access_token) return res.status(201).json(await finishSupabaseSession(data));
+      return res.status(201).json({ requiresEmailVerification: true, email: email.trim().toLowerCase() });
+    } catch (err) { return sendAuthError(res, err); }
   });
-
-  app.post('/api/auth/login', (req, res) => {
+  app.post('/api/auth/login', async (req, res) => {
     try {
       const { email, password } = req.body || {};
-      const result = loginUser(email, password);
-      return res.json(result);
-    } catch (err) {
-      if (err instanceof AuthValidationError) {
-        return res.status(err.statusCode).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
-      }
-      return res.status(401).json({ error: (err as Error).message });
-    }
+      if (typeof email !== 'string' || typeof password !== 'string') return res.status(400).json({ error: 'Email and password are required.' });
+      const data = await supabaseAuthRequest('token?grant_type=password', { email: email.trim().toLowerCase(), password });
+      return res.json(await finishSupabaseSession(data));
+    } catch (err) { return sendAuthError(res, err); }
   });
-
+  app.post('/api/auth/google/start', (req, res) => {
+    const challenge = req.body?.challenge;
+    if (typeof challenge !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(challenge)) {
+      return res.status(400).json({ error: 'Invalid PKCE challenge.' });
+    }
+    const url = new URL(SUPABASE_URL + '/auth/v1/authorize');
+    url.searchParams.set('provider', 'google');
+    url.searchParams.set('redirect_to', authCallback);
+    url.searchParams.set('code_challenge', challenge);
+    url.searchParams.set('code_challenge_method', 's256');
+    return res.json({ url: url.toString() });
+  });
   app.post('/api/auth/google', async (req, res) => {
-    const firebaseApiKey = readFirebaseWebApiKey();
-    const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim() || '';
-    const firebaseIdToken =
-      typeof req.body?.firebaseIdToken === 'string' ? req.body.firebaseIdToken.trim() : '';
-
-    if (firebaseIdToken) {
-      if (!firebaseApiKey) {
-        return res.status(503).json({
-          error: 'Firebase Sign-In is not configured on this server.',
-        });
-      }
-      try {
-        const result = await loginWithVerifiedFirebaseToken(firebaseIdToken, firebaseApiKey);
-        return res.json(result);
-      } catch (err) {
-        if (err instanceof AuthValidationError) {
-          return res.status(err.statusCode).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
-        }
-        return res.status(401).json({ error: (err as Error).message });
-      }
-    }
-
-    if (!googleClientId) {
-      return res.status(firebaseApiKey ? 400 : 503).json({
-        error: firebaseApiKey
-          ? 'A verified Firebase ID token or Google credential token is required.'
-          : 'Google OAuth is not configured on this server. Please sign in with verified email and password.',
-      });
-    }
     try {
-      const credential =
-        typeof req.body?.credential === 'string'
-          ? req.body.credential.trim()
-          : typeof req.body?.idToken === 'string'
-            ? req.body.idToken.trim()
-            : '';
-      if (!credential) {
-        return res.status(400).json({
-          error: 'A verified Google ID token (credential) is required. Raw email payloads are rejected.',
-        });
+      const { code, verifier } = req.body || {};
+      if (typeof code !== 'string' || !code || typeof verifier !== 'string' || !/^[A-Za-z0-9._~-]{43,128}$/.test(verifier)) {
+        return res.status(400).json({ error: 'A Supabase authorization code and PKCE verifier are required.' });
       }
-      const result = await loginWithVerifiedGoogleToken(credential, googleClientId);
-      return res.json(result);
-    } catch (err) {
-      const status = err instanceof AuthValidationError ? err.statusCode : 401;
-      return res.status(status).json({ error: (err as Error).message });
-    }
+      const data = await supabaseAuthRequest('token?grant_type=pkce', { auth_code: code, code_verifier: verifier });
+      return res.json(await finishSupabaseSession(data));
+    } catch (err) { return sendAuthError(res, err); }
   });
-
-  app.post('/api/auth/logout', (req, res) => {
-    const authHeader = req.headers.authorization || '';
-    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-    if (token) {
-      revokeSession(token);
-    }
-    return res.json({ success: true, message: 'Logged out successfully.' });
+  app.post('/api/auth/refresh', async (req, res) => {
+    try {
+      const refreshToken = req.body?.refreshToken;
+      if (typeof refreshToken !== 'string' || !refreshToken || refreshToken.length > 4096) return res.status(400).json({ error: 'Refresh token required.' });
+      const data = await supabaseAuthRequest('token?grant_type=refresh_token', { refresh_token: refreshToken });
+      return res.json(await finishSupabaseSession(data));
+    } catch (err) { return sendAuthError(res, err); }
   });
-
+  app.post('/api/auth/logout', async (req, res) => {
+    const token = req.headers.authorization?.startsWith('Bearer ') ? req.headers.authorization.slice(7).trim() : '';
+    try {
+      if (token) await supabaseAuthRequest('logout?scope=local', {}, token);
+      return res.json({ success: true });
+    } catch (err) { return sendAuthError(res, err); }
+  });
   app.get('/api/auth/me', (req, res) => {
     const user = getAuthUser(req);
-    if (!user) {
-      return res.status(401).json({ error: 'Not authenticated.' });
-    }
+    if (!user) return res.status(401).json({ error: 'Not authenticated.' });
     return res.json({ user });
   });
-
   app.post('/api/auth/resend-verification', async (req, res) => {
     try {
-      if (!isEmailDeliveryConfigured()) {
-        return res.status(503).json({
-          code: 'EMAIL_DELIVERY_NOT_CONFIGURED',
-          error: 'Server email verification delivery is not configured (SMTP or RESEND_API_KEY missing).',
-        });
-      }
-      const targetEmail = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
-      if (!targetEmail) {
-        return res.status(400).json({ error: 'Email address is required.' });
-      }
-      const { user, verificationToken, verificationCode } = refreshVerificationChallenge(targetEmail);
-      const verifyUrl = `${getRequestOrigin(req)}/verify-email?token=${encodeURIComponent(verificationToken)}`;
-      await sendVerificationEmail({
-        to: user.email,
-        username: user.username,
-        code: verificationCode,
-        verifyUrl,
-      });
-      return res.json({
-        success: true,
-        email: user.email,
-        message: `A new verification code has been generated for ${user.email}. Check your email or server console logs.`,
-      });
-    } catch (err) {
-      if (err instanceof AuthValidationError) {
-        return res.status(err.statusCode).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
-      }
-      return res.status(500).json({ error: (err as Error).message || 'Failed to resend verification email.' });
-    }
+      const email = req.body?.email;
+      if (typeof email !== 'string' || !email.trim()) return res.status(400).json({ error: 'Email address required.' });
+      await supabaseAuthRequest('resend?redirect_to=' + encodeURIComponent(authCallback), { type: 'signup', email: email.trim().toLowerCase() });
+      return res.json({ success: true });
+    } catch (err) { return sendAuthError(res, err); }
   });
-
-  app.post('/api/auth/verify-email', (req, res) => {
-    try {
-      const token = typeof req.body?.token === 'string' ? req.body.token.trim() : '';
-      const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
-      const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
-
-      if (token) {
-        const result = verifyEmailByToken(token);
-        return res.json({ success: true, ...result });
-      }
-      if (email && code) {
-        const result = verifyEmailByCode(email, code);
-        return res.json({ success: true, ...result });
-      }
-      return res.status(400).json({
-        error: 'A valid verification token or email + 6-digit verification code is required.',
-      });
-    } catch (err) {
-      const status = err instanceof AuthValidationError ? err.statusCode : 400;
-      return res.status(status).json({ error: (err as Error).message });
-    }
-  });
+  app.post('/api/auth/verify-email', (_req, res) => res.status(410).json({
+    error: 'Please use the Supabase email confirmation link and then sign in.',
+  }));
 
   app.get('/api/user/dashboard-stats', (req, res) => {
     const user = getAuthUser(req);
