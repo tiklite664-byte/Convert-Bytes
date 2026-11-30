@@ -1326,6 +1326,17 @@ export async function createApp(): Promise<express.Express> {
     }
   };
 
+  // Read-only Supabase identity probe; does not create or migrate legacy accounts.
+  app.get('/api/auth/supabase/session', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const header = req.get('authorization') || '';
+    const match = /^Bearer ([A-Za-z0-9._-]+)$/.exec(header);
+    if (!match) return res.status(401).json({ error: 'Authentication required.' });
+    const identity = await verifySupabaseIdentity(match[1]);
+    if (!identity) return res.status(401).json({ error: 'Invalid or expired session.' });
+    return res.json({ user: { id: identity.id, email: identity.email } });
+  });
+
   app.get('/api/auth/providers', (_req, res) => {
     const firebaseApiKey = readFirebaseWebApiKey();
     const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim() || '';
