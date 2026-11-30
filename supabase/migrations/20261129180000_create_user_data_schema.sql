@@ -36,13 +36,15 @@ create table if not exists public.user_presets (
 create table if not exists public.user_conversion_history (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
-  -- Minimize personal data: filenames and raw error messages are intentionally omitted.
+  -- Metadata only; actual source/output file bytes are never stored in this table.
+  filename text not null default 'file' check (char_length(filename) <= 200),
   from_format text not null check (char_length(from_format) between 1 and 16),
   to_format text not null check (char_length(to_format) between 1 and 16),
   size_bytes bigint not null default 0 check (size_bytes >= 0),
   success boolean not null default false,
   duration_ms integer not null default 0 check (duration_ms >= 0),
   engine_used text not null default 'converter' check (char_length(engine_used) <= 80),
+  error text check (error is null or char_length(error) <= 160),
   created_at timestamptz not null default now()
 );
 
