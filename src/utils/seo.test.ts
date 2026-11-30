@@ -563,8 +563,8 @@ test('buildSitemapXml includes optional lastmod for every URL defaulting to curr
   assert.equal([...omittedXml.matchAll(/<url>/g)].length, urlCount);
 });
 
-test('all 30 POPULAR_CONVERSION_LINKS resolve cleanly, emit FAQPage + WebApplication JSON-LD, appear in sitemap, and injectSeoIntoHtml is idempotent', () => {
-  assert.equal(POPULAR_CONVERSION_LINKS.length, 30);
+test('all 32 POPULAR_CONVERSION_LINKS resolve cleanly, emit FAQPage + WebApplication JSON-LD, appear in sitemap, and injectSeoIntoHtml is idempotent', () => {
+  assert.equal(POPULAR_CONVERSION_LINKS.length, 32);
   const origin = 'https://www.convertb.com';
   const xml = buildSitemapXml(origin);
   const seenHrefs = new Set<string>();
@@ -642,7 +642,7 @@ test('priority conversion pages have dedicated metadata and remain prominent in 
     POPULAR_CONVERSION_LINKS.slice(0, 4).map((item) => item.href),
     ['/pdf-to-docx', '/docx-to-pdf', '/wav-to-mp3', '/mp4-to-mp3']
   );
-  assert.equal(POPULAR_CONVERSION_LINKS.length, 30);
+  assert.equal(POPULAR_CONVERSION_LINKS.length, 32);
 
   const homeMeta = buildSeoMetadata(resolveAppRoute('/'), origin);
   assert.equal(homeMeta.description.includes('in your browser'), false);
@@ -665,4 +665,20 @@ test('priority conversion pages have dedicated metadata and remain prominent in 
       `Expected high sitemap priority for ${path}`
     );
   }
+});
+
+
+test('priority conversion copy is specific and unsupported HEIC does not promise conversion', () => {
+  const origin = 'https://www.convertb.com';
+  const cases = [['/avif-to-jpg', 'transparency'], ['/avif-to-png', 'lossless'], ['/m4a-to-mp3', 'bitrate'], ['/webm-to-mp4', 'H.264']] as const;
+  for (const [path, detail] of cases) {
+    const meta = buildSeoMetadata(resolveAppRoute(path), origin);
+    assert.ok(meta.heroLead.includes(detail) || meta.faqItems.some(f => f.answer.includes(detail)));
+    assert.ok(!meta.heroLead.includes('preserving structure, fonts'));
+    assert.ok(meta.robots?.startsWith('index, follow'));
+  }
+  const unsupported = buildSeoMetadata(resolveAppRoute('/heic-to-png'), origin);
+  assert.ok(unsupported.robots?.startsWith('noindex'));
+  assert.equal(unsupported.howToSteps.length, 0);
+  assert.ok(unsupported.faqItems.some(f => f.answer.includes('not currently available')));
 });
