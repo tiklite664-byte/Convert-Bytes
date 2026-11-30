@@ -136,7 +136,6 @@ export async function fetchPublicUrl(rawUrl: string, options: {
       signal: options.signal,
       agent: false,
       family: target.family,
-      autoSelectFamily: false,
       lookup: (_hostname, _options, callback) => callback(null, target.address, target.family),
     }, (incoming) => {
       try {
