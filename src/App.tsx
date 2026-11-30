@@ -158,7 +158,24 @@ export default function App() {
     footerAdHtml: string;
     sidebarAdHtml: string;
   } | null>(null);
-  const [adminSession, setAdminSession] = useState<StandaloneAdminSession | null>(null);
+  const [adminSession, setAdminSession] = useState<StandaloneAdminSession | null>(() => {
+    try {
+      const raw = sessionStorage.getItem('cc_admin_session');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as Partial<StandaloneAdminSession>;
+      if (
+        typeof parsed.token === 'string' &&
+        parsed.token.startsWith('cc_adm_v1.') &&
+        typeof parsed.username === 'string' &&
+        (parsed.mode === 'env' || parsed.mode === 'claimed')
+      ) {
+        return parsed as StandaloneAdminSession;
+      }
+    } catch {
+      // Ignore invalid or unavailable session storage.
+    }
+    return null;
+  });
   const [currentUser, setCurrentUser] = useState<{
     email: string;
     username?: string;
@@ -265,9 +282,36 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  useEffect(() => {
+    if (!adminSession?.token) return;
+    let cancelled = false;
+    fetch('/api/admin/auth/status', {
+      headers: { Authorization: `Bearer ${adminSession.token}` },
+    })
+      .then(async (resp) => {
+        if (!resp.ok) throw new Error('Admin session check failed.');
+        const status = await resp.json();
+        if (!status.authenticated) throw new Error('Admin session expired.');
+      })
+      .catch(() => {
+        if (cancelled) return;
+        sessionStorage.removeItem('cc_admin_session');
+        setAdminSession(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [adminSession?.token]);
+
+  const handleAdminAuthenticated = useCallback((session: StandaloneAdminSession) => {
+    sessionStorage.setItem('cc_admin_session', JSON.stringify(session));
+    setAdminSession(session);
+  }, []);
+
   const handleAdminLogout = useCallback(async () => {
     const tok = adminSession?.token;
     setAdminSession(null);
+    sessionStorage.removeItem('cc_admin_session');
     if (tok) {
       try {
         await fetch('/api/admin/auth/logout', {
@@ -984,7 +1028,7 @@ export default function App() {
     return (
       <div className="min-h-screen flex flex-col bg-[#fafafa] dark:bg-[#121212] text-neutral-900 dark:text-neutral-100">
         {!adminSession ? (
-          <AdminGate onAuthenticated={setAdminSession} onNavigate={navigateTo} />
+          <AdminGate onAuthenticated={handleAdminAuthenticated} onNavigate={navigateTo} />
         ) : (
           <AdminDashboard
             key={adminSession.username}
