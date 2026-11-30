@@ -1,4 +1,8 @@
 import net from 'node:net';
+import { lookup } from 'node:dns/promises';
+import http from 'node:http';
+import https from 'node:https';
+import { Readable } from 'node:stream';
 import { type ConversionOptions, parseTrimTimestampSeconds } from '../utils/conversionLogic';
 
 /**
@@ -84,6 +88,75 @@ function isPrivateIpv4(ip: string): boolean {
   if (a === 198 && (b === 18 || b === 19)) return true; // Benchmarking
   if (a >= 224) return true; // Multicast / reserved
   return false;
+}
+
+/** Resolve once, reject non-public DNS answers and pin the actual socket to a checked IP. */
+export async function resolvePublicAddress(
+  hostname: string,
+  resolver: (host: string) => Promise<Array<{ address: string; family: number }>> =
+    (host) => lookup(host, { all: true, verbatim: true })
+): Promise<{ address: string; family: 4 | 6 }> {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.+$/, '');
+  if (isPrivateHost(host)) throw new Error('Private or loopback network URLs are blocked.');
+  const literal = net.isIP(host);
+  const addresses = literal ? [{ address: host, family: literal }] : await resolver(host);
+  if (!addresses.length || addresses.some(({ address, family }) => {
+    if (net.isIP(address) !== family || isPrivateHost(address)) return true;
+    if (family === 6) {
+      const canonical = new URL('http://[' + address + ']').hostname.slice(1, -1);
+      // Allow only global unicast; block transition/documentation prefixes.
+      return isPrivateHost(canonical) || !/^[23][0-9a-f]{3}:/i.test(canonical) ||
+        /^(2001:db8:|2001:0:|2002:)/i.test(canonical);
+    }
+    return false;
+  })) throw new Error('URL resolves to a private or non-public network address.');
+  const selected = addresses.find((a) => a.family === 4) || addresses[0];
+  return { address: selected.address, family: selected.family as 4 | 6 };
+}
+
+/** HTTP transport for user-supplied URLs; redirects must be validated by the caller. */
+export async function fetchPublicUrl(rawUrl: string, options: {
+  method?: 'GET' | 'POST';
+  headers?: Record<string, string>;
+  body?: string;
+  signal?: AbortSignal;
+  redirect?: 'manual';
+} = {}): Promise<Response> {
+  const url = new URL(rawUrl);
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+    throw new Error('Only public HTTP/HTTPS URLs without credentials are supported.');
+  }
+  const target = await resolvePublicAddress(url.hostname);
+  options.signal?.throwIfAborted();
+  return new Promise<Response>((resolve, reject) => {
+    const transport = url.protocol === 'https:' ? https : http;
+    const request = transport.request(url, {
+      method: options.method || 'GET',
+      headers: { 'Accept-Encoding': 'identity', ...options.headers },
+      signal: options.signal,
+      agent: false,
+      family: target.family,
+      lookup: (_hostname, _options, callback) => callback(null, target.address, target.family),
+    }, (incoming) => {
+      try {
+        const status = incoming.statusCode || 502;
+        const headers = new Headers();
+        for (const [key, value] of Object.entries(incoming.headers)) {
+          if (typeof value === 'string') headers.set(key, value);
+          else if (Array.isArray(value)) for (const item of value) headers.append(key, item);
+        }
+        const noBody = status === 204 || status === 205 || status === 304;
+        if (noBody) incoming.resume();
+        const body = noBody ? null : Readable.toWeb(incoming) as unknown as ReadableStream<Uint8Array>;
+        resolve(new Response(body, { status, headers }));
+      } catch (error) {
+        incoming.destroy();
+        reject(error);
+      }
+    });
+    request.on('error', reject);
+    request.end(options.body);
+  });
 }
 
 /**

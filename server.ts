@@ -9,7 +9,7 @@ import multer from 'multer';
 import { v4 as uuidv4 } from 'uuid';
 import sharp from 'sharp';
 import { FFMPEG_BIN, runRealConversion, getMimeType, mergePdfFiles } from './src/server/converter';
-import { formatContentDisposition, isPrivateHost, sanitizeConversionOptions } from './src/server/urlSafety';
+import { fetchPublicUrl, formatContentDisposition, isPrivateHost, sanitizeConversionOptions } from './src/server/urlSafety';
 import { renderBlogCoverPng } from './src/server/blogCoverGenerator';
 import { getOrCreateSampleFile, SAMPLE_CATALOG } from './src/server/samples';
 import { readStats, recordConversionStat } from './src/server/stats';
@@ -59,6 +59,7 @@ import {
   SUPABASE_URL,
   supabaseAuthRequest,
   getVerifiedSupabaseUser,
+  isAdminEmail,
   finishSupabaseSession,
   getUserByApiKey,
   getUserById,
@@ -247,12 +248,13 @@ async function fetchUrlToFile(rawUrl: string, destDir: string): Promise<{ filePa
   try {
     let resp: Response | null = null;
     for (let hop = 0; hop < 6; hop++) {
-      resp = await fetch(currentUrl.toString(), {
+      resp = await fetchPublicUrl(currentUrl.toString(), {
         signal: controller.signal,
         redirect: 'manual',
       });
       if (resp.status >= 300 && resp.status < 400) {
         const location = resp.headers.get('location');
+        await resp.body?.cancel();
         if (!location) {
           throw new Error(`Remote server returned redirect HTTP ${resp.status} without a Location header.`);
         }
@@ -278,19 +280,17 @@ async function fetchUrlToFile(rawUrl: string, destDir: string): Promise<{ filePa
     }
 
     if (!resp || !resp.ok) {
+      await resp?.body?.cancel();
       throw new Error(`Remote server returned HTTP ${resp?.status ?? 'error'} for ${currentUrl.hostname}.`);
     }
 
     const maxBytes = getMaxUploadBytes();
     const contentLen = Number(resp.headers.get('content-length') || '0');
     if (Number.isFinite(contentLen) && contentLen > maxBytes) {
+      await resp.body?.cancel();
       throw new Error(`Remote file exceeds ${getPlatformSettings().maxUploadMb} MB limit.`);
     }
 
-    const arrayBuf = await resp.arrayBuffer();
-    if (arrayBuf.byteLength > maxBytes) {
-      throw new Error(`Remote file exceeds ${getPlatformSettings().maxUploadMb} MB limit.`);
-    }
     const contentType = (resp.headers.get('content-type') || '').toLowerCase();
     const rawBase = path.basename(currentUrl.pathname);
     let safeName = (rawBase || currentUrl.hostname || 'imported-file').replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -309,8 +309,31 @@ async function fetchUrlToFile(rawUrl: string, destDir: string): Promise<{ filePa
       safeName = `${safeName}${inferredExt}`;
     }
     const filePath = path.join(destDir, safeName);
-    fs.writeFileSync(filePath, Buffer.from(arrayBuf));
-    return { filePath, filename: safeName };
+    if (!resp.body) throw new Error('Remote response has no file body.');
+    const reader = resp.body.getReader();
+    let handle: fs.promises.FileHandle | undefined;
+    let written = 0;
+    try {
+      handle = await fs.promises.open(filePath, 'wx');
+      while (true) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        written += chunk.value.byteLength;
+        if (written > maxBytes) throw new Error(`Remote file exceeds ${getPlatformSettings().maxUploadMb} MB limit.`);
+        await handle.writeFile(chunk.value);
+      }
+      await handle.close();
+      return { filePath, filename: safeName };
+    } catch (err) {
+      await reader.cancel().catch(() => {});
+      if (handle) {
+        await handle.close().catch(() => {});
+        await fs.promises.unlink(filePath).catch(() => {});
+      }
+      throw err;
+    } finally {
+      reader.releaseLock();
+    }
   } finally {
     clearTimeout(timer);
   }
@@ -1059,13 +1082,14 @@ export async function createApp(): Promise<express.Express> {
             webhookDispatched = true;
             const whController = new AbortController();
             const whTimer = setTimeout(() => whController.abort(), 5000);
-            fetch(parsedWh.toString(), {
+            fetchPublicUrl(parsedWh.toString(), {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ event: 'job.finished', data: responsePayload.data }),
               redirect: 'manual',
               signal: whController.signal,
             })
+              .then((r) => r.body?.cancel())
               .catch(() => {})
               .finally(() => clearTimeout(whTimer));
           }
@@ -1279,15 +1303,16 @@ export async function createApp(): Promise<express.Express> {
         if (!['http:', 'https:'].includes(parsed.protocol) || isPrivateHost(parsed.hostname)) continue;
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 5000);
-        fetch(parsed.toString(), {
+        fetchPublicUrl(parsed.toString(), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ event, data, timestamp: new Date().toISOString() }),
           redirect: 'manual',
           signal: controller.signal,
         })
-          .then((r) => {
+          .then(async (r) => {
             markWebhookTriggered(userId, hook.id, r.status);
+            await r.body?.cancel();
           })
           .catch(() => {
             markWebhookTriggered(userId, hook.id, 0);
@@ -1550,7 +1575,7 @@ export async function createApp(): Promise<express.Express> {
     let deliveryError: string | undefined;
 
     try {
-      const resp = await fetch(parsed.toString(), {
+      const resp = await fetchPublicUrl(parsed.toString(), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1565,6 +1590,7 @@ export async function createApp(): Promise<express.Express> {
         signal: controller.signal,
       });
       statusCode = resp.status;
+      await resp.body?.cancel();
       ok = resp.status >= 200 && resp.status < 400;
       if (!ok) {
         deliveryError = `Remote server responded with HTTP ${resp.status}.`;
@@ -1610,98 +1636,32 @@ export async function createApp(): Promise<express.Express> {
     return '';
   }
 
-  function getAdminSessionFromReq(req: express.Request): AdminSessionRecord | null {
+  async function getAdminSessionFromReq(req: express.Request): Promise<AdminSessionRecord | null> {
     const token = extractAdminTokenFromReq(req);
-    return getAdminSession(token);
+    if (!token) return null;
+    try {
+      const user = await getVerifiedSupabaseUser(token);
+      if (!user.emailVerified || !isAdminEmail(user.email)) return null;
+      return { token, username: user.email, mode: 'env', createdAt: Date.now(), expiresAt: Date.now() };
+    } catch { return null; }
   }
 
-  function requireAdmin(
-    req: express.Request,
-    res: express.Response,
-    next: express.NextFunction
-  ) {
-    const session = getAdminSessionFromReq(req);
-    if (!session) {
-      return res.status(401).json({ error: 'Administrator sign-in required.' });
-    }
+  async function requireAdmin(req: express.Request, res: express.Response, next: express.NextFunction) {
+    const session = await getAdminSessionFromReq(req);
+    if (!session) return res.status(401).json({ error: 'Verified administrator account required.' });
     (req as express.Request & { adminSession?: AdminSessionRecord }).adminSession = session;
     return next();
   }
 
-  app.get('/api/admin/auth/status', (req, res) => {
-    const session = getAdminSessionFromReq(req);
-    const mode = getAdminAuthMode();
-    return res.json({
-      mode,
-      authenticated: Boolean(session),
-      username: session?.username || null,
-      defaultUsername: mode === 'unclaimed' ? getAdminDefaultUsernameHint() : 'admin',
-    });
+  app.get('/api/admin/auth/status', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const session = await getAdminSessionFromReq(req);
+    return res.json({ mode: 'env', authenticated: Boolean(session), username: session?.username || null });
   });
-
-  app.post('/api/admin/auth/setup', (req, res) => {
-    try {
-      const { username, password } = req.body as { username?: string; password?: string };
-      const result = claimAdminCredentials(username, password);
-      return res.json({
-        success: true,
-        token: result.token,
-        username: result.username,
-        mode: result.mode,
-      });
-    } catch (err) {
-      const status = err instanceof AdminAuthError ? err.statusCode : 400;
-      return res.status(status).json({ error: (err as Error).message });
-    }
-  });
-
-  app.post('/api/admin/auth/login', (req, res) => {
-    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-    const rate = checkAdminLoginRateLimit(clientIp);
-    if (!rate.allowed) {
-      return res.status(429).json({
-        error: `Too many failed administrator sign-in attempts. Retry in ${rate.retryAfterSeconds || 60}s.`,
-      });
-    }
-    try {
-      const { username, password } = req.body as { username?: string; password?: string };
-      const result = loginAdminWithCredentials(username, password);
-      clearAdminLoginFailures(clientIp);
-      return res.json({
-        success: true,
-        token: result.token,
-        username: result.username,
-        mode: result.mode,
-      });
-    } catch (err) {
-      recordAdminLoginFailure(clientIp);
-      const status = err instanceof AdminAuthError ? err.statusCode : 401;
-      return res.status(status).json({ error: (err as Error).message });
-    }
-  });
-
-  app.post('/api/admin/auth/logout', (req, res) => {
-    const token = extractAdminTokenFromReq(req);
-    if (token) {
-      revokeAdminSession(token);
-    }
-    return res.json({ success: true });
-  });
-
-  app.post('/api/admin/auth/password', requireAdmin, (req, res) => {
-    try {
-      const { currentPassword, newPassword, newUsername } = req.body as {
-        currentPassword?: string;
-        newPassword?: string;
-        newUsername?: string;
-      };
-      const updated = updateClaimedAdminCredentials(currentPassword, newPassword, newUsername);
-      return res.json({ success: true, username: updated.username });
-    } catch (err) {
-      const status = err instanceof AdminAuthError ? err.statusCode : 400;
-      return res.status(status).json({ error: (err as Error).message });
-    }
-  });
+  app.post('/api/admin/auth/setup', (_req, res) => res.status(403).json({ error: 'Public administrator setup is disabled.' }));
+  app.post('/api/admin/auth/login', (_req, res) => res.status(410).json({ error: 'Sign in using your authorized Supabase account.' }));
+  app.post('/api/admin/auth/logout', (_req, res) => res.json({ success: true }));
+  app.post('/api/admin/auth/password', requireAdmin, (_req, res) => res.status(410).json({ error: 'Passwords are managed by Supabase Auth.' }));
 
   // Public 1st-party ad impression & click tracking endpoint
   app.post('/api/ads/event', (req, res) => {
@@ -1869,7 +1829,7 @@ export async function createApp(): Promise<express.Express> {
 
     const visitorTelemetry = getVisitorTelemetryPayload();
     const origin = getRequestOrigin(req);
-    const sitemapXml = buildSitemapXml(origin);
+    const sitemapXml = buildSitemapXml(origin, { includeLastmod: false });
     const indexedUrlCount = (sitemapXml.match(/<loc>/g) || []).length;
     const indexHtmlRaw = fs.existsSync(path.resolve(process.cwd(), 'index.html'))
       ? fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8')
@@ -2144,7 +2104,7 @@ export async function createApp(): Promise<express.Express> {
         'X-Robots-Tag': 'noindex',
         'Cache-Control': 'public, max-age=3600',
       })
-      .send(buildSitemapXml(getRequestOrigin(req)));
+      .send(buildSitemapXml(getRequestOrigin(req), { includeLastmod: false }));
   });
 
   app.get(/^\/blog-cover\/([a-z0-9._-]+)\.png$/i, (req, res) => {

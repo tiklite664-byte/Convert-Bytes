@@ -66,6 +66,19 @@ test('recordConversionEvent stores real events without synthetic failure bootstr
   assert.equal(updated.filter((e) => !e.success).length, 0);
 });
 
+test('conversion analytics never retain account identifiers', () => {
+  const storePath = makeTempEventsFile();
+  const event = recordConversionEvent({
+    fromFormat: 'pdf', toFormat: 'jpg', sizeBytes: 123, success: true,
+    durationMs: 10, engineUsed: 'test', userId: 'private-account-id',
+  }, storePath);
+  assert.equal(event.userId, undefined);
+  assert.equal(event.isGuest, false);
+  assert.ok(!fs.readFileSync(storePath, 'utf8').includes('private-account-id'));
+  fs.writeFileSync(storePath, JSON.stringify([{ ...event, userId: 'old-id' }]));
+  assert.equal(getAllConversionEvents(10, storePath)[0].userId, undefined);
+});
+
 test('active in-progress conversion tracking handles start, list, and end', () => {
   const testId = `test-job-${Date.now()}`;
   recordActiveConversionStart(testId, 'docx', 'pdf', 50000);
