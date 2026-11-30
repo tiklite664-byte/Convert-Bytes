@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatContentDisposition, isPrivateHost, sanitizeConversionOptions } from './urlSafety';
+import { formatContentDisposition, isPrivateHost, sanitizeConversionOptions, resolvePublicAddress, fetchPublicUrl } from './urlSafety';
 import { isEmailDeliveryConfigured } from './mailer';
 
 test('isPrivateHost blocks loopback, private IPv4/IPv6, CGNAT, link-local, and brackets', () => {
@@ -40,6 +40,17 @@ test('isPrivateHost blocks loopback, private IPv4/IPv6, CGNAT, link-local, and b
   for (const host of allowed) {
     assert.equal(isPrivateHost(host), false, `Expected ${host} to be allowed`);
   }
+});
+
+test('public URL transport rejects private DNS targets, mixed DNS answers and IPv6 tunnels', async () => {
+  await assert.rejects(resolvePublicAddress('host.example', async () => [{ address: '127.0.0.1', family: 4 }]), /private/);
+  await assert.rejects(resolvePublicAddress('host.example', async () => [
+    { address: '8.8.8.8', family: 4 }, { address: '192.168.0.1', family: 4 },
+  ]), /private/);
+  await assert.rejects(resolvePublicAddress('host.example', async () => [{ address: '2002:7f00:1::', family: 6 }]), /non-public/);
+  await assert.rejects(fetchPublicUrl('http://127.0.0.1/'), /private/i);
+  await assert.rejects(fetchPublicUrl('https://user:password@example.com/'), /credentials/);
+  assert.deepEqual(await resolvePublicAddress('host.example', async () => [{ address: '8.8.8.8', family: 4 }]), { address: '8.8.8.8', family: 4 });
 });
 
 test('formatContentDisposition neutralizes control characters and quotes while encoding UTF-8', () => {
