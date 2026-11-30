@@ -45,16 +45,6 @@ import {
 import { formatBytes, getCatalogSummary } from '../utils/conversionLogic';
 
 const ADMIN_CATALOG_FALLBACK = getCatalogSummary();
-import {
-  auth,
-  fetchFirestoreAdmins,
-  fetchFirestoreAllUsers,
-  grantFirestoreAdmin,
-  revokeFirestoreAdmin,
-  type FirestoreAdminRoleRecord,
-  type FirestoreUserDirectoryRecord,
-} from '../utils/firebase';
-
 export interface StandaloneAdminSession {
   token: string;
   username: string;
@@ -339,228 +329,37 @@ function formatDateTime(ms: number): string {
   }
 }
 
-export function AdminGate({
-  onAuthenticated,
-  onNavigate,
-}: {
+export function AdminGate({ onAuthenticated, onNavigate }: {
   onAuthenticated: (session: StandaloneAdminSession) => void;
   onNavigate: (path: string) => void;
 }) {
-  const [statusLoading, setStatusLoading] = useState(true);
-  const [authMode, setAuthMode] = useState<'env' | 'claimed' | 'unclaimed'>('claimed');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/admin/auth/status')
-      .then(async (resp) => {
-        if (cancelled) return;
-        if (resp.ok) {
-          const data = (await resp.json()) as {
-            mode?: 'env' | 'claimed' | 'unclaimed';
-            defaultUsername?: string;
-          };
-          const resolvedMode = data.mode || 'claimed';
-          setAuthMode(resolvedMode);
-          setUsername('');
-          setPassword('');
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setError('Could not reach admin authentication service.');
-      })
-      .finally(() => {
-        if (!cancelled) setStatusLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const unlock = async () => {
     setError('');
-
-    if (authMode === 'unclaimed') {
-      if (password.length < 6) {
-        setError('Password must be at least 6 characters.');
-        return;
-      }
-      if (password !== confirmPassword) {
-        setError('Passwords do not match.');
-        return;
-      }
-    }
-
-    setSubmitting(true);
+    const token = localStorage.getItem('cc_token');
+    if (!token) { onNavigate('/login'); return; }
+    setBusy(true);
     try {
-      const endpoint = authMode === 'unclaimed' ? '/api/admin/auth/setup' : '/api/admin/auth/login';
-      const resp = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: username.trim(), password }),
-      });
-      const data = await resp.json();
-      if (!resp.ok) {
-        throw new Error(data.error || 'Authentication failed.');
-      }
-      setPassword('');
-      setConfirmPassword('');
-      onAuthenticated({
-        token: data.token,
-        username: data.username,
-        mode: data.mode || 'claimed',
-      });
-    } catch (err) {
-      setError((err as Error).message || 'Unable to sign in.');
-    } finally {
-      setSubmitting(false);
-    }
+      const response = await fetch('/api/admin/auth/status', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+      const data = await response.json();
+      if (!response.ok || !data.authenticated || typeof data.username !== 'string') throw new Error('This account is not authorized to access the administrator console.');
+      onAuthenticated({ token, username: data.username, mode: 'env' });
+    } catch (err) { setError((err as Error).message || 'Could not verify administrator access.'); }
+    finally { setBusy(false); }
   };
-
   return (
-    <div className="min-h-[78vh] flex items-center justify-center px-5 py-16 bg-[#fafafa] dark:bg-[#121212]">
-      <div className="max-w-md w-full bg-white dark:bg-[#181818] border border-neutral-200 dark:border-white/[0.08] rounded-2xl p-8 shadow-sm">
-        <div className="flex items-center justify-between mb-5">
-          <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.14em] text-[#b5302d] dark:text-[#e05b57]">
-            <Shield className="w-4 h-4" />
-            <span>Private Admin Console</span>
-          </div>
-          <span className="text-[11px] font-mono text-neutral-400 dark:text-neutral-500">
-            {statusLoading ? '...' : authMode === 'unclaimed' ? 'First-Run Setup' : 'Locked'}
-          </span>
-        </div>
-
-        <h1 className="font-display text-2xl font-bold text-neutral-900 dark:text-white tracking-tight">
-          {authMode === 'unclaimed' ? 'Claim Private Admin Access' : 'Administrator Sign-In'}
-        </h1>
-        <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1.5 leading-relaxed">
-          {authMode === 'unclaimed'
-            ? 'Set your private administrator username and password once. Credentials are hashed on the server and remain exclusive to /admin.'
-            : 'Enter your private administrator credentials to unlock platform governance.'}
-        </p>
-
-        {statusLoading ? (
-          <div className="py-10 text-center text-xs text-neutral-500 dark:text-neutral-400">
-            Checking administrator security state...
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            {error && (
-              <div
-                role="alert"
-                className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-500/30 text-xs text-red-700 dark:text-red-200 flex items-center gap-2"
-              >
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <div>
-              <label
-                htmlFor="admin-gate-username"
-                className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5"
-              >
-                Admin Username
-              </label>
-              <input
-                id="admin-gate-username"
-                type="text"
-                required
-                autoComplete="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Type your administrator username"
-                className="w-full px-3.5 py-2.5 rounded-lg bg-neutral-50 dark:bg-[#141414] border border-neutral-300 dark:border-white/15 text-sm text-neutral-900 dark:text-white outline-none focus:border-[#b5302d]"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="admin-gate-password"
-                className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5"
-              >
-                Password
-              </label>
-              <div className="relative">
-                <input
-                  id="admin-gate-password"
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  minLength={6}
-                  autoComplete={authMode === 'unclaimed' ? 'new-password' : 'current-password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Type your administrator password"
-                  className="w-full pl-3.5 pr-10 py-2.5 rounded-lg bg-neutral-50 dark:bg-[#141414] border border-neutral-300 dark:border-white/15 text-sm text-neutral-900 dark:text-white outline-none focus:border-[#b5302d]"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 cursor-pointer"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            {authMode === 'unclaimed' && (
-              <div>
-                <label
-                  htmlFor="admin-gate-confirm"
-                  className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5"
-                >
-                  Confirm Password
-                </label>
-                <input
-                  id="admin-gate-confirm"
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  minLength={6}
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Repeat administrator password"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-neutral-50 dark:bg-[#141414] border border-neutral-300 dark:border-white/15 text-sm text-neutral-900 dark:text-white outline-none focus:border-[#b5302d]"
-                />
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full py-2.5 px-4 rounded-lg bg-[#b5302d] hover:bg-[#9b2724] text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
-            >
-              <Lock className="w-4 h-4" />
-              <span>
-                {submitting
-                  ? 'Verifying...'
-                  : authMode === 'unclaimed'
-                    ? 'Save Credentials & Enter'
-                    : 'Unlock Admin Console'}
-              </span>
-            </button>
-
-            <div className="pt-2 text-center">
-              <button
-                type="button"
-                onClick={() => onNavigate('/')}
-                className="inline-flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Return to Converter</span>
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
-    </div>
+    <main className="min-h-[78vh] flex items-center justify-center px-5 py-16">
+      <section className="max-w-md w-full bg-[#181818] border border-white/10 rounded-2xl p-8 space-y-5 text-white">
+        <ShieldCheck className="w-8 h-8 text-[#e05b57]" />
+        <h1 className="text-2xl font-bold">Administrator Sign-In</h1>
+        <p className="text-sm text-neutral-400">Sign in with an authorized, verified Convert Bytes account. Administrator access is checked on the server.</p>
+        {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
+        <button type="button" disabled={busy} onClick={() => void unlock()} className="w-full rounded-lg bg-[#b5302d] p-3 font-semibold disabled:opacity-50">{busy ? 'Verifying…' : 'Verify administrator access'}</button>
+        <button type="button" onClick={() => onNavigate('/login')} className="w-full text-sm text-neutral-300">Sign in with another account</button>
+        <button type="button" onClick={() => onNavigate('/')} className="w-full text-sm text-neutral-400">Return to converter</button>
+      </section>
+    </main>
   );
 }
 
@@ -601,14 +400,6 @@ export function AdminDashboard({
   const [confirmPurge, setConfirmPurge] = useState<'all' | 'expired' | null>(null);
   const [purgingJobs, setPurgingJobs] = useState(false);
 
-  // Firestore directory
-  const [fsLoading, setFsLoading] = useState(false);
-  const [fsError, setFsError] = useState('');
-  const [fsUsers, setFsUsers] = useState<FirestoreUserDirectoryRecord[]>([]);
-  const [fsAdmins, setFsAdmins] = useState<FirestoreAdminRoleRecord[]>([]);
-  const [fsBusyUid, setFsBusyUid] = useState<string | null>(null);
-  const [showFirestoreSection, setShowFirestoreSection] = useState(false);
-
   // Platform settings form
   const [maxUploadMb, setMaxUploadMb] = useState(150);
   const [retentionMinutes, setRetentionMinutes] = useState(15);
@@ -638,7 +429,7 @@ export function AdminDashboard({
     setTimeout(() => setToast(null), 3500);
   };
 
-  const getToken = useCallback(() => adminSession.token, [adminSession.token]);
+  const getToken = useCallback(() => localStorage.getItem('cc_token') || '', []);
 
   const fetchAdminData = useCallback(
     async (silent = false) => {
@@ -702,34 +493,9 @@ export function AdminDashboard({
     [getToken, onLogout]
   );
 
-  const loadFirestoreDirectory = useCallback(async () => {
-    setFsError('');
-    if (!auth.currentUser?.uid || !auth.currentUser.emailVerified) {
-      setFsUsers([]);
-      setFsAdmins([]);
-      return;
-    }
-    setFsLoading(true);
-    try {
-      const [uList, aList] = await Promise.all([fetchFirestoreAllUsers(), fetchFirestoreAdmins()]);
-      setFsUsers(uList);
-      setFsAdmins(aList);
-    } catch (err) {
-      setFsError((err as Error).message || 'Firestore directory query denied.');
-    } finally {
-      setFsLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
     void fetchAdminData(false);
   }, [fetchAdminData]);
-
-  useEffect(() => {
-    if (showFirestoreSection) {
-      void loadFirestoreDirectory();
-    }
-  }, [showFirestoreSection, loadFirestoreDirectory]);
 
   // DATE-RANGE ANALYTICS ENGINE (Strict real data, no invented stats)
   const dateRangeData = useMemo(() => {
@@ -1302,32 +1068,6 @@ export function AdminDashboard({
     }
   };
 
-  const handleGrantFsAdmin = async (uid: string, email: string) => {
-    setFsBusyUid(uid);
-    try {
-      await grantFirestoreAdmin(uid, email);
-      notify(`Granted Firestore admin role to ${email}.`);
-      await loadFirestoreDirectory();
-    } catch (err) {
-      notify((err as Error).message, false);
-    } finally {
-      setFsBusyUid(null);
-    }
-  };
-
-  const handleRevokeFsAdmin = async (uid: string, email: string) => {
-    setFsBusyUid(uid);
-    try {
-      await revokeFirestoreAdmin(uid);
-      notify(`Revoked Firestore admin role from ${email}.`);
-      await loadFirestoreDirectory();
-    } catch (err) {
-      notify((err as Error).message, false);
-    } finally {
-      setFsBusyUid(null);
-    }
-  };
-
   const filteredUsers = useMemo(() => {
     const q = userSearch.trim().toLowerCase();
     return users.filter((u) => {
@@ -1343,7 +1083,6 @@ export function AdminDashboard({
     });
   }, [users, userSearch, userFilter]);
 
-  const fsAdminUidSet = useMemo(() => new Set(fsAdmins.map((a) => a.uid)), [fsAdmins]);
 
   // Sidebar navigation items
   const sidebarItems: Array<{ id: AdminTab; label: string; icon: typeof Activity; badge?: string }> = [
@@ -3315,14 +3054,7 @@ export function AdminDashboard({
                       Inspect user accounts, manage administrator grants, and enforce suspensions.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowFirestoreSection((prev) => !prev)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/10 text-xs font-medium text-white transition-colors cursor-pointer"
-                  >
-                    <Database className="w-3.5 h-3.5 text-[#e05b57]" />
-                    <span>{showFirestoreSection ? 'Hide Firestore Directory' : 'View Firestore Directory'}</span>
-                  </button>
+
                 </div>
 
                 {/* Search & Filters */}
@@ -3475,83 +3207,6 @@ export function AdminDashboard({
                   )}
                 </div>
 
-                {/* Firestore Directory (Sub-section) */}
-                {showFirestoreSection && (
-                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-5 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h2 className="text-sm font-bold text-white">Live Firestore Users Directory</h2>
-                        <p className="text-xs text-neutral-400">Authenticated via Firebase RBAC security rules</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => void loadFirestoreDirectory()}
-                        disabled={fsLoading}
-                        className="px-3 py-1.5 rounded bg-white/10 text-xs font-medium text-white hover:bg-white/15 cursor-pointer disabled:opacity-50"
-                      >
-                        {fsLoading ? 'Syncing...' : 'Reload Firestore'}
-                      </button>
-                    </div>
-
-                    {fsError && (
-                      <div className="p-3 rounded-lg bg-red-950/40 border border-red-500/30 text-xs text-red-300">
-                        {fsError}
-                      </div>
-                    )}
-
-                    {fsUsers.length === 0 ? (
-                      <div className="py-8 text-center text-xs text-neutral-500 border border-dashed border-white/10 rounded-lg">
-                        {fsLoading ? 'Fetching Firestore records...' : 'No external Firestore records found or not logged in with Firebase Auth.'}
-                      </div>
-                    ) : (
-                      <div className="overflow-x-auto rounded border border-white/10">
-                        <table className="w-full text-left text-xs font-mono">
-                          <thead className="bg-white/[0.04] text-neutral-400 border-b border-white/10">
-                            <tr>
-                              <th className="py-2 px-3">Email</th>
-                              <th className="py-2 px-3">UID</th>
-                              <th className="py-2 px-3">Firestore Admin</th>
-                              <th className="py-2 px-3 text-right">Action</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-white/[0.05]">
-                            {fsUsers.map((fu) => {
-                              const isPrimary = fu.email.toLowerCase() === 'tikfyp60@gmail.com';
-                              const isFsAdmin = isPrimary || fsAdminUidSet.has(fu.uid);
-                              return (
-                                <tr key={fu.uid}>
-                                  <td className="py-2 px-3 text-white font-sans">{fu.email}</td>
-                                  <td className="py-2 px-3 text-neutral-500">{fu.uid}</td>
-                                  <td className="py-2 px-3">
-                                    <span className={isFsAdmin ? 'text-red-400 font-bold' : 'text-neutral-500'}>
-                                      {isFsAdmin ? 'Admin' : 'User'}
-                                    </span>
-                                  </td>
-                                  <td className="py-2 px-3 text-right">
-                                    {!isPrimary && (
-                                      <button
-                                        type="button"
-                                        disabled={fsBusyUid === fu.uid}
-                                        onClick={() =>
-                                          isFsAdmin
-                                            ? void handleRevokeFsAdmin(fu.uid, fu.email)
-                                            : void handleGrantFsAdmin(fu.uid, fu.email)
-                                        }
-                                        className="px-2 py-0.5 rounded bg-white/10 hover:bg-white/15 text-[11px] text-white cursor-pointer"
-                                      >
-                                        {isFsAdmin ? 'Revoke' : 'Grant'}
-                                      </button>
-                                    )}
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                  </div>
-                )}
               </div>
             )}
 
@@ -3775,13 +3430,13 @@ export function AdminDashboard({
                       <span>Rotate Admin Password</span>
                     </h2>
                     <span className="text-[10px] font-mono text-neutral-500 uppercase">
-                      {adminSession.mode === 'env' ? 'Environment Managed' : 'Scrypt Hash'}
+                      {adminSession.mode === 'env' ? 'Supabase Auth' : 'Scrypt Hash'}
                     </span>
                   </div>
 
                   {adminSession.mode === 'env' ? (
                     <p className="text-xs text-neutral-400">
-                      Credentials are configured via server environment variables (<code className="font-mono">ADMIN_USERNAME</code> / <code className="font-mono">ADMIN_PASSCODE</code>).
+                      Administrator credentials are managed by Supabase Auth.
                     </p>
                   ) : (
                     <form onSubmit={handleUpdateAdminPassword} className="space-y-3">
