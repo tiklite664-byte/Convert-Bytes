@@ -136,7 +136,7 @@ export function getAllConversionEvents(limit = 2000, storePath = EVENTS_FILE): C
       const realOnly = parsed.filter(
         (ev): ev is ConversionEventRecord =>
           Boolean(ev && typeof ev === 'object' && typeof ev.id === 'string' && !ev.id.startsWith('hist-'))
-      );
+      ).map(({ userId: _userId, ...event }) => event);
       if (isDefault) cachedEvents = realOnly;
       return realOnly.slice(0, limit);
     }
@@ -183,7 +183,6 @@ export function recordConversionEvent(
     engineUsed: event.engineUsed || 'converter',
     errorReason: parsedError,
     isGuest: event.isGuest ?? (event.userId ? false : true),
-    userId: event.userId,
   };
 
   all.unshift(record);
