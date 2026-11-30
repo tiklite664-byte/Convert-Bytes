@@ -22,13 +22,6 @@ import {
   Zap,
 } from 'lucide-react';
 import { formatBytes } from '../utils/conversionLogic';
-import {
-  auth,
-  deleteFirestorePreset,
-  fetchFirestoreConversions,
-  fetchFirestorePresets,
-  saveFirestorePreset,
-} from '../utils/firebase';
 
 interface DashboardProps {
   currentUser?: {
@@ -179,30 +172,8 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
             : [];
           const serverPresets: UserPreset[] = Array.isArray(data.presets) ? data.presets : [];
 
-          if (auth.currentUser?.uid && auth.currentUser.emailVerified) {
-            const [fbPresets, fbConversions] = await Promise.all([
-              fetchFirestorePresets().catch(() => []),
-              fetchFirestoreConversions().catch(() => []),
-            ]);
-            const mergedPresetsMap = new Map<string, UserPreset>();
-            for (const p of [...serverPresets, ...fbPresets]) {
-              if (!mergedPresetsMap.has(p.id)) mergedPresetsMap.set(p.id, p);
-            }
-            setPresets(Array.from(mergedPresetsMap.values()).sort((a, b) => b.createdAt - a.createdAt));
-
-            const mergedConvMap = new Map<string, RecentConversion>();
-            for (const c of [...serverConversions, ...fbConversions]) {
-              if (!mergedConvMap.has(c.id)) mergedConvMap.set(c.id, c);
-            }
-            setRecentConversions(
-              Array.from(mergedConvMap.values())
-                .sort((a, b) => b.timestamp - a.timestamp)
-                .slice(0, 25)
-            );
-          } else {
-            setRecentConversions(serverConversions);
-            setPresets(serverPresets);
-          }
+          setRecentConversions(serverConversions);
+          setPresets(serverPresets);
 
           if (Array.isArray(data.webhooks)) setWebhooks(data.webhooks);
         }
@@ -289,7 +260,7 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
         throw new Error(data.error || 'Could not save preset.');
       }
       setPresets((prev) => [data.preset, ...prev]);
-      void saveFirestorePreset(data.preset).catch(() => {});
+
       setPresetName('');
       setPresetNotes('');
       showNotification('Conversion preset saved.');
@@ -312,7 +283,7 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
         throw new Error(data.error || 'Failed to delete preset.');
       }
       setPresets(data.presets || []);
-      void deleteFirestorePreset(presetId).catch(() => {});
+
       showNotification('Preset removed.');
     } catch (err) {
       showNotification((err as Error).message, false);
