@@ -1081,6 +1081,10 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
   ];
 
   const PAIR_SEO_OVERRIDES: Record<string, { title: string; h1: string; description: string; heroLead: string }> = {
+    'AVIF->JPG': {"title":"AVIF to JPG Converter Online Free | Convert Bytes","h1":"AVIF to JPG Converter","description":"Convert AVIF images to JPG for easier sharing and compatibility. Adjust JPEG quality and dimensions, then download without a watermark.","heroLead":"Turn AVIF images into widely compatible JPEG photos. Choose the output quality and size before converting; JPG uses lossy compression and does not support transparency."},
+    'AVIF->PNG': {"title":"AVIF to PNG Converter Online Free | Convert Bytes","h1":"AVIF to PNG Converter","description":"Convert AVIF images to PNG for editing and sharing. Create lossless PNG output from decoded images with optional resizing and rotation.","heroLead":"Convert AVIF images into PNG for editing, graphics and wider compatibility. PNG uses lossless compression of the decoded pixels, although the output file may be larger than the AVIF original."},
+    'M4A->MP3': {"title":"M4A to MP3 Converter Online Free | Convert Bytes","h1":"M4A to MP3 Converter","description":"Convert M4A audio to MP3 for wider playback compatibility. Choose bitrate, sample rate, mono or stereo, and trim the audio if needed.","heroLead":"Convert M4A recordings and music into widely playable MP3 files. Adjust bitrate, sample rate and channels, or trim the clip before conversion. Re-encoding cannot recover quality already lost."},
+    'WEBM->MP4': {"title":"WebM to MP4 Converter Online Free | Convert Bytes","h1":"WebM to MP4 Converter","description":"Convert WebM video to MP4 for sharing and playback. Choose resolution, frame rate, codec and compression settings before downloading.","heroLead":"Convert WebM recordings to MP4 for broader device and app compatibility. Use H.264 for common playback support and adjust resolution, frame rate or compression to balance file size and quality."},
     'PDF->DOCX': {
       title: 'PDF to Word Converter Online Free | Convert Bytes',
       h1: 'PDF to Word Converter (PDF to DOCX)',
@@ -1234,10 +1238,10 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     } else {
       title = `${route.from} to ${route.to} Converter | Convert Bytes`;
       description = clampDescription(
-        `Convert ${route.from} (${fromName}) to ${route.to} (${toName}) online with high fidelity. Fast, self-contained conversion with no watermarks or sign up.`
+        `Convert ${route.from} (${fromName}) to ${route.to} (${toName}) online. Choose available output options and download the converted file without signing up.`
       );
       h1 = `${route.from} to ${route.to} Converter`;
-      heroLead = `Convert ${route.from} to ${route.to} files online in seconds. Self-contained conversion preserving structure, fonts, resolution and metadata — no sign up required.`;
+      heroLead = `Convert ${route.from} to ${route.to} online. Choose the available output settings and download your converted file. Output quality and preserved features depend on the source and target formats.`;
     }
 
     if (route.fromEntry) {
@@ -1452,6 +1456,22 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
         answer: `Yes. Drop multiple ${route.from} files into the queue, click Convert All, and download all resulting ${route.to} files together in a single ZIP archive.`,
       },
     ];
+    const pairSpecificFaqs: Record<string, SeoFaqItem[]> = {"AVIF->JPG":[{"question":"Will AVIF to JPG preserve transparency?","answer":"No. JPEG has no alpha channel. Use PNG if transparency is important."},{"question":"What JPEG quality should I choose?","answer":"Try 85–95 for photos where detail matters, or a lower setting for smaller files. JPEG re-encoding is lossy."}],"AVIF->PNG":[{"question":"Is AVIF to PNG lossless?","answer":"PNG stores decoded pixels losslessly, but cannot restore details lost during the original AVIF encoding."},{"question":"Why is the PNG file larger?","answer":"AVIF is designed for efficient compression, while PNG uses lossless compression. Photos may become substantially larger."}],"M4A->MP3":[{"question":"Which MP3 bitrate should I choose?","answer":"For speech, 96–128 kbps may be enough. For music, try 192–320 kbps depending on the source and size requirements."},{"question":"Does conversion improve audio quality?","answer":"No. Converting an already compressed recording to MP3 cannot restore lost audio detail."}],"WEBM->MP4":[{"question":"Which video codec should I choose?","answer":"H.264 is a practical choice for broad playback compatibility. Other codecs can have different device support."},{"question":"How do I reduce MP4 file size?","answer":"Lower resolution or increase compression. Preview the result because smaller files can lose detail."}]};
+    if (route.directSupported === false) {
+      howToTitle = `${route.from} to ${route.to} Compatibility`;
+      howToSteps = [];
+      faqItems = [
+        { question: `Can I convert ${route.from} to ${route.to} here?`, answer: 'Direct conversion for this pair is not currently available. Archive packaging does not change the original file format.' },
+        { question: 'Which alternatives are available?', answer: 'Check the supported output formats listed for your source file before starting a job.' },
+      ];
+    } else {
+      const specific = pairSpecificFaqs[`${route.from}->${route.to}`];
+      if (specific) faqItems = [...specific, ...faqItems.slice(1)];
+      else faqItems[0] = {
+        question: `Will ${route.from} to ${route.to} preserve the original quality?`,
+        answer: 'Output quality depends on the source and destination formats and selected options. Lossy formats may discard information; conversion cannot restore details already lost.',
+      };
+    }
   } else if (route.kind === 'format') {
     howToTitle = `How to Convert ${route.ext} Files Online`;
     howToSteps = [
@@ -1847,6 +1867,8 @@ export const POPULAR_CONVERSION_LINKS: ReadonlyArray<{ href: string; label: stri
   { href: '/avi-to-mp4', label: 'AVI to MP4' },
   { href: '/flac-to-mp3', label: 'FLAC to MP3' },
   { href: '/m4a-to-mp3', label: 'M4A to MP3' },
+  { href: '/avif-to-jpg', label: 'AVIF to JPG' },
+  { href: '/avif-to-png', label: 'AVIF to PNG' },
   { href: '/jfif-to-jpg', label: 'JFIF to JPG' },
   { href: '/svg-to-png', label: 'SVG to PNG' },
   { href: '/pdf-to-txt', label: 'PDF to TXT' },
