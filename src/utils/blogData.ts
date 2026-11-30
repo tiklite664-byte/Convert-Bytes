@@ -2290,12 +2290,12 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
 
   const workflowSection: BlogSection = directPair
     ? {
-        heading: `3. Step-by-Step: How to Convert ${from} to ${to} Without Quality Loss`,
+        heading: `3. How to Convert ${from} to ${to} and Choose Output Settings`,
         paragraphs: [
-          `Convert Bytes processes ${from} to ${to} jobs directly in your browser without forcing account sign-ups, daily credit caps, or watermarks. Follow a clean three-step workflow to preserve structure and fidelity every time:`,
+          `Convert Bytes offers ${from} to ${to} conversion without requiring an account. Processing may take place locally for supported image conversions or on the server. Review the selected output format and inspect the result before deleting your source:`,
         ],
         bullets: [
-          `Step 1 — Import Your ${from} File: Drag and drop one or multiple ${from} files up to 150 MB directly into the converter, paste raw text, or fetch via public URL.`,
+          `Step 1 — Select Your ${from} File: Add a supported source file to the converter. Available input methods and size limits depend on the tool and processing mode.`,
           `Step 2 — Tune ${to} Options: Click the wrench Options icon before starting to adjust target parameters (quality, DPI, resolution, video codec, audio bitrate, or page sizing).`,
           `Step 3 — Process, Preview & Download: Run the isolated sandbox job, inspect supported outputs right inside the browser preview modal, and download single files or a batch ZIP.`,
         ],
@@ -2340,7 +2340,7 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
         : `4. Technical Architecture & Sandbox Safety`,
       paragraphs: [
         pipelineParagraph,
-        `Every workspace job runs inside an isolated per-job temporary folder protected against SSRF and ZipSlip directory traversal attacks. Source uploads are removed immediately once processing finishes, and temporary outputs expire automatically after 15 minutes.`,
+        `Server-side jobs use temporary working folders. Consult the privacy and security pages for processing, retention and deletion details, and avoid submitting files you are not authorized to process.`,
       ],
     },
     {
@@ -2359,6 +2359,20 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
       ],
     },
   ];
+
+  const practicalNotes: Record<string, BlogSection> = {
+    'AVIF->JPG': { heading: 'AVIF to JPG: choose compatibility or transparency', paragraphs: ['JPEG is widely compatible but discards alpha transparency. For a logo with transparent edges, consider PNG instead. Start with a JPEG quality setting around 85–95 for photographs, then compare the output at its actual display size.'] },
+    'AVIF->PNG': { heading: 'When PNG is worth the extra file size', paragraphs: ['PNG compresses the decoded image losslessly, but cannot restore detail lost in the original AVIF encoding. Use PNG for editing or transparency-sensitive workflows; compare output size and check alpha edges before publishing.'] },
+    'M4A->MP3': { heading: 'Choose an MP3 bitrate for speech or music', paragraphs: ['For speech, 96–128 kbps may be sufficient; music may benefit from 192–320 kbps. Increasing the bitrate does not recreate missing audio detail. If the source is already compatible with your player, keeping it avoids an additional lossy encode.'] },
+    'WEBM->MP4': { heading: 'Select a compatible MP4 codec', paragraphs: ['H.264 is generally a practical option for broad playback compatibility. Lower resolution and stronger compression can reduce file size at the expense of detail. Keep the original WebM if you need its original encoding or transparency.'] },
+    'JSON->CSV': { heading: 'Prepare nested JSON before making a table', paragraphs: ['A JSON array of objects maps naturally to CSV rows and columns. Nested arrays and objects cannot be represented faithfully as a flat table without choosing a flattening strategy. Review headers and quoted fields before opening the output in a spreadsheet.'] },
+    'FLAC->WAV': { heading: 'Check PCM settings before an audio handoff', paragraphs: ['WAV commonly stores uncompressed PCM audio. This converter uses 16-bit PCM for WAV export; higher-bit-depth masters or altered sample rates may not be bit-perfect. Keep the FLAC source and choose settings required by your editor.'] },
+    'MD->PDF': { heading: 'Review Markdown rendering before sharing', paragraphs: ['Markdown supports headings, lists and code blocks, but renderer behavior varies. Check page breaks, tables, non-Latin text and any custom extensions in the PDF before printing or distributing it.'] },
+    'EPUB->PDF': { heading: 'Reflowable e-books versus fixed PDF pages', paragraphs: ['EPUB adapts text layout to a reading device, whereas PDF fixes page dimensions. Inspect chapter order and pagination after conversion. DRM-protected files are not supported.'] }
+  };
+  if (directPair && practicalNotes[`${from}->${to}`]) {
+    sections.splice(5, 0, practicalNotes[`${from}->${to}`]);
+  }
 
   const comparisonRows: ComparisonRow[] = [
     { label: 'Full Format Name', fromValue: `${from} (${fromName})`, toValue: `${to} (${toName})` },
@@ -2383,11 +2397,11 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
         },
         {
           question: `Will converting ${from} to ${to} reduce quality or alter my formatting?`,
-          answer: `Convert Bytes uses ${engineLabel} to preserve structural integrity, character encoding, and crisp rendering. Opening the Options modal lets you tune lossless or high-DPI / high-bitrate settings whenever maximum precision is required.`,
+          answer: `The ${engineLabel} conversion pipeline may change quality, layout, metadata or other properties depending on the source and output formats. Review available options and keep the original file. Lossy encoding cannot restore detail already lost.`,
         },
         {
           question: `Is it safe to upload confidential ${from} files for ${to} conversion?`,
-          answer: `Yes. Every ${from} to ${to} job executes in an isolated temporary directory on our servers. Input files are purged right after processing and finished downloads are permanently deleted within 15 minutes.`,
+          answer: `Supported local conversions can avoid uploading the source file. Server-side jobs use temporary processing; consult the privacy policy before submitting sensitive material and check the available processing mode for this conversion.`,
         },
         {
           question: `Can I batch convert multiple ${from} files to ${to} at once?`,
