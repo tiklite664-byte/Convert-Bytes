@@ -58,3 +58,17 @@ export async function exchangeSupabaseGoogleCode(code: string): Promise<AuthResp
   if (!pending.verifier || !Number.isFinite(pending.created) || Date.now() - pending.created > 600000) throw new Error('Sign-in expired. Please try again.');
   return request('token?grant_type=pkce', { auth_code: code, code_verifier: pending.verifier });
 }
+
+export async function verifySupabaseSession(accessToken: string): Promise<{ id: string; email: string }> {
+  if (!accessToken || !/^[A-Za-z0-9._-]+$/.test(accessToken)) throw new Error('Invalid session.');
+  const response = await fetch('/api/auth/supabase/session', {
+    headers: { Authorization: 'Bearer ' + accessToken },
+    cache: 'no-store',
+    redirect: 'error',
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error('Unable to verify session.');
+  const data = await response.json();
+  if (typeof data.user?.id !== 'string' || typeof data.user?.email !== 'string') throw new Error('Invalid identity response.');
+  return data.user;
+}
