@@ -19,6 +19,7 @@ import {
   TOOL_ROUTES,
 } from './seo';
 import { isConversionSupported } from './conversionLogic';
+import { buildPairBlogArticle } from './blogData';
 
 test('resolveAppRoute handles home, pair, format, category, tool, and api routes cleanly', () => {
   assert.equal(resolveAppRoute('/').kind, 'home');
@@ -681,4 +682,16 @@ test('priority conversion copy is specific and unsupported HEIC does not promise
   assert.ok(unsupported.robots?.startsWith('noindex'));
   assert.equal(unsupported.howToSteps.length, 0);
   assert.ok(unsupported.faqItems.some(f => f.answer.includes('not currently available')));
+});
+
+
+test('conversion guides distinguish lossy conversions and provide practical format advice', () => {
+  const jpg = buildPairBlogArticle('AVIF', 'JPG');
+  assert.ok(jpg.sections.some(s => s.paragraphs.some(p => p.includes('discards alpha transparency'))));
+  const audio = buildPairBlogArticle('M4A', 'MP3');
+  assert.ok(audio.sections.some(s => s.paragraphs.some(p => p.includes('96–128 kbps'))));
+  for (const article of [jpg, audio]) {
+    assert.ok(!article.sections.some(s => s.heading.includes('Without Quality Loss')));
+    assert.ok(!article.sections.some(s => s.paragraphs.some(p => p.includes('directly in your browser without forcing'))));
+  }
 });
