@@ -29,3 +29,32 @@ export function signInWithSupabaseEmail(email: string, password: string) {
 export function registerWithSupabaseEmail(email: string, password: string) {
   return request('signup', { email: email.trim(), password });
 }
+
+const PKCE_KEY = 'cc_supabase_pkce';
+function base64url(bytes: Uint8Array): string {
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export async function startSupabaseGoogleSignIn(): Promise<void> {
+  const { url } = config();
+  const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  const challenge = base64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
+  sessionStorage.setItem(PKCE_KEY, JSON.stringify({ verifier, created: Date.now() }));
+  const endpoint = new URL(url + '/auth/v1/authorize');
+  endpoint.search = new URLSearchParams({
+    provider: 'google',
+    redirect_to: window.location.origin + '/login',
+    code_challenge: challenge,
+    code_challenge_method: 's256',
+  }).toString();
+  window.location.assign(endpoint.toString());
+}
+
+export async function exchangeSupabaseGoogleCode(code: string): Promise<AuthResponse> {
+  const raw = sessionStorage.getItem(PKCE_KEY);
+  sessionStorage.removeItem(PKCE_KEY);
+  if (!raw || !code) throw new Error('Sign-in expired. Please try again.');
+  const pending = JSON.parse(raw) as { verifier: string; created: number };
+  if (!pending.verifier || !Number.isFinite(pending.created) || Date.now() - pending.created > 600000) throw new Error('Sign-in expired. Please try again.');
+  return request('token?grant_type=pkce', { auth_code: code, code_verifier: pending.verifier });
+}
