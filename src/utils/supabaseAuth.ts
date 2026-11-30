@@ -72,3 +72,25 @@ export async function verifySupabaseSession(accessToken: string): Promise<{ id: 
   if (typeof data.user?.id !== 'string' || typeof data.user?.email !== 'string') throw new Error('Invalid identity response.');
   return data.user;
 }
+
+/** Refresh an existing Supabase session without creating a legacy local session. */
+export function refreshSupabaseSession(refreshToken: string): Promise<AuthResponse> {
+  if (!refreshToken || refreshToken.length > 16384) throw new Error('Invalid refresh token.');
+  return request('token?grant_type=refresh_token', { refresh_token: refreshToken });
+}
+
+/** Revoke the current Supabase session's refresh token. */
+export async function signOutSupabase(accessToken: string): Promise<void> {
+  if (!accessToken || accessToken.length > 16384 || !/^[A-Za-z0-9._-]+$/.test(accessToken)) {
+    throw new Error('Invalid session.');
+  }
+  const { url, key } = config();
+  const response = await fetch(url + '/auth/v1/logout?scope=local', {
+    method: 'POST',
+    headers: { apikey: key, Authorization: 'Bearer ' + accessToken },
+    redirect: 'error',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error('Unable to revoke session.');
+}
