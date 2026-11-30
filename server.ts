@@ -1761,7 +1761,7 @@ export async function createApp(): Promise<express.Express> {
   app.get('/api/admin/auth/status', (req, res) => {
     const session = getAdminSessionFromReq(req);
     const mode = getAdminAuthMode();
-    const googleEnabled = Boolean(readFirebaseWebApiKey());
+    const googleEnabled = mode !== 'env' && Boolean(readFirebaseWebApiKey());
     return res.json({
       mode: googleEnabled ? 'env' : mode,
       authenticated: Boolean(session),
