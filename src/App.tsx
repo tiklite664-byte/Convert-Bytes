@@ -11,7 +11,7 @@ import {
   StatusPage,
 } from './components/DedicatedPages';
 import { AdminDashboard, AdminGate, type StandaloneAdminSession } from './components/AdminDashboard';
-import { AuthPages } from './components/AuthPages';
+import { AuthPages, postAuth, storeSupabaseSession } from './components/AuthPages';
 import { Dashboard } from './components/Dashboard';
 import { Footer } from './components/Footer';
 import { FormatCatalog } from './components/FormatCatalog';
@@ -49,11 +49,6 @@ import {
   validateJsonLd,
   type ResolvedAppRoute,
 } from './utils/seo';
-import {
-  saveFirestoreConversion,
-  signOutFirebase,
-  testFirestoreConnection,
-} from './utils/firebase';
 
 const INITIAL_STATS: StatsData = {
   filesConverted: 0,
@@ -184,23 +179,40 @@ export default function App() {
   });
 
   useEffect(() => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('cc_token') : null;
-    if (!token) return;
     let cancelled = false;
-    fetch('/api/auth/me', {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then(async (resp) => {
-        if (cancelled) return;
-        if (resp.ok) {
-          const data = await resp.json();
+    let checking = false;
+    const validate = async () => {
+      const original = localStorage.getItem('cc_token');
+      if (!original || checking) return;
+      checking = true;
+      try {
+        let token = original;
+        const refreshToken = sessionStorage.getItem('cc_supabase_refresh');
+        let expires = 0;
+        try {
+          const encoded = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+          expires = Number(JSON.parse(atob(encoded)).exp) * 1000;
+        } catch { /* Legacy sessions cannot be renewed. */ }
+        if (refreshToken && expires < Date.now() + 120000) {
+          const data = await postAuth('refresh', { refreshToken });
+          if (cancelled || localStorage.getItem('cc_token') !== original) return;
+          storeSupabaseSession(data);
+          token = data.token!;
+        }
+        const response = await fetch('/api/auth/me', {
+          headers: { Authorization: 'Bearer ' + token }, cache: 'no-store',
+        });
+        if (cancelled || localStorage.getItem('cc_token') !== token) return;
+        if (response.ok) {
+          const data = await response.json();
           if (data.user) {
             localStorage.setItem('cc_user', JSON.stringify(data.user));
             setCurrentUser(data.user);
           }
-        } else if (resp.status === 401) {
+        } else if (response.status === 401) {
           localStorage.removeItem('cc_user');
           localStorage.removeItem('cc_token');
+          sessionStorage.removeItem('cc_supabase_refresh');
           setCurrentUser(null);
           if (window.location.pathname.startsWith('/dashboard')) {
             setAuthNotice('Your session expired. Please sign in to continue.');
@@ -208,18 +220,17 @@ export default function App() {
             setRoute(resolveAppRoute('/login'));
           }
         }
-      })
-      .catch(() => {
-        // non-fatal
-      });
-    return () => {
-      cancelled = true;
+      } catch {
+        // Network errors are not evidence that a session was revoked.
+      } finally {
+        checking = false;
+      }
     };
+    void validate();
+    const timer = window.setInterval(() => { void validate(); }, 60000);
+    return () => { cancelled = true; window.clearInterval(timer); };
   }, []);
 
-  useEffect(() => {
-    void testFirestoreConnection();
-  }, []);
 
   const handleLogout = async () => {
     const token = localStorage.getItem('cc_token');
@@ -233,7 +244,8 @@ export default function App() {
         // non-fatal
       }
     }
-    await signOutFirebase();
+    sessionStorage.removeItem('cc_supabase_refresh');
+    sessionStorage.removeItem('cc_supabase_pkce');
     localStorage.removeItem('cc_user');
     localStorage.removeItem('cc_token');
     localStorage.setItem('cc_logged_out', 'true');
@@ -639,16 +651,6 @@ export default function App() {
           inlineBlobUrl: blobUrl,
         });
 
-        void saveFirestoreConversion({
-          id: item.id,
-          filename: item.filename,
-          fromFormat: item.fromFormat,
-          toFormat: item.toFormat,
-          sizeBytes: item.sizeBytes,
-          success: true,
-          durationMs: localRes.durationMs,
-          engineUsed: localRes.engineUsed,
-        }).catch(() => {});
         return;
       } catch {
         // Fall through seamlessly to server engine if browser decoder cannot handle this specific file
@@ -698,32 +700,12 @@ export default function App() {
       } else {
         refreshStats();
       }
-      void saveFirestoreConversion({
-        id: data.jobId,
-        filename: item.filename,
-        fromFormat: item.fromFormat,
-        toFormat: item.toFormat,
-        sizeBytes: item.sizeBytes,
-        success: true,
-        durationMs: data.durationMs || 0,
-        engineUsed: data.engineUsed || 'converter',
-      }).catch(() => {});
     } catch (err) {
       handleUpdateItem(item.id, {
         status: 'error',
         progress: 0,
         error: (err as Error).message,
       });
-      void saveFirestoreConversion({
-        filename: item.filename,
-        fromFormat: item.fromFormat,
-        toFormat: item.toFormat,
-        sizeBytes: item.sizeBytes,
-        success: false,
-        durationMs: 0,
-        engineUsed: 'converter',
-        error: (err as Error).message,
-      }).catch(() => {});
     }
   };
 
@@ -936,16 +918,6 @@ export default function App() {
       throw new Error(data.error || 'Website capture failed.');
     }
     handleUrlConverted(data);
-    void saveFirestoreConversion({
-      id: data.jobId,
-      filename: data.inputFilename || url,
-      fromFormat: data.inputFormat || 'URL',
-      toFormat: data.outputFormat || toFormat,
-      sizeBytes: data.inputSizeBytes || 0,
-      success: true,
-      durationMs: data.durationMs || 0,
-      engineUsed: data.engineUsed || 'url-capture',
-    }).catch(() => {});
   };
 
   const handleMergePdfs = async () => {

@@ -121,7 +121,7 @@ function hashPassword(password: string, salt: string): string {
 function persistUsers() {
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
-    const list = Array.from(users.values());
+    const list = Array.from(users.values()).filter((user) => !user.id.startsWith('supa_'));
     fs.writeFileSync(AUTH_FILE, JSON.stringify(list, null, 2), 'utf8');
   } catch {
     // Non-fatal
@@ -678,6 +678,77 @@ export async function loginWithVerifiedGoogleToken(
   return upsertVerifiedGoogleUser(payload.email, payload.sub, payload.name);
 }
 
+
+/** Supabase Auth is the only interactive identity provider. The key is public, never service_role. */
+export const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://iieskronemynwijjqluz.supabase.co').replace(/\/+$/, '');
+export const SUPABASE_PUBLIC_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_9D6cigBXh7EqhcypfuMU3A_7x0atjrE';
+
+export async function supabaseAuthRequest(
+  endpoint: string, body?: Record<string, unknown>, accessToken?: string
+): Promise<any> {
+  const response = await fetch(SUPABASE_URL + '/auth/v1/' + endpoint, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: {
+      apikey: SUPABASE_PUBLIC_KEY,
+      'Content-Type': 'application/json',
+      ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}),
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    signal: AbortSignal.timeout(10000),
+    cache: 'no-store',
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new AuthValidationError(
+      typeof data.msg === 'string' ? data.msg : typeof data.message === 'string' ? data.message : 'Supabase authentication failed.',
+      response.status >= 500 ? 503 : response.status,
+      typeof data.error_code === 'string' ? data.error_code : undefined
+    );
+  }
+  return data;
+}
+
+export async function getVerifiedSupabaseUser(accessToken: string): Promise<UserAccount> {
+  if (!accessToken || accessToken.length > 8192 || accessToken.split('.').length !== 3) {
+    throw new AuthValidationError('A valid Supabase access token is required.', 401);
+  }
+  const account = await supabaseAuthRequest('user', undefined, accessToken);
+  if (typeof account.id !== 'string' || !account.email_confirmed_at ||
+      typeof account.email !== 'string' || !isValidEmailAddress(account.email)) {
+    throw new AuthValidationError('A verified email address is required.', 401, 'EMAIL_NOT_VERIFIED');
+  }
+  const email = account.email.trim().toLowerCase();
+  const id = 'supa_' + account.id;
+  let user = users.get(id);
+  if (user?.disabled) throw new AuthValidationError('Account disabled.', 403);
+  if (!user) {
+    const apiKey = 'cc_live_' + crypto.randomBytes(16).toString('hex');
+    user = {
+      id, email, username: email.split('@')[0].slice(0, 60),
+      provider: account.app_metadata?.provider === 'google' ? 'google' : 'local',
+      role: isAdminEmail(email) ? 'admin' : 'user',
+      emailVerified: true, apiKey, createdAt: Date.parse(account.created_at) || Date.now(),
+      successfulConversions: 0, failedConversions: 0, bytesConverted: 0,
+      conversionHistory: [], presets: [], webhooks: [],
+    };
+    users.set(id, user);
+    apiKeyToId.set(apiKey, id);
+  }
+  user.email = email;
+  user.emailVerified = true;
+  // Never authorize using editable user_metadata or a client-supplied email.
+  user.role = isAdminEmail(email) ? 'admin' : 'user';
+  return sanitizeUser(user);
+}
+
+export async function finishSupabaseSession(data: any) {
+  if (typeof data.access_token !== 'string' || typeof data.refresh_token !== 'string') {
+    throw new AuthValidationError('Supabase did not return a session.', 401);
+  }
+  const user = await getVerifiedSupabaseUser(data.access_token);
+  return { user, token: data.access_token, refreshToken: data.refresh_token, expiresIn: data.expires_in };
+}
+
 export function regenerateUserApiKey(userId: string): string {
   const user = users.get(userId);
   if (!user) throw new AuthValidationError('User not found.', 404);
@@ -807,28 +878,9 @@ export function recordUserConversion(
     error?: string;
   }
 ) {
-  const user = users.get(userId);
-  if (!user) return;
-  if (entry.success) {
-    user.successfulConversions += 1;
-    user.bytesConverted += Math.max(0, entry.sizeBytes || 0);
-  } else {
-    user.failedConversions += 1;
-  }
-  const record: UserConversionRecord = {
-    id: `job_${crypto.randomBytes(6).toString('hex')}`,
-    filename: entry.filename || 'file',
-    fromFormat: (entry.fromFormat || '').toUpperCase(),
-    toFormat: (entry.toFormat || '').toUpperCase(),
-    sizeBytes: Math.max(0, entry.sizeBytes || 0),
-    success: entry.success,
-    durationMs: Math.max(0, Math.round(entry.durationMs || 0)),
-    engineUsed: entry.engineUsed || 'converter',
-    ...(entry.error ? { error: entry.error.slice(0, 160) } : {}),
-    timestamp: Date.now(),
-  };
-  user.conversionHistory = [record, ...user.conversionHistory].slice(0, 100);
-  persistUsers();
+  // Do not retain user file names, conversion metadata, or per-user conversion history.
+  void userId;
+  void entry;
 }
 
 export interface ActivityBucket {

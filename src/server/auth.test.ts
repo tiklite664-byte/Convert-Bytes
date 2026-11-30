@@ -232,7 +232,7 @@ test('Google auth requires server client ID and verifies ID token claims via tok
   assert.equal(getUserByToken(token)?.email, googleEmail);
 });
 
-test('real API keys, account updates, presets, webhooks, and activity history persist cleanly', () => {
+test('API keys, account updates, presets and webhooks work without retaining conversion history', () => {
   const email = `workspace_${Date.now()}@example.com`;
   const reg = registerPendingEmailUser(email, 'Pass123456', 'Original Name');
   createdTestUserIds.push(reg.user.id);
@@ -277,7 +277,7 @@ test('real API keys, account updates, presets, webhooks, and activity history pe
   assert.ok(typeof afterPing.webhooks[0].lastTriggeredAt === 'number');
   assert.equal(deleteUserWebhook(user.id, hook.id).length, 0);
 
-  // Conversion recording & real activity buckets
+  // Privacy contract: conversion metadata and individual activity are not retained.
   recordUserConversion(user.id, {
     filename: 'clip.mp4',
     fromFormat: 'MP4',
@@ -289,16 +289,16 @@ test('real API keys, account updates, presets, webhooks, and activity history pe
   });
 
   const refreshed = getUserByToken(token)!;
-  assert.equal(refreshed.successfulConversions, 1);
-  assert.equal(refreshed.bytesConverted, 4096);
-  assert.equal(refreshed.conversionHistory.length, 1);
-  assert.equal(refreshed.conversionHistory[0].filename, 'clip.mp4');
+  assert.equal(refreshed.successfulConversions, 0);
+  assert.equal(refreshed.bytesConverted, 0);
+  assert.equal(refreshed.conversionHistory.length, 0);
+  assert.ok(!JSON.stringify(refreshed).includes('clip.mp4'));
 
   const buckets = buildUserActivityBuckets(refreshed, '24h');
   assert.equal(buckets.length, 12);
   assert.equal(
     buckets.reduce((acc, b) => acc + b.successful, 0),
-    1
+    0
   );
 
   assert.equal(revokeSession(token), true);

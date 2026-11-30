@@ -326,36 +326,9 @@ export async function saveFirestoreConversion(record: {
   engineUsed: string;
   error?: string;
 }): Promise<void> {
-  const user = await ensureVerifiedFirebaseUserDoc();
-  if (!user) return;
-  const cleanId = sanitizeDocId(
-    record.id || `conv_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-    'conv'
-  );
-  const docPath = `users/${user.uid}/conversions/${cleanId}`;
-  const filename = (record.filename || 'file').trim().slice(0, 200) || 'file';
-  const fromFormat = (record.fromFormat || 'FILE').trim().toUpperCase().slice(0, 16) || 'FILE';
-  const toFormat = (record.toFormat || 'FILE').trim().toUpperCase().slice(0, 16) || 'FILE';
-  const engineUsed = (record.engineUsed || 'converter').trim().slice(0, 80) || 'converter';
-  const cleanError = record.error?.trim().slice(0, 160);
+  // Privacy: conversion metadata must not be persisted in Firestore.
+  void record;
 
-  try {
-    await setDoc(doc(db, 'users', user.uid, 'conversions', cleanId), {
-      id: cleanId,
-      uid: user.uid,
-      filename,
-      fromFormat,
-      toFormat,
-      sizeBytes: Math.max(0, Number(record.sizeBytes) || 0),
-      success: Boolean(record.success),
-      durationMs: Math.max(0, Math.round(Number(record.durationMs) || 0)),
-      engineUsed,
-      ...(cleanError ? { error: cleanError } : {}),
-      createdAt: serverTimestamp(),
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, docPath);
-  }
 }
 
 export interface FirestoreUserDirectoryRecord {
