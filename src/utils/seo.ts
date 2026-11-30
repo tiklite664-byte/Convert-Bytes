@@ -2431,9 +2431,8 @@ export function buildSitemapXml(
 ): string {
   const cleanOrigin = origin.replace(/\/+$/, '');
   const includeLastmod = options.includeLastmod !== false;
-  const currentDate = new Date().toISOString().slice(0, 10);
   const customLastmod = typeof options.lastmod === 'string' ? options.lastmod.trim() : '';
-  const resolvedLastmod = includeLastmod ? customLastmod || currentDate : undefined;
+  const resolvedLastmod = includeLastmod && /^\d{4}-\d{2}-\d{2}$/.test(customLastmod) ? customLastmod : undefined;
 
   const urls: Array<{ loc: string; priority: string; changefreq: string; lastmod?: string }> = [
     { loc: `${cleanOrigin}/`, priority: '1.0', changefreq: 'weekly', lastmod: resolvedLastmod },
