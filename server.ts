@@ -9,7 +9,7 @@ import multer from 'multer';
 import { v4 as uuidv4 } from 'uuid';
 import sharp from 'sharp';
 import { FFMPEG_BIN, runRealConversion, getMimeType, mergePdfFiles } from './src/server/converter';
-import { formatContentDisposition, isPrivateHost, sanitizeConversionOptions } from './src/server/urlSafety';
+import { fetchPublicUrl, formatContentDisposition, isPrivateHost, sanitizeConversionOptions } from './src/server/urlSafety';
 import { renderBlogCoverPng } from './src/server/blogCoverGenerator';
 import { getOrCreateSampleFile, SAMPLE_CATALOG } from './src/server/samples';
 import { readStats, recordConversionStat } from './src/server/stats';
@@ -248,12 +248,13 @@ async function fetchUrlToFile(rawUrl: string, destDir: string): Promise<{ filePa
   try {
     let resp: Response | null = null;
     for (let hop = 0; hop < 6; hop++) {
-      resp = await fetch(currentUrl.toString(), {
+      resp = await fetchPublicUrl(currentUrl.toString(), {
         signal: controller.signal,
         redirect: 'manual',
       });
       if (resp.status >= 300 && resp.status < 400) {
         const location = resp.headers.get('location');
+        await resp.body?.cancel();
         if (!location) {
           throw new Error(`Remote server returned redirect HTTP ${resp.status} without a Location header.`);
         }
@@ -279,19 +280,17 @@ async function fetchUrlToFile(rawUrl: string, destDir: string): Promise<{ filePa
     }
 
     if (!resp || !resp.ok) {
+      await resp?.body?.cancel();
       throw new Error(`Remote server returned HTTP ${resp?.status ?? 'error'} for ${currentUrl.hostname}.`);
     }
 
     const maxBytes = getMaxUploadBytes();
     const contentLen = Number(resp.headers.get('content-length') || '0');
     if (Number.isFinite(contentLen) && contentLen > maxBytes) {
+      await resp.body?.cancel();
       throw new Error(`Remote file exceeds ${getPlatformSettings().maxUploadMb} MB limit.`);
     }
 
-    const arrayBuf = await resp.arrayBuffer();
-    if (arrayBuf.byteLength > maxBytes) {
-      throw new Error(`Remote file exceeds ${getPlatformSettings().maxUploadMb} MB limit.`);
-    }
     const contentType = (resp.headers.get('content-type') || '').toLowerCase();
     const rawBase = path.basename(currentUrl.pathname);
     let safeName = (rawBase || currentUrl.hostname || 'imported-file').replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -310,8 +309,31 @@ async function fetchUrlToFile(rawUrl: string, destDir: string): Promise<{ filePa
       safeName = `${safeName}${inferredExt}`;
     }
     const filePath = path.join(destDir, safeName);
-    fs.writeFileSync(filePath, Buffer.from(arrayBuf));
-    return { filePath, filename: safeName };
+    if (!resp.body) throw new Error('Remote response has no file body.');
+    const reader = resp.body.getReader();
+    let handle: fs.promises.FileHandle | undefined;
+    let written = 0;
+    try {
+      handle = await fs.promises.open(filePath, 'wx');
+      while (true) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        written += chunk.value.byteLength;
+        if (written > maxBytes) throw new Error(`Remote file exceeds ${getPlatformSettings().maxUploadMb} MB limit.`);
+        await handle.writeFile(chunk.value);
+      }
+      await handle.close();
+      return { filePath, filename: safeName };
+    } catch (err) {
+      await reader.cancel().catch(() => {});
+      if (handle) {
+        await handle.close().catch(() => {});
+        await fs.promises.unlink(filePath).catch(() => {});
+      }
+      throw err;
+    } finally {
+      reader.releaseLock();
+    }
   } finally {
     clearTimeout(timer);
   }
@@ -1060,13 +1082,14 @@ export async function createApp(): Promise<express.Express> {
             webhookDispatched = true;
             const whController = new AbortController();
             const whTimer = setTimeout(() => whController.abort(), 5000);
-            fetch(parsedWh.toString(), {
+            fetchPublicUrl(parsedWh.toString(), {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ event: 'job.finished', data: responsePayload.data }),
               redirect: 'manual',
               signal: whController.signal,
             })
+              .then((r) => r.body?.cancel())
               .catch(() => {})
               .finally(() => clearTimeout(whTimer));
           }
@@ -1280,15 +1303,16 @@ export async function createApp(): Promise<express.Express> {
         if (!['http:', 'https:'].includes(parsed.protocol) || isPrivateHost(parsed.hostname)) continue;
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 5000);
-        fetch(parsed.toString(), {
+        fetchPublicUrl(parsed.toString(), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ event, data, timestamp: new Date().toISOString() }),
           redirect: 'manual',
           signal: controller.signal,
         })
-          .then((r) => {
+          .then(async (r) => {
             markWebhookTriggered(userId, hook.id, r.status);
+            await r.body?.cancel();
           })
           .catch(() => {
             markWebhookTriggered(userId, hook.id, 0);
@@ -1551,7 +1575,7 @@ export async function createApp(): Promise<express.Express> {
     let deliveryError: string | undefined;
 
     try {
-      const resp = await fetch(parsed.toString(), {
+      const resp = await fetchPublicUrl(parsed.toString(), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1566,6 +1590,7 @@ export async function createApp(): Promise<express.Express> {
         signal: controller.signal,
       });
       statusCode = resp.status;
+      await resp.body?.cancel();
       ok = resp.status >= 200 && resp.status < 400;
       if (!ok) {
         deliveryError = `Remote server responded with HTTP ${resp.status}.`;
