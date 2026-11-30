@@ -119,7 +119,7 @@ function writeClaimedRecord(record: AdminCredentialRecord): void {
 }
 
 export function getAdminAuthMode(): AdminAuthMode {
-  if (readEnvCredentials()) return 'env';
+  if (readEnvCredentials() || process.env.VERCEL) return 'env';
   if (readClaimedRecord()) return 'claimed';
   return 'unclaimed';
 }
@@ -162,6 +162,15 @@ export function createAdminSessionForEmail(rawEmail: string): AdminSessionRecord
 
 function issueAdminSession(username: string, mode: 'env' | 'claimed'): AdminSessionRecord {
   const now = Date.now();
+  if (mode === 'env') {
+    const secret = process.env.ADMIN_SESSION_SECRET || '';
+    if (secret.length < 48) throw new AdminAuthError('Administrator session signing is not configured.', 503);
+    const expiresAt = now + 7200000;
+    const payload = Buffer.from(JSON.stringify({ username, mode, createdAt: now, expiresAt }), 'utf8').toString('base64url');
+    const input = `cc_adm_pwd.${payload}`;
+    const signature = crypto.createHmac('sha256', secret).update(input).digest('base64url');
+    return { token: `${input}.${signature}`, username, mode, createdAt: now, expiresAt };
+  }
   // Prune expired sessions opportunistically
   for (const [key, sess] of adminSessions.entries()) {
     if (sess.expiresAt <= now) {
@@ -184,6 +193,20 @@ export function getAdminSession(token: string | undefined | null): AdminSessionR
   if (!token || typeof token !== 'string') return null;
   const trimmed = token.trim();
 
+  if (trimmed.startsWith('cc_adm_pwd.')) {
+    const secret = process.env.ADMIN_SESSION_SECRET || '';
+    const credentials = readEnvCredentials();
+    if (secret.length < 48 || !credentials || trimmed.length > 4096) return null;
+    const parts = trimmed.split('.');
+    if (parts.length !== 3) return null;
+    try {
+      const expected = crypto.createHmac('sha256', secret).update(parts.slice(0, 2).join('.')).digest('base64url');
+      if (!constantTimeStringEqual(expected, parts[2])) return null;
+      const p = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+      if (p.username !== credentials.username || p.mode !== 'env' || !Number.isFinite(p.createdAt) || !Number.isFinite(p.expiresAt) || p.expiresAt <= Date.now() || p.expiresAt - p.createdAt !== 7200000) return null;
+      return { token: trimmed, username: p.username, mode: 'env', createdAt: p.createdAt, expiresAt: p.expiresAt };
+    } catch { return null; }
+  }
   if (trimmed.startsWith('cc_adm_v1.')) {
     const secret = process.env.ADMIN_SESSION_SECRET || '';
     if (secret.length < 48) return null;
