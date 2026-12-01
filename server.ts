@@ -83,6 +83,7 @@ import {
 import { FORMAT_CATALOG, FORMAT_CATEGORIES } from './src/data/formats';
 import {
   type ConversionOptions,
+  getFormatEntry,
   getCatalogSummary,
   getSupportedTargets,
   normalizeExtension,
@@ -418,7 +419,7 @@ export async function createApp(): Promise<express.Express> {
         description: entry.description,
         engine: entry.engine,
         directlyConvertible: entry.targets.length > 0,
-        targets: entry.targets,
+        targets: getFormatEntry(entry.ext)?.targets || entry.targets,
         supportedTargets,
       };
     });
@@ -437,8 +438,13 @@ export async function createApp(): Promise<express.Express> {
       convertibleSourceFormatsCount: summary.convertibleSourceFormatsCount,
       archiveOnlyFormatsCount: summary.archiveOnlyFormatsCount,
       totalDeclaredPairs: summary.totalDeclaredPairs,
+      directConversionPairsCount: summary.directConversionPairsCount,
+      supportedPairsFromConvertibleSourcesCount: summary.supportedPairsFromConvertibleSourcesCount,
+      allSupportedPairsCount: summary.allSupportedPairsCount,
+      archivePackagingPairsCount: summary.archivePackagingPairsCount,
       categories: FORMAT_CATEGORIES,
       count: filtered.length,
+      uniqueFormatCount: new Set(filtered.map((item) => item.ext)).size,
       formats: filtered,
     });
   });

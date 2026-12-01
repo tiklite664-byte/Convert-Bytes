@@ -1279,7 +1279,7 @@ export function BlogPage({ onNavigate, route, title }: BlogPageProps) {
           </div>
         </section>
 
-        {/* SECTION 2: Format Pair Directory & Specification Library (968 pairs) */}
+        {/* SECTION 2: Format Pair Directory & Specification Library */}
         <section aria-labelledby="format-directory-heading" className="space-y-6 pt-6">
           <div className="border-b border-neutral-200 dark:border-white/[0.08] pb-4 space-y-1">
             <div className="flex flex-wrap items-center justify-between gap-3">

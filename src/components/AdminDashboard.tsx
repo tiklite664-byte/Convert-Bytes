@@ -223,6 +223,10 @@ interface AdminOverviewResponse {
     uniqueFormatsCount: number;
     convertibleSourceFormatsCount: number;
     totalDeclaredPairs: number;
+    directConversionPairsCount: number;
+    supportedPairsFromConvertibleSourcesCount: number;
+    allSupportedPairsCount: number;
+    archivePackagingPairsCount: number;
   };
   topPairs: Array<{ from: string; to: string; count: number; totalBytes: number }>;
   uptimeSeconds: number;
@@ -2861,9 +2865,15 @@ export function AdminDashboard({
                         </span>
                       </div>
                       <div className="p-3 rounded-lg bg-white/[0.04] flex justify-between">
-                        <span className="text-neutral-400">Total Conversion Pairs:</span>
+                        <span className="text-neutral-400">Direct Conversion Pairs:</span>
                         <span className="text-white font-bold">
-                          {overview?.catalog.totalDeclaredPairs || ADMIN_CATALOG_FALLBACK.totalDeclaredPairs}
+                          {overview?.catalog.directConversionPairsCount || ADMIN_CATALOG_FALLBACK.directConversionPairsCount}
+                        </span>
+                      </div>
+                      <div className="p-3 rounded-lg bg-white/[0.04] flex justify-between">
+                        <span className="text-neutral-400">All Supported Pairs (archives included):</span>
+                        <span className="text-white font-bold">
+                          {overview?.catalog.allSupportedPairsCount || ADMIN_CATALOG_FALLBACK.allSupportedPairsCount}
                         </span>
                       </div>
                       <div className="p-3 rounded-lg bg-white/[0.04] flex justify-between">

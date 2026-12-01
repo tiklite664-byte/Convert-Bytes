@@ -2309,7 +2309,7 @@ export function buildLlmsTxt(origin: string): string {
   return [
     '# Convert Bytes',
     '',
-    `> Free online file converter supporting ${summary.convertibleSourceFormatsCount} live source conversion engines across ${summary.uniqueFormatsCount} unique cataloged formats (${summary.totalCatalogedFormats} total entries) with zero paywalls or watermarks.`,
+    `> Free online file converter supporting ${summary.convertibleSourceFormatsCount} unique convertible source formats across ${summary.uniqueFormatsCount} unique cataloged formats (${summary.totalCatalogedFormats} category entries), with ${summary.directConversionPairsCount.toLocaleString('en-US')} direct conversions and ${summary.allSupportedPairsCount.toLocaleString('en-US')} total supported pairs including archive packaging.`,
     '',
     '## Core Capabilities',
     '- **Price**: 100% free unlimited browser conversions, 150 MB upload cap, and free verified workspace API keys.',
@@ -2354,7 +2354,7 @@ export function buildLlmsFullTxt(origin: string): string {
 
   const sourceFormatLines = getAllConvertibleSourceFormats()
     .map((src) => {
-      const targets = getSupportedTargets(src.ext).slice(0, 12).join(', ');
+      const targets = getSupportedTargets(src.ext).join(', ');
       return `- **${src.ext}** (${src.name}) [${cleanOrigin}${getFormatPath(src.ext)}] -> Supports: ${targets}`;
     })
     .join('\n');
@@ -2362,7 +2362,7 @@ export function buildLlmsFullTxt(origin: string): string {
   return [
     '# Convert Bytes — Full Machine-Readable Catalog (llms-full.txt)',
     '',
-    `> Independent open-engine online file converter supporting ${summary.convertibleSourceFormatsCount} live conversion engines, ${summary.totalDeclaredPairs}+ direct format pairs, and ${summary.totalCatalogedFormats} cataloged format specifications.`,
+    `> Independent online file converter with ${summary.convertibleSourceFormatsCount} unique convertible source formats, ${summary.directConversionPairsCount.toLocaleString('en-US')} direct conversion pairs, and ${summary.allSupportedPairsCount.toLocaleString('en-US')} supported pairs when archive packaging is included.`,
     '',
     '## Summary & Access Rules',
     `- Canonical Origin: ${cleanOrigin}/`,
