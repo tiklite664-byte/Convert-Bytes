@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 32337)
-Total output lines: 2685
-
 import {
   FORMAT_CATALOG,
   type FormatCategoryId,
@@ -1160,7 +1157,427 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     'ICO->PNG': {"title":"ICO to PNG Converter Online Free | Convert Bytes","h1":"ICO to PNG Converter","description":"Convert Windows ICO icons to PNG images for graphics workflows. Review the output dimensions and transparency after conversion.","heroLead":"Export ICO icons to PNG for use in graphics editors and websites. ICO containers can contain several resolutions, so inspect the resulting PNG size before using it."},
     'TIFF->PNG': {"title":"TIFF to PNG Converter Online Free | Convert Bytes","h1":"TIFF to PNG Converter","description":"Convert TIFF images to PNG for viewing and editing in common applications. Inspect output dimensions, colors and page selection for multipage TIFFs.","heroLead":"Convert TIFF graphics and scans into PNG images. TIFF may contain multiple pages or specialized color data, so check the resulting image before relying on it for archival work."},
     'MD->PDF': {"title":"Markdown to PDF Converter Online Free | Convert Bytes","h1":"Markdown to PDF Converter","description":"Convert Markdown (.md) documents to PDF for reading, printing and sharing. Select A4, Letter or Legal page size and review the result.","heroLead":"Convert Markdown files to PDF for sharing and printing. Choose the page size and review the generated document; advanced styling and extensions may render differently from your Markdown editor."},
-    'EPUB->PDF': {"title":"EPUB to PDF Converter Online Free | Convert Bytes","h1":"EPUB to PDF Converter","description":"Convert supported unencrypted EPUB e-books to PDF for fixed-page reading and printing. Review layout and page breaks in the exported document.","heroLead":"Convert supported unencrypted EPUB files into PDF docum…6337 tokens truncated… in the source.' },
+    'EPUB->PDF': {"title":"EPUB to PDF Converter Online Free | Convert Bytes","h1":"EPUB to PDF Converter","description":"Convert supported unencrypted EPUB e-books to PDF for fixed-page reading and printing. Review layout and page breaks in the exported document.","heroLead":"Convert supported unencrypted EPUB files into PDF documents for fixed-page reading. EPUB content normally reflows to the screen; PDF uses fixed pages, so layout may change."},
+    'PDF->DOCX': {
+      title: 'PDF to Word Converter Online Free | Convert Bytes',
+      h1: 'PDF to Word Converter (PDF to DOCX)',
+      description:
+        'Convert selectable text in PDF files into editable Word DOCX documents online. Scanned PDFs need OCR first, and complex page layouts may change during export.',
+      heroLead:
+        'Extract selectable PDF text into DOCX paragraphs for editing. The export does not recreate the original page layout, and image-only scans need OCR before conversion.',
+    },
+    'DOCX->PDF': {
+      title: 'Word to PDF Converter Online Free | Convert Bytes',
+      h1: 'Word to PDF Converter (DOCX to PDF)',
+      description:
+        'Convert Word DOCX text to paginated PDF online. Complex layouts, images, and styles may change, so review the exported pages before sharing.',
+      heroLead:
+        'Export the text from a DOCX document to a portable PDF for sharing and printing. Review the result because the conversion may not preserve the original Word layout.',
+    },
+    'WAV->MP3': {
+      title: 'WAV to MP3 Converter Online Free | Convert Bytes',
+      h1: 'WAV to MP3 Converter',
+      description:
+        'Convert large WAV audio files to compact MP3 online free. Choose audio bitrate and sample rate to create widely compatible MP3 tracks.',
+      heroLead:
+        'Convert uncompressed WAV audio into smaller MP3 files with adjustable bitrate and sample-rate options.',
+    },
+    'JPG->PNG': {
+      title: 'JPG to PNG Converter Online Free | Convert Bytes',
+      h1: 'JPG to PNG Converter',
+      description:
+        'Convert JPG images to PNG online free. Create lossless PNG files from JPEG photos for editing, sharing, and graphics workflows with Convert Bytes.',
+      heroLead:
+        'Turn JPG photos into PNG images online with isolated processing. Upload your JPEG, convert it, and download the PNG result.',
+    },
+    'MP3->MP4': {
+      title: 'Convert Bytes MP3 to MP4 Converter — Free Audio to Video',
+      h1: 'MP3 to MP4 Converter',
+      description:
+        'Turn MP3 audio into shareable H.264 MP4 video online with Convert Bytes MP3 to MP4 converter. Fast AAC audio encoding, custom bitrate, no watermarks.',
+      heroLead:
+        'Convert MP3 audio tracks into universally playable H.264/AAC MP4 video files using Convert Bytes MP3 to MP4 converter online with isolated server-side processing.',
+    },
+    'MOV->MP4': {
+      title: 'Convert Bytes MOV to MP4 Converter — Free H.264 Video',
+      h1: 'MOV to MP4 Converter',
+      description:
+        'Convert QuickTime MOV videos to universal H.264 MP4 free with Convert Bytes MOV to MP4 converter. Customize resolution, FPS, and CRF compression.',
+      heroLead:
+        'Convert Apple QuickTime MOV recordings into compact, stream-ready H.264 MP4 video using Convert Bytes MOV to MP4 converter without watermarks.',
+    },
+    'PDF->JPG': {
+      title: 'Convert Bytes PDF to JPG Converter — Free High-DPI Export',
+      h1: 'PDF to JPG Converter',
+      description:
+        'Render every page of a PDF to crisp JPG images free with Convert Bytes PDF to JPG converter. Pick 72, 150, or 300 DPI and export clean files or ZIP.',
+      heroLead:
+        'Turn single or multi-page PDF files into sharp JPG images using Convert Bytes PDF to JPG converter with selectable 72, 150, or 300 DPI rendering.',
+    },
+    'MP4->MP3': {
+      title: 'MP4 to MP3 Converter Online Free | Convert Bytes',
+      h1: 'MP4 to MP3 Converter',
+      description:
+        'Extract crisp stereo MP3 audio from MP4 video files online free. Pick 96k to 320k bitrate and 44.1/48 kHz sample rates via bundled FFmpeg.',
+      heroLead:
+        'Convert MP4 to MP3 online in seconds — extract high-bitrate stereo audio from video clips with selectable 128k–320k MP3 quality.',
+    },
+    'WEBP->PNG': {
+      title: 'WEBP to PNG Converter Online Free | Convert Bytes',
+      h1: 'WEBP to PNG Converter',
+      description:
+        'Convert WEBP images to lossless transparent PNG online free. Preserve alpha channels, resize dimensions, or rotate images fast with libvips.',
+      heroLead:
+        'Convert WEBP to PNG online with full alpha-channel transparency preserved — crisp lossless output powered by Sharp and libvips.',
+    },
+    'PNG->WEBP': {
+      title: 'PNG to WEBP Converter Online Free | Convert Bytes',
+      h1: 'PNG to WEBP Converter',
+      description:
+        'Compress PNG to lightweight WEBP online free while keeping alpha transparency intact. Adjust quality (1–100) and dimensions directly in browser.',
+      heroLead:
+        'Convert PNG to WEBP online to cut image file size drastically while keeping crisp edges, alpha transparency, and custom quality.',
+    },
+    'WEBP->JPG': {
+      title: 'WEBP to JPG Converter Online Free | Convert Bytes',
+      h1: 'WEBP to JPG Converter',
+      description:
+        'Convert WEBP images to universally compatible JPG online free. Tune JPEG compression quality, resize photos, and strip EXIF metadata instantly.',
+      heroLead:
+        'Turn modern WEBP graphics into universal JPG photos online with adjustable quality, automatic background flattening, and optional EXIF stripping.',
+    },
+    'MP4->GIF': {
+      title: 'MP4 to GIF Converter Online Free | Convert Bytes',
+      h1: 'MP4 to GIF Converter',
+      description:
+        'Convert MP4 video clips to smooth animated GIFs online free. Customize frame rate (FPS) and output width using two-pass FFmpeg palette optimization.',
+      heroLead:
+        'Convert MP4 to GIF online with crisp two-pass palette dithering — customize FPS and 360p/480p/720p dimensions online with isolated server-side processing.',
+    },
+    'JFIF->JPG': {
+      title: 'JFIF to JPG Converter Online Free | Convert Bytes',
+      h1: 'JFIF to JPG Converter',
+      description:
+        'Convert JFIF image files to standard JPG photos online free. Tune quality (1–100), resize dimensions, and strip EXIF metadata fast with Sharp & libvips.',
+      heroLead:
+        'Turn JFIF image downloads into universally compatible JPG photos online with lossless quality controls and automatic metadata cleanup.',
+    },
+  };
+
+  const FORMAT_SEO_OVERRIDES: Record<string, { title: string; h1: string; description: string; heroLead: string }> = {
+    MP3: {
+      title: 'Convert Bytes MP3 Converter — Free Online Audio Converter',
+      h1: 'Convert Bytes MP3 Converter',
+      description:
+        'Convert WAV, FLAC, M4A, AAC, OGG, or MP4 audio into high-quality MP3 online free with custom bitrate, sample rate, and channel controls.',
+      heroLead:
+        'Convert WAV, FLAC, M4A, and MP4 tracks with Convert Bytes MP3 Converter — tune 96k–320k bitrate, sample rate, or export MP3 to MP4 online.',
+    },
+    MP4: {
+      title: 'Convert Bytes to MP4 Free — Online MP4 Video Converter',
+      h1: 'Convert Bytes MP4 Free Converter',
+      description:
+        'Convert MOV, WEBM, MKV, AVI, or MP3 to MP4 free online. High-speed H.264/H.265 transcoding with 1080p scaling, CRF control, and no watermarks.',
+      heroLead:
+        'Use Convert Bytes to MP4 free online — convert MOV, MKV, WEBM, or MP3 to MP4, extract MP3 audio, or export animated GIFs without watermarks.',
+    },
+    PDF: {
+      title: 'Convert Bytes PDF Converter — Free Online PDF Tools',
+      h1: 'Convert Bytes PDF Converter',
+      description:
+        'Convert PDF to JPG, DOCX, TXT, PNG, or Markdown, and export Word, HTML, or Excel files to PDF online free with custom DPI and page sizing.',
+      heroLead:
+        'Convert documents to and from PDF with Convert Bytes PDF Converter — export PDF to JPG, DOCX, PNG, or TXT with custom DPI and zero watermarks.',
+    },
+  };
+
+  if (route.kind === 'pair') {
+    const fromName = route.fromEntry?.name ?? route.from;
+    const toName = route.toEntry?.name ?? route.to;
+    const pairKey = `${route.from}->${route.to}`;
+    const override = PAIR_SEO_OVERRIDES[pairKey];
+    if (route.directSupported === false) {
+      title = `${route.from} to ${route.to} Compatibility | Convert Bytes`;
+      description = clampDescription(
+        `Check ${route.from} (${fromName}) to ${route.to} (${toName}) compatibility, supported conversions, and ZIP/TAR archive packaging options.`
+      );
+      h1 = `${route.from} to ${route.to} Compatibility`;
+      heroLead = `Direct ${route.from} to ${route.to} codec conversion is not available in this self-contained workspace. You can package ${route.from} into ZIP/TAR/TGZ or inspect supported targets below.`;
+    } else if (override) {
+      title = override.title;
+      description = clampDescription(override.description);
+      h1 = override.h1;
+      heroLead = override.heroLead;
+    } else {
+      title = `${route.from} to ${route.to} Converter | Convert Bytes`;
+      description = clampDescription(
+        `Convert ${route.from} (${fromName}) to ${route.to} (${toName}) online. Choose available output options and download the converted file without signing up.`
+      );
+      h1 = `${route.from} to ${route.to} Converter`;
+      heroLead = `Convert ${route.from} to ${route.to} online. Choose the available output settings and download your converted file. Output quality and preserved features depend on the source and target formats.`;
+    }
+
+    if (route.fromEntry) {
+      const cat = getCategoryRouteMeta(route.fromEntry.category);
+      breadcrumbs.push({ name: cat.title, item: `${cleanOrigin}/${cat.slug}` });
+    }
+    breadcrumbs.push({ name: `${route.from} to ${route.to}`, item: canonicalUrl });
+  } else if (route.kind === 'format') {
+    const targetsPreview = route.entry.targets.slice(0, 5).join(', ');
+    const fmtOverride = FORMAT_SEO_OVERRIDES[route.ext];
+    if (fmtOverride) {
+      title = fmtOverride.title;
+      description = clampDescription(fmtOverride.description);
+      h1 = fmtOverride.h1;
+      heroLead = fmtOverride.heroLead;
+    } else if (route.entry.targets.length === 0) {
+      title = `${route.ext} Archive Packaging & Compatibility | Convert Bytes`;
+      description = clampDescription(
+        `${route.ext} (${route.entry.name}): direct codec decoding is unavailable. Package ${route.ext} files into ZIP, TAR, or TGZ archives cleanly online.`
+      );
+      h1 = `${route.ext} Compatibility & Packaging`;
+      heroLead = `Archive packaging (ZIP, TAR, TGZ) for ${route.ext} (${route.entry.name}) files. Direct ${route.ext} codec decoding is not available in this self-contained workspace.`;
+    } else {
+      title = `${route.ext} Converter | Convert Bytes`;
+      description = clampDescription(
+        `${route.ext} (${route.entry.name}) online file converter. Convert ${route.ext} files to ${targetsPreview || 'ZIP, TAR, TGZ'} fast with high quality.`
+      );
+      h1 = `${route.ext} Converter`;
+      heroLead = `Convert ${route.ext} (${route.entry.name}) files online. ${route.entry.description}`;
+    }
+
+    const cat = getCategoryRouteMeta(route.entry.category);
+    breadcrumbs.push({ name: cat.title, item: `${cleanOrigin}/${cat.slug}` });
+    breadcrumbs.push({ name: `${route.ext} Converter`, item: canonicalUrl });
+  } else if (route.kind === 'category') {
+    const list = FORMAT_CATALOG.filter((f) => f.category === route.category.id && f.targets.length > 0);
+    const topExts = list.slice(0, 6).map((f) => f.ext).join(', ');
+    const remainingCount = Math.max(0, list.length - 6);
+    if (route.category.id === 'video') {
+      title = 'Video Converter — Convert MOV to MP4 Free & Compress Video';
+      description = clampDescription(
+        'Convert Bytes MP4 free video converter: convert MOV, MKV, AVI, or MP3 to MP4, extract MP3 audio, export GIFs, and compress video size online.'
+      );
+      h1 = route.category.title;
+      heroLead =
+        'Convert MOV or MKV to MP4 free, compress large video files with custom CRF/720p presets, extract MP4 to MP3 audio, or build animated GIFs online.';
+    } else {
+      title = `${route.category.title} | Convert Bytes`;
+      description = clampDescription(
+        remainingCount > 0
+          ? `Online ${route.category.title} supporting ${topExts} and ${remainingCount} more formats. Convert files directly from your browser free.`
+          : `Online ${route.category.title} supporting ${topExts} conversions with custom options and archive packaging online with isolated server-side processing free.`
+      );
+      h1 = route.category.title;
+      heroLead =
+        remainingCount > 0
+          ? `Online ${route.category.title.toLowerCase()} supporting ${topExts} and ${remainingCount} more formats — fast, high-fidelity conversion online.`
+          : `Online ${route.category.title.toLowerCase()} supporting ${topExts} — fast, high-fidelity conversion online with isolated server-side processing.`;
+    }
+    breadcrumbs.push({ name: route.category.title, item: canonicalUrl });
+  } else if (route.kind === 'tool') {
+    title = route.tool.title;
+    description = clampDescription(route.tool.description);
+    h1 = route.tool.h1;
+    heroLead = route.tool.heroLead;
+    breadcrumbs.push({ name: route.tool.h1, item: canonicalUrl });
+  } else if (route.kind === 'blogArticle') {
+    const a = route.article;
+    title = `${a.title} | Convert Bytes Blog`;
+    description = clampDescription(a.summary);
+    h1 = a.title;
+    heroLead = a.summary;
+    ogType = 'article';
+    ogImageUrl = `${cleanOrigin}${a.imageUrl}`;
+    keywords = a.keywords;
+    breadcrumbs.push({ name: 'Blog', item: `${cleanOrigin}/blog` });
+    breadcrumbs.push({ name: a.title, item: canonicalUrl });
+  } else if (route.kind === 'blogPairArticle') {
+    const article = buildPairBlogArticle(route.from, route.to);
+    const directPair = isDirectPairConversion(route.from, route.to);
+    title = directPair
+      ? `${route.from} to ${route.to}: Format Guide & Free Converter | Convert Bytes Blog`
+      : `${route.from} vs ${route.to}: Compatibility & Archive Guide | Convert Bytes Blog`;
+    description = clampDescription(article.summary);
+    h1 = article.title;
+    heroLead = article.summary;
+    ogType = 'article';
+    ogImageUrl = `${cleanOrigin}${article.imageUrl}`;
+    keywords = article.keywords;
+    breadcrumbs.push({ name: 'Blog', item: `${cleanOrigin}/blog` });
+    breadcrumbs.push({ name: `${route.from} to ${route.to} Guide`, item: canonicalUrl });
+  } else if (route.kind === 'info') {
+    const meta = getInfoPageMeta(route.page, route.apiPage);
+    const rawInfoPath = route.path.toLowerCase();
+    const normalizedInfoPath = (rawInfoPath.includes('#')
+      ? rawInfoPath
+      : rawInfoPath.replace(/\/+$/, '') || '/') as keyof typeof PUBLIC_PAGE_H1_MAP;
+    const mappedPublicH1 = PUBLIC_PAGE_H1_MAP[normalizedInfoPath];
+    title = meta.title;
+    description = clampDescription(meta.description);
+    h1 = mappedPublicH1 ?? meta.h1;
+    heroLead = meta.heroLead;
+    breadcrumbs.push({
+      name: route.apiPage ? route.apiPage.label : h1,
+      item: canonicalUrl,
+    });
+  } else {
+    const normalizedCanonical = (canonicalPath.toLowerCase().replace(/\/+$/, '') ||
+      '/') as keyof typeof PUBLIC_PAGE_H1_MAP;
+    if (normalizedCanonical in PUBLIC_PAGE_H1_MAP) {
+      h1 = PUBLIC_PAGE_H1_MAP[normalizedCanonical];
+    }
+  }
+
+  const isNonDirectBlogPair =
+    route.kind === 'blogPairArticle' && !isDirectPairConversion(route.from, route.to);
+
+  const isNoindex =
+    (route.kind === 'info' &&
+      (route.page === 'dashboard' ||
+        route.page === 'admin' ||
+        route.page === 'login' ||
+        route.page === 'register' ||
+        route.page === 'verifyEmail')) ||
+    (route.kind === 'pair' && route.directSupported === false) ||
+    (route.kind === 'format' && route.entry.targets.length === 0) ||
+    isNonDirectBlogPair ||
+    (route.kind === 'home' && (Boolean(route.isFallback) || Boolean(route.searchQuery)));
+
+  const robots =
+    route.kind === 'info' &&
+    (route.page === 'dashboard' ||
+      route.page === 'admin' ||
+      route.page === 'login' ||
+      route.page === 'register' ||
+      route.page === 'verifyEmail')
+      ? 'noindex, nofollow'
+      : (route.kind === 'pair' && route.directSupported === false) ||
+          (route.kind === 'format' && route.entry.targets.length === 0) ||
+          isNonDirectBlogPair ||
+          (route.kind === 'home' && (Boolean(route.isFallback) || Boolean(route.searchQuery)))
+        ? 'noindex, follow'
+        : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+
+  let howToTitle = 'How to Convert Files Online with Convert Bytes';
+  let howToSteps: SeoHowToStep[] = [
+    {
+      name: 'Upload or import your file',
+      text: 'Drop files from your computer, paste raw text, or import a public web URL up to 150 MB directly into the converter.',
+    },
+    {
+      name: 'Choose your output format and options',
+      text: 'Pick from 99 live conversion engines and tune per-job quality, DPI, bitrate, resolution, or codec settings.',
+    },
+    {
+      name: 'Convert and download cleanly',
+      text: 'Run the conversion in isolated server sandboxes, preview output in-browser, and download single files or a batch ZIP.',
+    },
+  ];
+  let faqTitle = 'Frequently Asked Questions';
+  let faqItems: SeoFaqItem[] = [
+    {
+      question: 'Is Convert Bytes completely free to use?',
+      answer: `Yes. All ${catalogStats.convertibleSourceFormatsCount} live conversion engines, batch downloads, and workspace API keys are 100% free with no paywalls, watermarks, or daily credit limits.`,
+    },
+    {
+      question: 'How long are uploaded and converted files kept?',
+      answer: 'Every job runs in an isolated temporary folder. Source files are purged right after processing and finished downloads expire automatically after 15 minutes.',
+    },
+    {
+      question: 'Which file formats and engines are supported?',
+      answer: `Convert Bytes catalogs ${catalogStats.uniqueFormatsCount} unique formats across documents, images, video, audio, spreadsheets, presentations, e-books, vector graphics, CAD, fonts, and archives.`,
+    },
+    {
+      question: 'Can I automate conversions using an API?',
+      answer: 'Yes. Submit import/url, convert, and export/url tasks programmatically to POST /api/v2/jobs or manage free API keys and webhooks from your verified account Dashboard.',
+    },
+  ];
+
+  if (route.kind === 'pair') {
+    const fromName = route.fromEntry?.name ?? route.from;
+    const toName = route.toEntry?.name ?? route.to;
+    howToTitle = `How to Convert ${route.from} to ${route.to} Online`;
+    howToSteps = [
+      {
+        name: `Select your ${route.from} file`,
+        text: `Click Select File or drag and drop your ${route.from} (${fromName}) file up to 150 MB into the converter.`,
+      },
+      {
+        name: `Adjust ${route.to} output settings`,
+        text: `Verify ${route.to} (${toName}) as the target format and click the wrench icon to customize quality, DPI, codec, bitrate, or dimensions.`,
+      },
+      {
+        name: `Download your ${route.to} file`,
+        text: `Click Convert to process inside an isolated sandbox, preview the converted ${route.to} result, and download immediately.`,
+      },
+    ];
+    faqTitle = `${route.from} to ${route.to} Questions & Answers`;
+    faqItems = [
+      {
+        question: `What affects the quality of ${route.from} to ${route.to} conversion?`,
+        answer: `Output quality depends on the source, destination format, and selected settings. Choose the available ${route.to} options that fit your needs and preview the result. Lossy conversion cannot restore information already missing from the source.`,
+      },
+      {
+        question: `Is converting ${route.from} to ${route.to} free and watermark-free?`,
+        answer: `Yes. Converting ${route.from} to ${route.to} on Convert Bytes is 100% free with zero watermarks, no registration wall, and full batch ZIP support.`,
+      },
+      {
+        question: `Are my ${route.from} files private during ${route.from} to ${route.to} conversion?`,
+        answer: `Every ${route.from} to ${route.to} job executes in an isolated per-job directory with SSRF and ZipSlip checks, and output files follow the configured retention window (15 minutes by default).`,
+      },
+      {
+        question: `Can I convert multiple ${route.from} files to ${route.to} at once?`,
+        answer: `Yes. Drop multiple ${route.from} files into the queue, click Convert All, and download all resulting ${route.to} files together in a single ZIP archive.`,
+      },
+    ];
+    const highIntentPairFaqs: Record<string, SeoFaqItem[]> = {
+      'PDF->DOCX': [
+        { question: 'Can this convert a scanned PDF to editable Word text?', answer: 'This route extracts existing selectable PDF text. Image-only scans need OCR first; use the PDF OCR tool before converting.' },
+        { question: 'Will the Word file keep the exact PDF layout?', answer: 'No. Text is exported into editable paragraphs, so columns, tables, fonts, and page layout may need manual adjustment.' },
+      ],
+      'DOCX->PDF': [
+        { question: 'Will the PDF keep the exact Word formatting?', answer: 'Not always. The conversion focuses on document text; review page breaks, images, tables, and styling in the PDF before sharing.' },
+        { question: 'Can I choose a page size?', answer: 'Yes. Select an available page size in the output options, then preview the PDF to check its pagination.' },
+      ],
+      'PNG->JPG': [
+        { question: 'Does PNG to JPG keep transparency?', answer: 'No. JPG has no alpha channel. Transparent areas are flattened onto a white background during conversion.' },
+        { question: 'Can I adjust JPG quality?', answer: 'Yes. Set the JPEG quality in the output options. Lower quality can reduce file size but may add visible compression artifacts.' },
+      ],
+      'MKV->MP4': [
+        { question: 'Which codecs are used for MKV to MP4?', answer: 'The MP4 output uses H.264 video and AAC audio by default for broad playback support.' },
+        { question: 'Can I reduce the MP4 file size?', answer: 'Yes. Choose a lower output resolution or adjust compression settings, then preview the result for quality.' },
+      ],
+      'AVI->MP4': [
+        { question: 'Why convert AVI to MP4?', answer: 'MP4 with H.264 video and AAC audio is supported by more current phones, browsers, and media players.' },
+        { question: 'Does AVI to MP4 preserve the original quality?', answer: 'Re-encoding can change quality. Keep the source file if you need an untouched copy.' },
+      ],
+      'FLAC->MP3': [
+        { question: 'Does FLAC to MP3 stay lossless?', answer: 'No. MP3 uses lossy compression. Keep the FLAC original if you need a lossless master.' },
+        { question: 'Which MP3 bitrate should I choose?', answer: 'Choose a higher bitrate when audio quality matters more, or a lower bitrate to make a smaller file. The source still sets the quality ceiling.' },
+      ],
+      'SVG->PNG': [
+        { question: 'Can SVG to PNG keep a transparent background?', answer: 'Yes. PNG supports transparency, and transparent areas from the SVG can remain transparent in the raster output.' },
+        { question: 'How do I choose the PNG dimensions?', answer: 'Set the desired width, height, or DPI in the output options. PNG has a fixed pixel size, unlike scalable SVG.' },
+      ],
+      'PDF->TXT': [
+        { question: 'Can PDF to TXT read a scanned document?', answer: 'Only if the PDF already contains selectable text. Run OCR first for a scan that contains page images only.' },
+        { question: 'Will TXT keep PDF tables and page layout?', answer: 'No. Plain text keeps extracted characters and line breaks where available, not the PDF page design or table formatting.' },
+      ],
+      'CSV->XLSX': [
+        { question: 'Does CSV to XLSX restore formulas and formatting?', answer: 'No. CSV contains plain delimited values, so the new workbook does not recover formulas, styles, or charts that were not in the source.' },
+        { question: 'What should I check after converting?', answer: 'Review dates, leading zeros, separators, and column types in Excel because spreadsheet apps may interpret CSV values differently.' },
+      ],
+      'XLSX->CSV': [
+        { question: 'Does XLSX to CSV export every worksheet?', answer: 'This converter exports the first worksheet. CSV is a single flat table and cannot contain multiple workbook sheets.' },
+        { question: 'What workbook details are lost in CSV?', answer: 'CSV does not store workbook styling, charts, multiple sheets, or formulas as formulas. Check the exported cell values before importing them elsewhere.' },
+      ],
+      'HTML->PDF': [
+        { question: 'Will HTML to PDF reproduce CSS and web fonts?', answer: 'No. This conversion makes a simple paginated PDF from extracted document text; complex CSS and exact web layout are not rendered.' },
+        { question: 'Can I choose a PDF page size?', answer: 'Choose an available page size in the output options, then review the generated pages for line breaks and pagination.' },
+      ],
+      'OGG->MP3': [
+        { question: 'Will OGG to MP3 improve audio quality?', answer: 'No. Both formats can be lossy, and re-encoding cannot restore audio detail lost in the source.' },
         { question: 'Can I set the MP3 bitrate?', answer: 'Yes. Choose an available bitrate and sample rate in the audio output options to balance size and quality.' },
       ],
       'AAC->MP3': [

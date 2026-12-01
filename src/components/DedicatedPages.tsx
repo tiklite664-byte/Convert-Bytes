@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 33395)
-Total output lines: 2740
-
 import {
   Activity,
   Archive,
@@ -1108,7 +1105,576 @@ export function BlogPage({ onNavigate, route, title }: BlogPageProps) {
                       <span className="px-2 py-0.5 rounded bg-[#b5302d]/10 text-[#b5302d] dark:text-[#f87171] text-[11px] font-bold uppercase tracking-wider">
                         Lead Editorial Feature
                       </span>
-                      <span className="tex…7395 tokens truncated…ex items-baseline justify-center gap-2">
+                      <span className="text-neutral-400 dark:text-neutral-500 tabular-nums">
+                        {flagshipHero.readTime}
+                      </span>
+                    </div>
+
+                    <h3 className="font-display text-[24px] sm:text-[30px] md:text-[34px] font-bold tracking-tight text-neutral-900 dark:text-white leading-[1.18]">
+                      <a
+                        href={`/blog/${flagshipHero.id}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigate(`/blog/${flagshipHero.id}`);
+                        }}
+                        className="group-hover:text-[#b5302d] dark:group-hover:text-[#f87171] transition-colors"
+                      >
+                        {flagshipHero.title}
+                      </a>
+                    </h3>
+
+                    <p className="text-[15px] sm:text-[16px] text-neutral-600 dark:text-neutral-300 leading-relaxed">
+                      {flagshipHero.summary}
+                    </p>
+
+                    {/* Key Findings Preview */}
+                    <div className="space-y-1.5 pt-1 text-xs sm:text-[13px] text-neutral-600 dark:text-neutral-400">
+                      <div className="flex items-center gap-2">
+                        <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <span>Preserves nested table borders, vector paragraph flow, and line metrics</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <span>Embedded font extraction and unicode normalization</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <span>Zero file caching with instant in-memory processing</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pt-4 border-t border-neutral-100 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <a
+                        href={`/blog/${flagshipHero.id}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigate(`/blog/${flagshipHero.id}`);
+                        }}
+                        className="inline-flex items-center gap-2 bg-[#b5302d] hover:bg-[#9e2725] text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors shadow-xs"
+                      >
+                        <span>Read Full Guide</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </a>
+                      <a
+                        href={flagshipHero.ctaHref}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigate(flagshipHero.ctaHref);
+                        }}
+                        className="text-xs sm:text-sm font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors"
+                      >
+                        Convert PDF to Word
+                      </a>
+                    </div>
+                    <span className="text-xs text-neutral-400 tabular-nums">{flagshipHero.date}</span>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-5 bg-neutral-950 flex items-center justify-center border-t lg:border-t-0 lg:border-l border-neutral-200 dark:border-white/[0.08] overflow-hidden">
+                  <a
+                    href={`/blog/${flagshipHero.id}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onNavigate(`/blog/${flagshipHero.id}`);
+                    }}
+                    className="block w-full h-full"
+                  >
+                    <ArticleCoverImage
+                      src={flagshipHero.imageUrl}
+                      alt={flagshipHero.imageAlt}
+                      className="group-hover:scale-105 transition-transform duration-300 w-full h-full object-cover"
+                    />
+                  </a>
+                </div>
+              </div>
+            </article>
+          )}
+
+          {/* Secondary Spotlight 3-Column Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {secondaryFlagships.map((post) => (
+              <article
+                key={post.id}
+                className="group bg-white dark:bg-[#1a1a1a] border border-neutral-200 dark:border-white/[0.08] rounded-xl overflow-hidden flex flex-col justify-between shadow-xs hover:border-[#b5302d]/40 transition-all"
+              >
+                <div>
+                  <a
+                    href={`/blog/${post.id}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onNavigate(`/blog/${post.id}`);
+                    }}
+                    className="block overflow-hidden border-b border-neutral-100 dark:border-white/[0.06]"
+                  >
+                    <ArticleCoverImage
+                      src={post.imageUrl}
+                      alt={post.imageAlt}
+                      className="group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </a>
+
+                  <div className="p-5 space-y-3">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold border ${getCategoryBadgeClass(
+                          post.categoryId
+                        )}`}
+                      >
+                        {getCategoryIcon(post.categoryId)}
+                        <span>{post.category}</span>
+                      </span>
+                      <span className="text-neutral-400 dark:text-neutral-500 tabular-nums">
+                        {post.readTime}
+                      </span>
+                    </div>
+
+                    <h3 className="font-display text-[17px] font-bold tracking-tight text-neutral-900 dark:text-white leading-snug">
+                      <a
+                        href={`/blog/${post.id}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigate(`/blog/${post.id}`);
+                        }}
+                        className="group-hover:text-[#b5302d] dark:group-hover:text-[#f87171] transition-colors"
+                      >
+                        {post.title}
+                      </a>
+                    </h3>
+
+                    <p className="text-[13.5px] text-neutral-600 dark:text-neutral-400 leading-relaxed line-clamp-2">
+                      {post.summary}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="p-5 pt-0">
+                  <div className="pt-3 border-t border-neutral-100 dark:border-white/[0.06] flex items-center justify-between text-xs">
+                    <a
+                      href={`/blog/${post.id}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigate(`/blog/${post.id}`);
+                      }}
+                      className="inline-flex items-center gap-1 font-semibold text-[#b5302d] dark:text-[#f87171] group-hover:underline"
+                    >
+                      <span>Read Guide</span>
+                      <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+                    </a>
+                    <a
+                      href={post.ctaHref}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigate(post.ctaHref);
+                      }}
+                      className="text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-colors"
+                    >
+                      {post.from && post.to ? `${post.from} → ${post.to}` : 'Tool'}
+                    </a>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* SECTION 2: Format Pair Directory & Specification Library */}
+        <section aria-labelledby="format-directory-heading" className="space-y-6 pt-6">
+          <div className="border-b border-neutral-200 dark:border-white/[0.08] pb-4 space-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2
+                id="format-directory-heading"
+                className="font-display text-[22px] sm:text-[28px] font-bold text-neutral-900 dark:text-white tracking-tight"
+              >
+                Format Pair Directory & Specification Library
+              </h2>
+              <span className="text-xs font-mono text-neutral-500 bg-neutral-100 dark:bg-white/[0.06] px-2.5 py-1 rounded-md">
+                {allPairs.length.toLocaleString('en-US')} Direct Pairs
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 max-w-[800px]">
+              Every conversion path is documented with exact input/output containers, codec engines, fidelity notes, and direct tool endpoints.
+            </p>
+          </div>
+
+          {/* Interactive Filter & View Controls */}
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              {/* Search Bar */}
+              <div className="relative flex-1 max-w-[560px]">
+                <label htmlFor="blog-pair-search" className="sr-only">
+                  Search conversion pair articles
+                </label>
+                <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  id="blog-pair-search"
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search by format or codec (e.g., pdf to docx, webp, mp4, wav to mp3, ttf)..."
+                  className="w-full pl-10 pr-10 py-2.5 text-xs sm:text-sm rounded-xl bg-white dark:bg-[#1a1a1a] border border-neutral-200 dark:border-white/[0.1] text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#b5302d]"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:hover:text-white p-1"
+                    title="Clear search"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {/* View Mode Toggle: Grid vs Table */}
+              <div className="flex items-center gap-1 p-1 bg-neutral-100 dark:bg-[#1a1a1a] rounded-xl border border-neutral-200 dark:border-white/[0.08] self-end sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('grid')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+                    viewMode === 'grid'
+                      ? 'bg-white dark:bg-[#282828] text-neutral-900 dark:text-white shadow-xs'
+                      : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-white'
+                  }`}
+                  title="Card Grid View"
+                >
+                  <Grid className="w-3.5 h-3.5" />
+                  <span>Grid</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('table')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+                    viewMode === 'table'
+                      ? 'bg-white dark:bg-[#282828] text-neutral-900 dark:text-white shadow-xs'
+                      : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-white'
+                  }`}
+                  title="Tabular Directory View"
+                >
+                  <List className="w-3.5 h-3.5" />
+                  <span>Table</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Category Filter Pills */}
+            <div className="overflow-x-auto pb-1">
+              <div className="flex items-center gap-1.5 p-1 bg-neutral-100 dark:bg-[#1a1a1a] rounded-xl border border-neutral-200 dark:border-white/[0.06] w-max min-w-full">
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategory('all')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    selectedCategory === 'all'
+                      ? 'bg-white dark:bg-[#282828] text-neutral-900 dark:text-white shadow-xs'
+                      : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
+                  }`}
+                >
+                  <Globe className="w-3.5 h-3.5" />
+                  <span>All Formats</span>
+                </button>
+                {FORMAT_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat.id)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      selectedCategory === cat.id
+                        ? 'bg-white dark:bg-[#282828] text-neutral-900 dark:text-white shadow-xs'
+                        : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {getCategoryIcon(cat.id)}
+                    <span>{cat.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Search feedback counter */}
+            <div className="flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400 tabular-nums">
+              <span>
+                Showing {visiblePairs.length.toLocaleString('en-US')} of{' '}
+                {filteredPairs.length.toLocaleString('en-US')} matching format pair guides
+              </span>
+              <span>
+                Page {safePage} of {totalPages}
+              </span>
+            </div>
+          </div>
+
+          {/* No results state */}
+          {visiblePairs.length === 0 ? (
+            <div className="bg-white dark:bg-[#1a1a1a] border border-neutral-200 dark:border-white/[0.08] rounded-2xl p-10 text-center space-y-3">
+              <Search className="w-8 h-8 text-neutral-400 mx-auto" />
+              <p className="text-base font-semibold text-neutral-900 dark:text-white">
+                No conversion guide matched &ldquo;{searchQuery}&rdquo;
+              </p>
+              <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 max-w-[460px] mx-auto">
+                Try searching by a file extension like PDF, DOCX, WEBP, MP4, WAV, or select &ldquo;All Formats&rdquo;.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedCategory('all');
+                }}
+                className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#b5302d] text-white hover:bg-[#9e2725] transition-colors cursor-pointer"
+              >
+                Reset Search Filters
+              </button>
+            </div>
+          ) : viewMode === 'grid' ? (
+            /* Card Grid View */
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {visiblePairs.map((entry) => (
+                <article
+                  key={entry.slug}
+                  className="group bg-white dark:bg-[#1a1a1a] border border-neutral-200 dark:border-white/[0.08] rounded-xl overflow-hidden flex flex-col justify-between shadow-xs hover:border-[#b5302d]/40 transition-all"
+                >
+                  <div className="p-5 space-y-3">
+                    {/* Visual Format Transition Header */}
+                    <div className="flex items-center justify-between gap-2 border-b border-neutral-100 dark:border-white/[0.06] pb-3">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-neutral-100 dark:bg-white/[0.06] text-neutral-900 dark:text-white border border-neutral-200 dark:border-white/[0.08]">
+                          {entry.from}
+                        </span>
+                        <ArrowRight className="w-3 h-3 text-[#b5302d] dark:text-[#f87171]" />
+                        <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[#b5302d]/10 text-[#b5302d] dark:text-[#f87171] border border-[#b5302d]/20">
+                          {entry.to}
+                        </span>
+                      </div>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border ${getCategoryBadgeClass(
+                          entry.categoryId
+                        )}`}
+                      >
+                        {getCategoryIcon(entry.categoryId)}
+                        <span>{entry.category}</span>
+                      </span>
+                    </div>
+
+                    <h3 className="font-display text-[15.5px] font-bold text-neutral-900 dark:text-white leading-snug">
+                      <a
+                        href={entry.href}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigate(entry.href);
+                        }}
+                        className="group-hover:text-[#b5302d] dark:group-hover:text-[#f87171] transition-colors"
+                      >
+                        {entry.title}
+                      </a>
+                    </h3>
+
+                    <p className="text-[13px] text-neutral-600 dark:text-neutral-400 leading-relaxed line-clamp-2">
+                      {entry.summary}
+                    </p>
+                  </div>
+
+                  <div className="p-5 pt-0">
+                    <div className="pt-3 border-t border-neutral-100 dark:border-white/[0.06] flex items-center justify-between gap-2 text-xs">
+                      <a
+                        href={entry.href}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigate(entry.href);
+                        }}
+                        className="inline-flex items-center gap-1 font-semibold text-[#b5302d] dark:text-[#f87171] group-hover:underline"
+                      >
+                        <span>Read Spec</span>
+                        <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+                      </a>
+                      <a
+                        href={entry.toolHref}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigate(entry.toolHref);
+                        }}
+                        className="text-[11.5px] font-medium text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-colors"
+                      >
+                        Convert {entry.from} → {entry.to}
+                      </a>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            /* Tabular Directory View */
+            <div className="overflow-x-auto rounded-xl border border-neutral-200 dark:border-white/[0.08] bg-white dark:bg-[#1a1a1a] shadow-xs">
+              <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr className="bg-neutral-100/70 dark:bg-white/[0.03] border-b border-neutral-200 dark:border-white/[0.08] text-neutral-700 dark:text-neutral-300">
+                    <th className="py-3 px-4 font-semibold">Format Transition</th>
+                    <th className="py-3 px-4 font-semibold">Category</th>
+                    <th className="py-3 px-4 font-semibold">Specification Summary</th>
+                    <th className="py-3 px-4 font-semibold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-200 dark:divide-white/[0.06]">
+                  {visiblePairs.map((entry) => (
+                    <tr
+                      key={entry.slug}
+                      className="hover:bg-neutral-50/80 dark:hover:bg-white/[0.02] transition-colors"
+                    >
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-neutral-100 dark:bg-white/[0.06] text-neutral-900 dark:text-white border border-neutral-200 dark:border-white/[0.08]">
+                            {entry.from}
+                          </span>
+                          <ArrowRight className="w-3 h-3 text-[#b5302d] dark:text-[#f87171]" />
+                          <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[#b5302d]/10 text-[#b5302d] dark:text-[#f87171] border border-[#b5302d]/20">
+                            {entry.to}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border ${getCategoryBadgeClass(
+                            entry.categoryId
+                          )}`}
+                        >
+                          {getCategoryIcon(entry.categoryId)}
+                          <span>{entry.category}</span>
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 max-w-[420px] text-neutral-600 dark:text-neutral-400 truncate">
+                        {entry.summary}
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-2">
+                          <a
+                            href={entry.href}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              onNavigate(entry.href);
+                            }}
+                            className="inline-flex items-center gap-1 font-semibold text-[#b5302d] dark:text-[#f87171] hover:underline"
+                          >
+                            <span>Guide</span>
+                            <ArrowRight className="w-3 h-3" />
+                          </a>
+                          <span className="text-neutral-300 dark:text-neutral-700">|</span>
+                          <a
+                            href={entry.toolHref}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              onNavigate(entry.toolHref);
+                            }}
+                            className="text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-colors"
+                          >
+                            Convert
+                          </a>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Numbered Accessible Pagination */}
+          {totalPages > 1 && (
+            <nav
+              aria-label="Pair guides pagination"
+              className="pt-6 border-t border-neutral-200 dark:border-white/[0.08] flex items-center justify-between flex-wrap gap-3"
+            >
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => {
+                  setCurrentPage((p) => Math.max(1, p - 1));
+                  document.getElementById('format-directory-heading')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-neutral-200 dark:border-white/[0.1] bg-white dark:bg-[#1a1a1a] text-neutral-700 dark:text-neutral-200 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed hover:border-neutral-400 transition-colors"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>Previous</span>
+              </button>
+
+              <div className="flex items-center gap-1">
+                {getPaginationRange(safePage, totalPages).map((p, idx) =>
+                  typeof p === 'number' ? (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => {
+                        setCurrentPage(p);
+                        document.getElementById('format-directory-heading')?.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                      className={`min-w-[34px] h-[34px] px-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                        p === safePage
+                          ? 'bg-[#b5302d] text-white shadow-xs'
+                          : 'bg-white dark:bg-[#1a1a1a] border border-neutral-200 dark:border-white/[0.08] text-neutral-700 dark:text-neutral-300 hover:border-neutral-400'
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ) : (
+                    <span
+                      key={idx}
+                      className="px-2 text-xs text-neutral-400 dark:text-neutral-500 select-none"
+                    >
+                      ...
+                    </span>
+                  )
+                )}
+              </div>
+
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => {
+                  setCurrentPage((p) => Math.min(totalPages, p + 1));
+                  document.getElementById('format-directory-heading')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-neutral-200 dark:border-white/[0.1] bg-white dark:bg-[#1a1a1a] text-neutral-700 dark:text-neutral-200 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed hover:border-neutral-400 transition-colors"
+              >
+                <span>Next</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </nav>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================================
+ * 3. PRICING PAGE: /pricing (100% Free Workspace Tiers + Capacity Planner)
+ * ========================================================================== */
+
+const WORKLOAD_STEPS = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000];
+
+export function PricingPage({ onNavigate, title, lead }: PageNavProps) {
+  const [stepIndex, setStepIndex] = useState(2); // 50 jobs default
+  const jobsCount = WORKLOAD_STEPS[stepIndex];
+  const avgFileMb = 8;
+  const estBandwidthGb = ((jobsCount * avgFileMb) / 1024).toFixed(2);
+
+  return (
+    <div className="bg-[#fafafa] dark:bg-[#141414]">
+      {/* Dark Hero with Interactive Free Capacity Planner */}
+      <section className="hero-radial-backdrop py-12 sm:py-16 px-5 sm:px-8 border-b border-white/[0.06]">
+        <div className="max-w-[1140px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-6">
+            <h1 className="font-display text-[36px] sm:text-[44px] font-bold tracking-tight text-white leading-[1.12]">
+              {title || INFO_PAGE_META.pricing.h1}
+            </h1>
+            <p className="mt-4 text-[15.5px] text-[#a6a6a6] max-w-[500px] leading-relaxed">
+              {lead || INFO_PAGE_META.pricing.heroLead}
+            </p>
+          </div>
+
+          <div className="lg:col-span-6">
+            <div className="rounded-xl border border-white/10 bg-white/[0.04] backdrop-blur-md p-6 sm:p-7 text-center">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-400">
+                Workload &amp; Quota Planner
+              </p>
+              <div className="mt-3 flex items-baseline justify-center gap-2">
                 <span className="font-display text-[38px] sm:text-[44px] font-bold text-white tabular-nums">
                   {jobsCount.toLocaleString('en-US')}
                 </span>
