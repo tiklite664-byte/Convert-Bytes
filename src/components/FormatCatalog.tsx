@@ -153,9 +153,7 @@ export function FormatCatalog({
           <p className="mt-2.5 text-[14px] text-neutral-600 dark:text-neutral-400 leading-relaxed">
             Convert Bytes catalogs {summary.uniqueFormatsCount} unique formats (
             {summary.totalCatalogedFormats} entries across {FORMAT_CATEGORIES.length} categories):{' '}
-            {summary.convertibleSourceFormatsCount} live conversion engines handle direct codec,
-            document, vector, geo, and spreadsheet conversions, while dashed legacy/RAW entries
-            support ZIP, TAR, and TGZ archive packaging.
+            {summary.convertibleSourceFormatsCount} unique source formats provide {summary.directConversionPairsCount.toLocaleString('en-US')} direct conversion pairs. Including ZIP/TAR/TGZ packaging for all inputs, the catalog exposes {summary.allSupportedPairsCount.toLocaleString('en-US')} supported source/output pairs; {summary.archiveOnlyFormatsCount} of the unique formats are packaging-only inputs.
           </p>
         );
       })()}

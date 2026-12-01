@@ -82,12 +82,21 @@ test('Standalone SEO metadata, SSR HTML, and sitemap enforce indexability on dir
     );
     const seo = buildSeoMetadata(route, origin);
     assert.equal(seo.canonicalUrl, `${origin}${path}`);
-    assert.equal(seo.robots?.startsWith('index, follow'), true, `Expected indexable blog route ${path}`);
+    const isCuratedArticle = route.kind === 'blogArticle';
+    assert.equal(
+      seo.robots?.startsWith('index, follow'),
+      isCuratedArticle,
+      `Unexpected indexability for blog route ${path}`
+    );
     assert.equal(seo.ogType, 'article');
     assert.ok(seo.ogImageUrl?.startsWith(`${origin}/blog-cover/`));
     assert.ok(seo.keywords && seo.keywords.length >= 4);
     assert.ok(seo.jsonLd.some((item) => item['@type'] === 'BlogPosting'));
-    assert.ok(seo.jsonLd.some((item) => item['@type'] === 'HowTo'));
+    assert.equal(
+      seo.jsonLd.some((item) => item['@type'] === 'HowTo'),
+      isCuratedArticle,
+      `Unexpected HowTo schema for blog route ${path}`
+    );
 
     const ssrHtml = injectSeoIntoHtml(baseHtml, route, origin);
     assert.match(ssrHtml, /<meta property="og:type" content="article"/);
@@ -106,8 +115,9 @@ test('Standalone SEO metadata, SSR HTML, and sitemap enforce indexability on dir
   }
 
   const sitemap = buildSitemapXml(origin);
-  assert.match(sitemap, /https:\/\/www\.convertb\.com\/blog\/pdf-to-docx<\/loc>/);
-  assert.match(sitemap, /https:\/\/www\.convertb\.com\/blog\/kml-to-geojson<\/loc>/);
+  assert.doesNotMatch(sitemap, /https:\/\/www\.convertb\.com\/blog\/pdf-to-docx<\/loc>/);
+  assert.doesNotMatch(sitemap, /https:\/\/www\.convertb\.com\/blog\/kml-to-geojson<\/loc>/);
+  assert.match(sitemap, /https:\/\/www\.convertb\.com\/blog\/pdf-to-word-complete-guide<\/loc>/);
   assert.match(sitemap, /https:\/\/www\.convertb\.com\/blog\/pdf-to-word-complete-guide<\/loc>/);
   assert.equal(sitemap.includes('/blog/heic-to-jpg</loc>'), false);
   assert.equal(sitemap.includes('/blog/docx-to-tgz</loc>'), false);

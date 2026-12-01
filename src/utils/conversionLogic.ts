@@ -101,19 +101,20 @@ export function normalizeExtension(extOrFilename: string): string {
 
 export function getFormatEntry(ext: string): FormatEntry | undefined {
   const normalized = normalizeExtension(ext);
-  return FORMAT_CATALOG.find((item) => item.ext === normalized);
+  const matches = FORMAT_CATALOG.filter((item) => item.ext === normalized);
+  if (matches.length === 0) return undefined;
+  if (matches.length === 1) return matches[0];
+  return {
+    ...matches[0],
+    targets: Array.from(new Set(matches.flatMap((item) => item.targets))).filter((target) => target !== normalized),
+  };
 }
 
 export function getAllConvertibleSourceFormats(): FormatEntry[] {
-  const seen = new Set<string>();
-  const results: FormatEntry[] = [];
-  for (const entry of FORMAT_CATALOG) {
-    if (entry.targets.length > 0 && !seen.has(entry.ext)) {
-      seen.add(entry.ext);
-      results.push(entry);
-    }
-  }
-  return results;
+  const uniqueExtensions = Array.from(new Set(FORMAT_CATALOG.map((entry) => entry.ext)));
+  return uniqueExtensions
+    .map((ext) => getFormatEntry(ext))
+    .filter((entry): entry is FormatEntry => Boolean(entry && entry.targets.length > 0));
 }
 
 export function getSupportedTargets(sourceExt: string): string[] {
@@ -154,16 +155,29 @@ export function getDefaultTargetForSource(sourceExt: string): string {
 export function getCatalogSummary() {
   const uniqueExts = new Set(FORMAT_CATALOG.map((f) => f.ext));
   const convertibleSources = getAllConvertibleSourceFormats();
-  let totalDeclaredPairs = 0;
+  let supportedPairsFromConvertibleSources = 0;
   for (const src of convertibleSources) {
-    totalDeclaredPairs += getSupportedTargets(src.ext).filter((t) => t !== src.ext).length;
+    supportedPairsFromConvertibleSources += getSupportedTargets(src.ext).filter((t) => t !== src.ext).length;
   }
+  const directConversionPairs = new Set(
+    FORMAT_CATALOG.flatMap((entry) => entry.targets
+      .filter((target) => target !== entry.ext)
+      .map((target) => `${entry.ext}->${target}`))
+  ).size;
+  const allSupportedPairs = Array.from(uniqueExts)
+    .reduce((count, ext) => count + getSupportedTargets(ext).filter((target) => target !== ext).length, 0);
   return {
     totalCatalogedFormats: FORMAT_CATALOG.length,
     uniqueFormatsCount: uniqueExts.size,
     convertibleSourceFormatsCount: convertibleSources.length,
     archiveOnlyFormatsCount: uniqueExts.size - convertibleSources.length,
-    totalDeclaredPairs,
+    // Keep this historical field for API compatibility. It includes archive packaging
+    // choices for directly convertible source formats, so do not label it "direct pairs".
+    totalDeclaredPairs: supportedPairsFromConvertibleSources,
+    directConversionPairsCount: directConversionPairs,
+    supportedPairsFromConvertibleSourcesCount: supportedPairsFromConvertibleSources,
+    allSupportedPairsCount: allSupportedPairs,
+    archivePackagingPairsCount: allSupportedPairs - directConversionPairs,
   };
 }
 

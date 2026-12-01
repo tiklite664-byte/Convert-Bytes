@@ -1,23 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ApiExplorerModal } from './components/ApiExplorerModal';
-import {
-  AboutPage,
-  ApiDeveloperPage,
-  BlogPage,
-  ContactPage,
-  LegalDocumentPage,
-  PricingPage,
-  SecurityPage,
-  StatusPage,
-} from './components/DedicatedPages';
-import { AdminDashboard, AdminGate, type StandaloneAdminSession } from './components/AdminDashboard';
-import { AuthPages, postAuth, storeSupabaseSession } from './components/AuthPages';
-import { Dashboard } from './components/Dashboard';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import type { StandaloneAdminSession } from './components/AdminDashboard';
 import { Footer } from './components/Footer';
 import { FormatCatalog } from './components/FormatCatalog';
 import { FormatDetailsSection } from './components/FormatDetailsSection';
 import { HeroConverter } from './components/HeroConverter';
-import { InfoModal } from './components/InfoModal';
 import {
   ApiSection,
   ConversionGuideFaqSection,
@@ -26,9 +12,6 @@ import {
   TrustedStatsStrip,
 } from './components/InfoSections';
 import { Navbar } from './components/Navbar';
-import { OptionsModal } from './components/OptionsModal';
-import { PreviewModal } from './components/PreviewModal';
-import { UrlImportModal } from './components/UrlImportModal';
 import type { ActiveModalType, QueueItem, StatsData } from './types/converter';
 import {
   type ConversionOptions,
@@ -49,6 +32,37 @@ import {
   validateJsonLd,
   type ResolvedAppRoute,
 } from './utils/seo';
+
+// Keep seldom-used account, admin, documentation, and modal code out of the
+// initial converter bundle. These chunks are fetched only when their UI opens.
+const ApiExplorerModal = lazy(() => import('./components/ApiExplorerModal').then((m) => ({ default: m.ApiExplorerModal })));
+const {
+  AboutPage,
+  ApiDeveloperPage,
+  BlogPage,
+  ContactPage,
+  LegalDocumentPage,
+  PricingPage,
+  SecurityPage,
+  StatusPage,
+} = {
+  AboutPage: lazy(() => import('./components/DedicatedPages').then((m) => ({ default: m.AboutPage }))),
+  ApiDeveloperPage: lazy(() => import('./components/DedicatedPages').then((m) => ({ default: m.ApiDeveloperPage }))),
+  BlogPage: lazy(() => import('./components/DedicatedPages').then((m) => ({ default: m.BlogPage }))),
+  ContactPage: lazy(() => import('./components/DedicatedPages').then((m) => ({ default: m.ContactPage }))),
+  LegalDocumentPage: lazy(() => import('./components/DedicatedPages').then((m) => ({ default: m.LegalDocumentPage }))),
+  PricingPage: lazy(() => import('./components/DedicatedPages').then((m) => ({ default: m.PricingPage }))),
+  SecurityPage: lazy(() => import('./components/DedicatedPages').then((m) => ({ default: m.SecurityPage }))),
+  StatusPage: lazy(() => import('./components/DedicatedPages').then((m) => ({ default: m.StatusPage }))),
+};
+const AdminDashboard = lazy(() => import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
+const AdminGate = lazy(() => import('./components/AdminDashboard').then((m) => ({ default: m.AdminGate })));
+const AuthPages = lazy(() => import('./components/AuthPages').then((m) => ({ default: m.AuthPages })));
+const Dashboard = lazy(() => import('./components/Dashboard').then((m) => ({ default: m.Dashboard })));
+const InfoModal = lazy(() => import('./components/InfoModal').then((m) => ({ default: m.InfoModal })));
+const OptionsModal = lazy(() => import('./components/OptionsModal').then((m) => ({ default: m.OptionsModal })));
+const PreviewModal = lazy(() => import('./components/PreviewModal').then((m) => ({ default: m.PreviewModal })));
+const UrlImportModal = lazy(() => import('./components/UrlImportModal').then((m) => ({ default: m.UrlImportModal })));
 
 const INITIAL_STATS: StatsData = {
   filesConverted: 0,
@@ -194,6 +208,7 @@ export default function App() {
           expires = Number(JSON.parse(atob(encoded)).exp) * 1000;
         } catch { /* Legacy sessions cannot be renewed. */ }
         if (refreshToken && expires < Date.now() + 120000) {
+          const { postAuth, storeSupabaseSession } = await import('./components/AuthPages');
           const data = await postAuth('refresh', { refreshToken });
           if (cancelled || localStorage.getItem('cc_token') !== original) return;
           storeSupabaseSession(data);
@@ -945,29 +960,28 @@ export default function App() {
   const globalBatchProgress = convertingQueueItems.length > 0
     ? Math.round(convertingQueueItems.reduce((acc, q) => acc + (q.progress || 0), 0) / convertingQueueItems.length)
     : queue.every((q) => q.status === 'finished') && queue.length > 0 ? 100 : 0;
-  const hasDetailsSection =
-    (route.kind === 'home' && !route.isFallback) ||
-    route.kind === 'pair' ||
-    route.kind === 'format' ||
-    route.kind === 'category';
   const routeCategory = route.kind === 'category' ? route.category.id : undefined;
 
   if (route.kind === 'info' && route.page === 'admin') {
     return (
       <div className="min-h-screen flex flex-col bg-[#fafafa] dark:bg-[#121212] text-neutral-900 dark:text-neutral-100">
         {!adminSession ? (
-          <AdminGate onAuthenticated={setAdminSession} onNavigate={navigateTo} />
+          <Suspense fallback={<div className="p-8 text-center text-sm text-neutral-500" role="status">Loading admin console…</div>}>
+            <AdminGate onAuthenticated={setAdminSession} onNavigate={navigateTo} />
+          </Suspense>
         ) : (
-          <AdminDashboard
-            key={adminSession.username}
-            adminSession={adminSession}
-            onNavigate={navigateTo}
-            onLogout={handleAdminLogout}
-            onUsernameUpdated={(username) =>
-              setAdminSession((prev) => (prev ? { ...prev, username } : prev))
-            }
-            onSettingsUpdated={refreshPublicConfig}
-          />
+          <Suspense fallback={<div className="p-8 text-center text-sm text-neutral-500" role="status">Loading admin console…</div>}>
+            <AdminDashboard
+              key={adminSession.username}
+              adminSession={adminSession}
+              onNavigate={navigateTo}
+              onLogout={handleAdminLogout}
+              onUsernameUpdated={(username) =>
+                setAdminSession((prev) => (prev ? { ...prev, username } : prev))
+              }
+              onSettingsUpdated={refreshPublicConfig}
+            />
+          </Suspense>
         )}
       </div>
     );
@@ -1012,6 +1026,7 @@ export default function App() {
       )}
 
       <main className="flex-1">
+        <Suspense fallback={<div className="mx-auto max-w-[1140px] px-5 py-12 text-center text-sm text-neutral-500" role="status">Loading page…</div>}>
         {route.kind === 'blogArticle' || route.kind === 'blogPairArticle' ? (
           <BlogPage route={route} onNavigate={navigateTo} />
         ) : route.kind === 'info' ? (
@@ -1133,11 +1148,9 @@ export default function App() {
             )}
 
             <div
-              className={`bg-[#fafafa] dark:bg-[#141414] ${
-                hasDetailsSection ? 'pt-14' : 'pt-36 sm:pt-40'
-              } pb-16 px-5 sm:px-8`}
+              className="bg-[#fafafa] dark:bg-[#141414] pt-6 sm:pt-8 pb-8 px-5 sm:px-8"
             >
-              <div className="max-w-[1140px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-x-14 gap-y-16 items-start">
+              <div className="max-w-[1140px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-x-14 gap-y-10 items-start">
                 <FormatCatalog
                   onSelectConversion={handleChangeFormats}
                   onNavigate={navigateTo}
@@ -1160,6 +1173,7 @@ export default function App() {
             <TrustedStatsStrip stats={stats} />
           </>
         )}
+        </Suspense>
       </main>
 
       {publicConfig?.adsEnabled && publicConfig?.footerAdHtml && (
@@ -1182,36 +1196,38 @@ export default function App() {
         onNavigate={navigateTo}
       />
 
-      {editingOptionsItem && (
-        <OptionsModal
-          item={editingOptionsItem}
-          onClose={() => setEditingOptionsItem(null)}
-          onSave={handleSaveOptions}
-        />
-      )}
+      <Suspense fallback={null}>
+        {editingOptionsItem && (
+          <OptionsModal
+            item={editingOptionsItem}
+            onClose={() => setEditingOptionsItem(null)}
+            onSave={handleSaveOptions}
+          />
+        )}
 
-      {previewItem && (
-        <PreviewModal item={previewItem} onClose={() => setPreviewItem(null)} />
-      )}
+        {previewItem && (
+          <PreviewModal item={previewItem} onClose={() => setPreviewItem(null)} />
+        )}
 
-      {urlImportOpen && (
-        <UrlImportModal
-          defaultTarget={targetFormat}
-          onClose={() => setUrlImportOpen(false)}
-          onConverted={handleUrlConverted}
-        />
-      )}
+        {urlImportOpen && (
+          <UrlImportModal
+            defaultTarget={targetFormat}
+            onClose={() => setUrlImportOpen(false)}
+            onConverted={handleUrlConverted}
+          />
+        )}
 
-      {activeModal === 'api' && (
-        <ApiExplorerModal
-          onClose={() => setActiveModal(null)}
-          onJobCompleted={refreshStats}
-        />
-      )}
+        {activeModal === 'api' && (
+          <ApiExplorerModal
+            onClose={() => setActiveModal(null)}
+            onJobCompleted={refreshStats}
+          />
+        )}
 
-      {activeModal && activeModal !== 'api' && (
-        <InfoModal type={activeModal} onClose={() => setActiveModal(null)} />
-      )}
+        {activeModal && activeModal !== 'api' && (
+          <InfoModal type={activeModal} onClose={() => setActiveModal(null)} />
+        )}
+      </Suspense>
 
       {!privacyNoticeDone &&
         !(

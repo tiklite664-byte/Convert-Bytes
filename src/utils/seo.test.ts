@@ -202,6 +202,13 @@ test('AI to PDF and unsupported catalog pair routes never leak homepage metadata
   assert.equal(cavsMp4Meta.title, 'CAVS to MP4 Compatibility | Convert Bytes');
   assert.equal(cavsMp4Meta.robots, 'noindex, follow');
 
+  const docxTgzRoute = resolveAppRoute('/docx-to-tgz');
+  assert.equal(docxTgzRoute.kind, 'pair');
+  if (docxTgzRoute.kind === 'pair') assert.equal(docxTgzRoute.directSupported, false);
+  const docxTgzMeta = buildSeoMetadata(docxTgzRoute, 'https://example.com');
+  assert.equal(docxTgzMeta.robots, 'noindex, follow');
+  assert.equal(buildSitemapXml('https://example.com').includes('https://example.com/docx-to-tgz</loc>'), false);
+
   const heicRoute = resolveAppRoute('/heic-to-jpg');
   assert.equal(heicRoute.kind, 'pair');
   if (heicRoute.kind === 'pair') {
@@ -491,8 +498,14 @@ test('info/legal/blog routes emit unique H1s (never Convert Any File), RSS inclu
   assert.equal(rss.includes('https://example.com/blog-cover/pdf-to-word-complete-guide.png'), true);
   assert.equal(rss.includes('https://example.com/blog/'), true);
 
-  // Sitemap excludes non-direct & archive-wrapper blog URLs
+  // Keep generated pair guides available to readers, but exclude them from search indexing.
+  const generatedPairGuide = buildSeoMetadata(resolveAppRoute('/blog/avif-to-jpg'), origin);
+  assert.equal(generatedPairGuide.robots, 'noindex, follow');
+
+  // Sitemap excludes generated, non-direct, and archive-wrapper blog URLs.
   const xml = buildSitemapXml(origin);
+  assert.equal(xml.includes('https://example.com/blog/avif-to-jpg</loc>'), false);
+  assert.equal(xml.includes('https://example.com/blog/docx-to-pdf-ultimate-guide</loc>'), true);
   assert.equal(xml.includes('https://example.com/blog/heic-to-jpg</loc>'), false);
   assert.equal(xml.includes('https://example.com/blog/docx-to-tgz</loc>'), false);
   assert.equal(xml.includes('<changefreq>daily</changefreq>'), false);

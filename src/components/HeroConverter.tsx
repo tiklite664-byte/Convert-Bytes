@@ -603,7 +603,7 @@ export function HeroConverter({
           }}
           onDragLeave={() => setIsDragging(false)}
           onDrop={handleDrop}
-          className={`mt-6 mb-12 relative z-20 w-full bg-white dark:bg-[#191919] rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.25)] border ${
+          className={`mt-6 mb-6 relative z-20 w-full bg-white dark:bg-[#191919] rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.25)] border ${
             isDragging
               ? 'border-[#b5302d] ring-4 ring-[#b5302d]/20'
               : 'border-neutral-200/80 dark:border-white/[0.08]'

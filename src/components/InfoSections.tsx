@@ -303,7 +303,7 @@ export function ConversionGuideFaqSection({
   return (
     <section
       aria-label={howToTitle}
-      className="py-14 px-5 sm:px-8 border-t border-neutral-200/70 dark:border-white/[0.06] bg-[#fafafa] dark:bg-[#141414]"
+      className="py-10 px-5 sm:px-8 border-t border-neutral-200/70 dark:border-white/[0.06] bg-[#fafafa] dark:bg-[#141414]"
     >
       <div className="max-w-[1140px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         <div className="lg:col-span-5">
@@ -363,7 +363,7 @@ export function ConversionGuideFaqSection({
 
 export function TrustedStatsStrip({ stats }: { stats: StatsData }) {
   return (
-    <section className="py-12 px-5 sm:px-8 text-center border-t border-neutral-200/70 dark:border-white/[0.06] bg-[#fafafa] dark:bg-[#141414]">
+    <section className="py-10 px-5 sm:px-8 text-center border-t border-neutral-200/70 dark:border-white/[0.06] bg-[#fafafa] dark:bg-[#141414]">
       <p className="text-[10.5px] font-semibold tracking-[0.22em] text-neutral-500 dark:text-neutral-500 uppercase">
         LIVE WORKSPACE TELEMETRY
       </p>

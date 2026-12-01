@@ -46,9 +46,9 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
     return (
       <section
         aria-label="Popular Online File Converters"
-        className="bg-[#fafafa] dark:bg-[#141414] pt-36 sm:pt-40 pb-6 px-5 sm:px-8 border-b border-neutral-200/70 dark:border-white/[0.06]"
+        className="bg-[#fafafa] dark:bg-[#141414] pt-6 sm:pt-8 pb-2 px-5 sm:px-8 border-b border-neutral-200/70 dark:border-white/[0.06]"
       >
-        <div className="max-w-[1140px] mx-auto pb-8">
+        <div className="max-w-[1140px] mx-auto pb-2">
           <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 mb-5">
             <h2 className="font-display text-[19px] sm:text-[21px] font-bold text-neutral-900 dark:text-white tracking-tight">
               Popular Online File Converters
@@ -104,9 +104,9 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
     return (
       <section
         aria-label={`${route.from} and ${route.to} format details`}
-        className="bg-[#fafafa] dark:bg-[#141414] pt-36 sm:pt-40 pb-4 px-5 sm:px-8 border-b border-neutral-200/70 dark:border-white/[0.06]"
+        className="bg-[#fafafa] dark:bg-[#141414] pt-6 sm:pt-8 pb-2 px-5 sm:px-8 border-b border-neutral-200/70 dark:border-white/[0.06]"
       >
-        <div className="max-w-[1140px] mx-auto pb-12">
+        <div className="max-w-[1140px] mx-auto pb-6">
           {/* Breadcrumb */}
           <nav
             aria-label="Breadcrumb"
@@ -316,9 +316,9 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
     return (
       <section
         aria-label={`${route.category.title} popular conversions`}
-        className="bg-[#fafafa] dark:bg-[#141414] pt-36 sm:pt-40 pb-4 px-5 sm:px-8 border-b border-neutral-200/70 dark:border-white/[0.06]"
+        className="bg-[#fafafa] dark:bg-[#141414] pt-6 sm:pt-8 pb-2 px-5 sm:px-8 border-b border-neutral-200/70 dark:border-white/[0.06]"
       >
-        <div className="max-w-[1140px] mx-auto pb-10 space-y-6">
+        <div className="max-w-[1140px] mx-auto pb-4 space-y-6">
           <nav
             aria-label="Breadcrumb"
             className="flex flex-wrap items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400"
@@ -462,9 +462,9 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
   return (
     <section
       aria-label={`${route.ext} converter links`}
-      className="bg-[#fafafa] dark:bg-[#141414] pt-36 sm:pt-40 pb-4 px-5 sm:px-8 border-b border-neutral-200/70 dark:border-white/[0.06]"
+      className="bg-[#fafafa] dark:bg-[#141414] pt-6 sm:pt-8 pb-2 px-5 sm:px-8 border-b border-neutral-200/70 dark:border-white/[0.06]"
     >
-      <div className="max-w-[1140px] mx-auto pb-12">
+      <div className="max-w-[1140px] mx-auto pb-6">
         <nav
           aria-label="Breadcrumb"
           className="flex flex-wrap items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400 mb-6"

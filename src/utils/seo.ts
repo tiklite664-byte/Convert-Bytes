@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 32349)
+Total output lines: 2675
+
 import {
   FORMAT_CATALOG,
   type FormatCategoryId,
@@ -880,7 +883,7 @@ export function resolveAppRoute(pathname: string, search = '', hash = ''): Resol
           to,
           fromEntry: getResolvedFormatEntry(from),
           toEntry: getResolvedFormatEntry(to),
-          directSupported: true,
+          directSupported: isDirectPairConversion(from, to),
         };
       }
     }
@@ -934,7 +937,7 @@ export function resolveAppRoute(pathname: string, search = '', hash = ''): Resol
     const to = normalizeExtension(pairMatch[2]);
     const fromEntry = getResolvedFormatEntry(from);
     const toEntry = getResolvedFormatEntry(to);
-    const directSupported = isConversionSupported(from, to);
+    const directSupported = isDirectPairConversion(from, to);
     if (from !== to && ((fromEntry && toEntry) || directSupported)) {
       return {
         kind: 'pair',
@@ -1293,181 +1296,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
 
   if (route.kind === 'pair') {
     const fromName = route.fromEntry?.name ?? route.from;
-    const toName = route.toEntry?.name ?? route.to;
-    const pairKey = `${route.from}->${route.to}`;
-    const override = PAIR_SEO_OVERRIDES[pairKey];
-    if (route.directSupported === false) {
-      title = `${route.from} to ${route.to} Compatibility | Convert Bytes`;
-      description = clampDescription(
-        `Check ${route.from} (${fromName}) to ${route.to} (${toName}) compatibility, supported conversions, and ZIP/TAR archive packaging options.`
-      );
-      h1 = `${route.from} to ${route.to} Compatibility`;
-      heroLead = `Direct ${route.from} to ${route.to} codec conversion is not available in this self-contained workspace. You can package ${route.from} into ZIP/TAR/TGZ or inspect supported targets below.`;
-    } else if (override) {
-      title = override.title;
-      description = clampDescription(override.description);
-      h1 = override.h1;
-      heroLead = override.heroLead;
-    } else {
-      title = `${route.from} to ${route.to} Converter | Convert Bytes`;
-      description = clampDescription(
-        `Convert ${route.from} (${fromName}) to ${route.to} (${toName}) online. Choose available output options and download the converted file without signing up.`
-      );
-      h1 = `${route.from} to ${route.to} Converter`;
-      heroLead = `Convert ${route.from} to ${route.to} online. Choose the available output settings and download your converted file. Output quality and preserved features depend on the source and target formats.`;
-    }
-
-    if (route.fromEntry) {
-      const cat = getCategoryRouteMeta(route.fromEntry.category);
-      breadcrumbs.push({ name: cat.title, item: `${cleanOrigin}/${cat.slug}` });
-    }
-    breadcrumbs.push({ name: `${route.from} to ${route.to}`, item: canonicalUrl });
-  } else if (route.kind === 'format') {
-    const targetsPreview = route.entry.targets.slice(0, 5).join(', ');
-    const fmtOverride = FORMAT_SEO_OVERRIDES[route.ext];
-    if (fmtOverride) {
-      title = fmtOverride.title;
-      description = clampDescription(fmtOverride.description);
-      h1 = fmtOverride.h1;
-      heroLead = fmtOverride.heroLead;
-    } else if (route.entry.targets.length === 0) {
-      title = `${route.ext} Archive Packaging & Compatibility | Convert Bytes`;
-      description = clampDescription(
-        `${route.ext} (${route.entry.name}): direct codec decoding is unavailable. Package ${route.ext} files into ZIP, TAR, or TGZ archives cleanly online.`
-      );
-      h1 = `${route.ext} Compatibility & Packaging`;
-      heroLead = `Archive packaging (ZIP, TAR, TGZ) for ${route.ext} (${route.entry.name}) files. Direct ${route.ext} codec decoding is not available in this self-contained workspace.`;
-    } else {
-      title = `${route.ext} Converter | Convert Bytes`;
-      description = clampDescription(
-        `${route.ext} (${route.entry.name}) online file converter. Convert ${route.ext} files to ${targetsPreview || 'ZIP, TAR, TGZ'} fast with high quality.`
-      );
-      h1 = `${route.ext} Converter`;
-      heroLead = `Convert ${route.ext} (${route.entry.name}) files online. ${route.entry.description}`;
-    }
-
-    const cat = getCategoryRouteMeta(route.entry.category);
-    breadcrumbs.push({ name: cat.title, item: `${cleanOrigin}/${cat.slug}` });
-    breadcrumbs.push({ name: `${route.ext} Converter`, item: canonicalUrl });
-  } else if (route.kind === 'category') {
-    const list = FORMAT_CATALOG.filter((f) => f.category === route.category.id && f.targets.length > 0);
-    const topExts = list.slice(0, 6).map((f) => f.ext).join(', ');
-    const remainingCount = Math.max(0, list.length - 6);
-    if (route.category.id === 'video') {
-      title = 'Video Converter — Convert MOV to MP4 Free & Compress Video';
-      description = clampDescription(
-        'Convert Bytes MP4 free video converter: convert MOV, MKV, AVI, or MP3 to MP4, extract MP3 audio, export GIFs, and compress video size online.'
-      );
-      h1 = route.category.title;
-      heroLead =
-        'Convert MOV or MKV to MP4 free, compress large video files with custom CRF/720p presets, extract MP4 to MP3 audio, or build animated GIFs online.';
-    } else {
-      title = `${route.category.title} | Convert Bytes`;
-      description = clampDescription(
-        remainingCount > 0
-          ? `Online ${route.category.title} supporting ${topExts} and ${remainingCount} more formats. Convert files directly from your browser free.`
-          : `Online ${route.category.title} supporting ${topExts} conversions with custom options and archive packaging online with isolated server-side processing free.`
-      );
-      h1 = route.category.title;
-      heroLead =
-        remainingCount > 0
-          ? `Online ${route.category.title.toLowerCase()} supporting ${topExts} and ${remainingCount} more formats — fast, high-fidelity conversion online.`
-          : `Online ${route.category.title.toLowerCase()} supporting ${topExts} — fast, high-fidelity conversion online with isolated server-side processing.`;
-    }
-    breadcrumbs.push({ name: route.category.title, item: canonicalUrl });
-  } else if (route.kind === 'tool') {
-    title = route.tool.title;
-    description = clampDescription(route.tool.description);
-    h1 = route.tool.h1;
-    heroLead = route.tool.heroLead;
-    breadcrumbs.push({ name: route.tool.h1, item: canonicalUrl });
-  } else if (route.kind === 'blogArticle') {
-    const a = route.article;
-    title = `${a.title} | Convert Bytes Blog`;
-    description = clampDescription(a.summary);
-    h1 = a.title;
-    heroLead = a.summary;
-    ogType = 'article';
-    ogImageUrl = `${cleanOrigin}${a.imageUrl}`;
-    keywords = a.keywords;
-    breadcrumbs.push({ name: 'Blog', item: `${cleanOrigin}/blog` });
-    breadcrumbs.push({ name: a.title, item: canonicalUrl });
-  } else if (route.kind === 'blogPairArticle') {
-    const article = buildPairBlogArticle(route.from, route.to);
-    const directPair = isDirectPairConversion(route.from, route.to);
-    title = directPair
-      ? `${route.from} to ${route.to}: Format Guide & Free Converter | Convert Bytes Blog`
-      : `${route.from} vs ${route.to}: Compatibility & Archive Guide | Convert Bytes Blog`;
-    description = clampDescription(article.summary);
-    h1 = article.title;
-    heroLead = article.summary;
-    ogType = 'article';
-    ogImageUrl = `${cleanOrigin}${article.imageUrl}`;
-    keywords = article.keywords;
-    breadcrumbs.push({ name: 'Blog', item: `${cleanOrigin}/blog` });
-    breadcrumbs.push({ name: `${route.from} to ${route.to} Guide`, item: canonicalUrl });
-  } else if (route.kind === 'info') {
-    const meta = getInfoPageMeta(route.page, route.apiPage);
-    const rawInfoPath = route.path.toLowerCase();
-    const normalizedInfoPath = (rawInfoPath.includes('#')
-      ? rawInfoPath
-      : rawInfoPath.replace(/\/+$/, '') || '/') as keyof typeof PUBLIC_PAGE_H1_MAP;
-    const mappedPublicH1 = PUBLIC_PAGE_H1_MAP[normalizedInfoPath];
-    title = meta.title;
-    description = clampDescription(meta.description);
-    h1 = mappedPublicH1 ?? meta.h1;
-    heroLead = meta.heroLead;
-    breadcrumbs.push({
-      name: route.apiPage ? route.apiPage.label : h1,
-      item: canonicalUrl,
-    });
-  } else {
-    const normalizedCanonical = (canonicalPath.toLowerCase().replace(/\/+$/, '') ||
-      '/') as keyof typeof PUBLIC_PAGE_H1_MAP;
-    if (normalizedCanonical in PUBLIC_PAGE_H1_MAP) {
-      h1 = PUBLIC_PAGE_H1_MAP[normalizedCanonical];
-    }
-  }
-
-  const isNonDirectBlogPair =
-    route.kind === 'blogPairArticle' && !isDirectPairConversion(route.from, route.to);
-
-  const isNoindex =
-    (route.kind === 'info' &&
-      (route.page === 'dashboard' ||
-        route.page === 'admin' ||
-        route.page === 'login' ||
-        route.page === 'register' ||
-        route.page === 'verifyEmail')) ||
-    (route.kind === 'pair' && route.directSupported === false) ||
-    (route.kind === 'format' && route.entry.targets.length === 0) ||
-    isNonDirectBlogPair ||
-    (route.kind === 'home' && (Boolean(route.isFallback) || Boolean(route.searchQuery)));
-
-  const robots =
-    route.kind === 'info' &&
-    (route.page === 'dashboard' ||
-      route.page === 'admin' ||
-      route.page === 'login' ||
-      route.page === 'register' ||
-      route.page === 'verifyEmail')
-      ? 'noindex, nofollow'
-      : (route.kind === 'pair' && route.directSupported === false) ||
-          (route.kind === 'format' && route.entry.targets.length === 0) ||
-          isNonDirectBlogPair ||
-          (route.kind === 'home' && (Boolean(route.isFallback) || Boolean(route.searchQuery)))
-        ? 'noindex, follow'
-        : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
-
-  let howToTitle = 'How to Convert Files Online with Convert Bytes';
-  let howToSteps: SeoHowToStep[] = [
-    {
-      name: 'Upload or import your file',
-      text: 'Drop files from your computer, paste raw text, or import a public web URL up to 150 MB directly into the converter.',
-    },
-    {
-      name: 'Choose your output format and options',
-      text: 'Pick from 99 live conversion engines and tune per-job quality, DPI, bitrate, resolution, or codec settings.',
+    const toName = route.toEntry?.na…2349 tokens truncated…, DPI, bitrate, resolution, or codec settings.',
     },
     {
       name: 'Convert and download cleanly',
@@ -2309,7 +2138,7 @@ export function buildLlmsTxt(origin: string): string {
   return [
     '# Convert Bytes',
     '',
-    `> Free online file converter supporting ${summary.convertibleSourceFormatsCount} live source conversion engines across ${summary.uniqueFormatsCount} unique cataloged formats (${summary.totalCatalogedFormats} total entries) with zero paywalls or watermarks.`,
+    `> Free online file converter supporting ${summary.convertibleSourceFormatsCount} unique convertible source formats across ${summary.uniqueFormatsCount} unique cataloged formats (${summary.totalCatalogedFormats} category entries), with ${summary.directConversionPairsCount.toLocaleString('en-US')} direct conversions and ${summary.allSupportedPairsCount.toLocaleString('en-US')} total supported pairs including archive packaging.`,
     '',
     '## Core Capabilities',
     '- **Price**: 100% free unlimited browser conversions, 150 MB upload cap, and free verified workspace API keys.',
@@ -2354,7 +2183,7 @@ export function buildLlmsFullTxt(origin: string): string {
 
   const sourceFormatLines = getAllConvertibleSourceFormats()
     .map((src) => {
-      const targets = getSupportedTargets(src.ext).slice(0, 12).join(', ');
+      const targets = getSupportedTargets(src.ext).join(', ');
       return `- **${src.ext}** (${src.name}) [${cleanOrigin}${getFormatPath(src.ext)}] -> Supports: ${targets}`;
     })
     .join('\n');
@@ -2362,7 +2191,7 @@ export function buildLlmsFullTxt(origin: string): string {
   return [
     '# Convert Bytes — Full Machine-Readable Catalog (llms-full.txt)',
     '',
-    `> Independent open-engine online file converter supporting ${summary.convertibleSourceFormatsCount} live conversion engines, ${summary.totalDeclaredPairs}+ direct format pairs, and ${summary.totalCatalogedFormats} cataloged format specifications.`,
+    `> Independent online file converter with ${summary.convertibleSourceFormatsCount} unique convertible source formats, ${summary.directConversionPairsCount.toLocaleString('en-US')} direct conversion pairs, and ${summary.allSupportedPairsCount.toLocaleString('en-US')} supported pairs when archive packaging is included.`,
     '',
     '## Summary & Access Rules',
     `- Canonical Origin: ${cleanOrigin}/`,
@@ -2423,16 +2252,6 @@ export function buildRssFeedXml(origin: string): string {
       category: post.category,
       imageUrl: `${cleanOrigin}${post.imageUrl}`,
     })),
-    ...getAllPairBlogEntries()
-      .slice(0, 25)
-      .map((entry) => ({
-        title: entry.title,
-        link: `${cleanOrigin}${entry.href}`,
-        description: entry.summary,
-        pubDate: 'Mon, 23 Nov 2026 12:00:00 GMT',
-        category: `${entry.category} Guides`,
-        imageUrl: `${cleanOrigin}${entry.imageUrl}`,
-      })),
     {
       title: `Convert Bytes — Free Online File Converter (${summary.uniqueFormatsCount} Unique Formats)`,
       link: `${cleanOrigin}/`,
@@ -2616,7 +2435,10 @@ export function buildSitemapXml(
   }
 
   for (const src of getAllConvertibleSourceFormats()) {
-    for (const target of getSupportedTargets(src.ext)) {
+    // Sitemap only the converter pairs backed by explicit direct targets.
+    // getSupportedTargets also adds archive wrappers (ZIP/TAR/TGZ), which are
+    // usable packaging options but shouldn't be presented as direct converters.
+    for (const target of src.targets) {
       if (src.ext === target) continue;
       const p = getPairPath(src.ext, target);
       urls.push({
@@ -2653,15 +2475,6 @@ export function buildSitemapXml(
     urls.push({
       loc: `${cleanOrigin}/blog/${post.id}`,
       priority: '0.85',
-      changefreq: 'monthly',
-      lastmod: resolvedLastmod,
-    });
-  }
-
-  for (const pairArticle of getAllPairBlogEntries()) {
-    urls.push({
-      loc: `${cleanOrigin}${pairArticle.href}`,
-      priority: '0.75',
       changefreq: 'monthly',
       lastmod: resolvedLastmod,
     });

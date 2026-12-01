@@ -363,16 +363,24 @@ test('Pass A: Every declared conversion pair (1,000+ routes) and sitemap URL res
       assert.ok(meta.description.length >= 90 && meta.description.length <= 165, `Bad description length for ${pairPath}: ${meta.description.length}`);
     }
 
-    // 3. All supported targets (including archive packaging targets)
+    // 3. All supported targets (including archive packaging targets). Archive
+    // wrappers remain usable, but are not direct converters and should not be indexed.
     const allTargets = getSupportedTargets(src.ext).filter((t) => t !== src.ext);
     for (const target of allTargets) {
       allPairsIncludingArchiveCount++;
       const pairPath = `/${src.ext.toLowerCase()}-to-${target.toLowerCase()}`;
       const pairRoute = resolveAppRoute(pairPath);
       assert.equal(pairRoute.kind, 'pair', `Supported pair ${pairPath} failed resolution`);
+      const isDirectPair = src.targets.includes(target);
       if (pairRoute.kind === 'pair') {
-        assert.equal(pairRoute.directSupported, true, `Supported pair ${pairPath} missing directSupported`);
+        assert.equal(pairRoute.directSupported, isDirectPair, `Incorrect direct-support flag for ${pairPath}`);
       }
+      const meta = buildSeoMetadata(pairRoute, 'https://example.com');
+      assert.equal(
+        meta.robots?.startsWith('noindex'),
+        !isDirectPair,
+        `Unexpected indexability for ${pairPath}`
+      );
     }
   }
 
@@ -381,6 +389,16 @@ test('Pass A: Every declared conversion pair (1,000+ routes) and sitemap URL res
   const locs = [...sitemapXml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
   assert.ok(locs.length > 1000, `Expected 1,000+ sitemap URLs, got ${locs.length}`);
   assert.ok(allPairsIncludingArchiveCount > 1000, `Expected 1,000+ supported pairs, got ${allPairsIncludingArchiveCount}`);
+  const sitemapPairLocs = locs.filter((loc) => {
+    const pathname = new URL(loc).pathname;
+    return /^\/[^/]+-to-[a-z0-9.]+$/.test(pathname);
+  });
+  assert.equal(sitemapPairLocs.length, directPairsCount, 'Sitemap must include every direct pair and no archive-only wrappers');
+  for (const loc of sitemapPairLocs) {
+    const route = resolveAppRoute(new URL(loc).pathname);
+    assert.equal(route.kind, 'pair');
+    if (route.kind === 'pair') assert.equal(route.directSupported, true, `Non-direct pair leaked into sitemap: ${loc}`);
+  }
 
   for (const loc of locs) {
     const pathname = new URL(loc).pathname;

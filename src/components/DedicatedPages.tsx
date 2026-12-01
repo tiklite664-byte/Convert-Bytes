@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 33341)
+Total output lines: 2740
+
 import {
   Activity,
   Archive,
@@ -991,7 +994,7 @@ export function BlogPage({ onNavigate, route, title }: BlogPageProps) {
 
   return (
     <div className="bg-[#fafafa] dark:bg-[#121212] min-h-[80vh] py-10 sm:py-16 px-4 sm:px-8">
-      <div className="max-w-[1180px] mx-auto space-y-16">
+      <div className="max-w-[1180px] mx-auto space-y-12">
         {/* Editorial Publications Header */}
         <header className="space-y-6 max-w-[860px]">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-neutral-100 dark:bg-white/[0.06] border border-neutral-200 dark:border-white/[0.08] text-xs font-semibold text-neutral-700 dark:text-neutral-300">
@@ -1268,255 +1271,7 @@ export function BlogPage({ onNavigate, route, title }: BlogPageProps) {
                         e.preventDefault();
                         onNavigate(post.ctaHref);
                       }}
-                      className="text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-colors"
-                    >
-                      {post.from && post.to ? `${post.from} → ${post.to}` : 'Tool'}
-                    </a>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        {/* SECTION 2: Format Pair Directory & Specification Library (968 pairs) */}
-        <section aria-labelledby="format-directory-heading" className="space-y-6 pt-6">
-          <div className="border-b border-neutral-200 dark:border-white/[0.08] pb-4 space-y-1">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2
-                id="format-directory-heading"
-                className="font-display text-[22px] sm:text-[28px] font-bold text-neutral-900 dark:text-white tracking-tight"
-              >
-                Format Pair Directory & Specification Library
-              </h2>
-              <span className="text-xs font-mono text-neutral-500 bg-neutral-100 dark:bg-white/[0.06] px-2.5 py-1 rounded-md">
-                {allPairs.length.toLocaleString('en-US')} Direct Pairs
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 max-w-[800px]">
-              Every conversion path is documented with exact input/output containers, codec engines, fidelity notes, and direct tool endpoints.
-            </p>
-          </div>
-
-          {/* Interactive Filter & View Controls */}
-          <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-              {/* Search Bar */}
-              <div className="relative flex-1 max-w-[560px]">
-                <label htmlFor="blog-pair-search" className="sr-only">
-                  Search conversion pair articles
-                </label>
-                <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  id="blog-pair-search"
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search by format or codec (e.g., pdf to docx, webp, mp4, wav to mp3, ttf)..."
-                  className="w-full pl-10 pr-10 py-2.5 text-xs sm:text-sm rounded-xl bg-white dark:bg-[#1a1a1a] border border-neutral-200 dark:border-white/[0.1] text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#b5302d]"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:hover:text-white p-1"
-                    title="Clear search"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-
-              {/* View Mode Toggle: Grid vs Table */}
-              <div className="flex items-center gap-1 p-1 bg-neutral-100 dark:bg-[#1a1a1a] rounded-xl border border-neutral-200 dark:border-white/[0.08] self-end sm:self-auto">
-                <button
-                  type="button"
-                  onClick={() => setViewMode('grid')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
-                    viewMode === 'grid'
-                      ? 'bg-white dark:bg-[#282828] text-neutral-900 dark:text-white shadow-xs'
-                      : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-white'
-                  }`}
-                  title="Card Grid View"
-                >
-                  <Grid className="w-3.5 h-3.5" />
-                  <span>Grid</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('table')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
-                    viewMode === 'table'
-                      ? 'bg-white dark:bg-[#282828] text-neutral-900 dark:text-white shadow-xs'
-                      : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-white'
-                  }`}
-                  title="Tabular Directory View"
-                >
-                  <List className="w-3.5 h-3.5" />
-                  <span>Table</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Category Filter Pills */}
-            <div className="overflow-x-auto pb-1">
-              <div className="flex items-center gap-1.5 p-1 bg-neutral-100 dark:bg-[#1a1a1a] rounded-xl border border-neutral-200 dark:border-white/[0.06] w-max min-w-full">
-                <button
-                  type="button"
-                  onClick={() => setSelectedCategory('all')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    selectedCategory === 'all'
-                      ? 'bg-white dark:bg-[#282828] text-neutral-900 dark:text-white shadow-xs'
-                      : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
-                  }`}
-                >
-                  <Globe className="w-3.5 h-3.5" />
-                  <span>All Formats</span>
-                </button>
-                {FORMAT_CATEGORIES.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setSelectedCategory(cat.id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      selectedCategory === cat.id
-                        ? 'bg-white dark:bg-[#282828] text-neutral-900 dark:text-white shadow-xs'
-                        : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
-                    }`}
-                  >
-                    {getCategoryIcon(cat.id)}
-                    <span>{cat.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Search feedback counter */}
-            <div className="flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400 tabular-nums">
-              <span>
-                Showing {visiblePairs.length.toLocaleString('en-US')} of{' '}
-                {filteredPairs.length.toLocaleString('en-US')} matching format pair guides
-              </span>
-              <span>
-                Page {safePage} of {totalPages}
-              </span>
-            </div>
-          </div>
-
-          {/* No results state */}
-          {visiblePairs.length === 0 ? (
-            <div className="bg-white dark:bg-[#1a1a1a] border border-neutral-200 dark:border-white/[0.08] rounded-2xl p-10 text-center space-y-3">
-              <Search className="w-8 h-8 text-neutral-400 mx-auto" />
-              <p className="text-base font-semibold text-neutral-900 dark:text-white">
-                No conversion guide matched &ldquo;{searchQuery}&rdquo;
-              </p>
-              <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 max-w-[460px] mx-auto">
-                Try searching by a file extension like PDF, DOCX, WEBP, MP4, WAV, or select &ldquo;All Formats&rdquo;.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setSelectedCategory('all');
-                }}
-                className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#b5302d] text-white hover:bg-[#9e2725] transition-colors cursor-pointer"
-              >
-                Reset Search Filters
-              </button>
-            </div>
-          ) : viewMode === 'grid' ? (
-            /* Card Grid View */
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {visiblePairs.map((entry) => (
-                <article
-                  key={entry.slug}
-                  className="group bg-white dark:bg-[#1a1a1a] border border-neutral-200 dark:border-white/[0.08] rounded-xl overflow-hidden flex flex-col justify-between shadow-xs hover:border-[#b5302d]/40 transition-all"
-                >
-                  <div className="p-5 space-y-3">
-                    {/* Visual Format Transition Header */}
-                    <div className="flex items-center justify-between gap-2 border-b border-neutral-100 dark:border-white/[0.06] pb-3">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-neutral-100 dark:bg-white/[0.06] text-neutral-900 dark:text-white border border-neutral-200 dark:border-white/[0.08]">
-                          {entry.from}
-                        </span>
-                        <ArrowRight className="w-3 h-3 text-[#b5302d] dark:text-[#f87171]" />
-                        <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[#b5302d]/10 text-[#b5302d] dark:text-[#f87171] border border-[#b5302d]/20">
-                          {entry.to}
-                        </span>
-                      </div>
-                      <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border ${getCategoryBadgeClass(
-                          entry.categoryId
-                        )}`}
-                      >
-                        {getCategoryIcon(entry.categoryId)}
-                        <span>{entry.category}</span>
-                      </span>
-                    </div>
-
-                    <h3 className="font-display text-[15.5px] font-bold text-neutral-900 dark:text-white leading-snug">
-                      <a
-                        href={entry.href}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          onNavigate(entry.href);
-                        }}
-                        className="group-hover:text-[#b5302d] dark:group-hover:text-[#f87171] transition-colors"
-                      >
-                        {entry.title}
-                      </a>
-                    </h3>
-
-                    <p className="text-[13px] text-neutral-600 dark:text-neutral-400 leading-relaxed line-clamp-2">
-                      {entry.summary}
-                    </p>
-                  </div>
-
-                  <div className="p-5 pt-0">
-                    <div className="pt-3 border-t border-neutral-100 dark:border-white/[0.06] flex items-center justify-between gap-2 text-xs">
-                      <a
-                        href={entry.href}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          onNavigate(entry.href);
-                        }}
-                        className="inline-flex items-center gap-1 font-semibold text-[#b5302d] dark:text-[#f87171] group-hover:underline"
-                      >
-                        <span>Read Spec</span>
-                        <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
-                      </a>
-                      <a
-                        href={entry.toolHref}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          onNavigate(entry.toolHref);
-                        }}
-                        className="text-[11.5px] font-medium text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-colors"
-                      >
-                        Convert {entry.from} → {entry.to}
-                      </a>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : (
-            /* Tabular Directory View */
-            <div className="overflow-x-auto rounded-xl border border-neutral-200 dark:border-white/[0.08] bg-white dark:bg-[#1a1a1a] shadow-xs">
-              <table className="w-full text-left border-collapse text-xs sm:text-sm">
-                <thead>
-                  <tr className="bg-neutral-100/70 dark:bg-white/[0.03] border-b border-neutral-200 dark:border-white/[0.08] text-neutral-700 dark:text-neutral-300">
-                    <th className="py-3 px-4 font-semibold">Format Transition</th>
-                    <th className="py-3 px-4 font-semibold">Category</th>
-                    <th className="py-3 px-4 font-semibold">Specification Summary</th>
-                    <th className="py-3 px-4 font-semibold text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-200 dark:divide-white/[0.06]">
-                  {visiblePairs.map((entry) => (
-                    <tr
-                      key={entry.slug}
-                      className="hover:bg-neutral-50/80 dark:hover:bg-white/[0.02] transition-colors"
+                      className="text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-c…3341 tokens truncated…on-colors"
                     >
                       <td className="py-3 px-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">
@@ -1959,7 +1714,7 @@ export function AboutPage({ onNavigate, title, lead }: PageNavProps) {
 
   return (
     <div className="bg-[#fafafa] dark:bg-[#141414] min-h-[70vh] py-12 sm:py-16 px-5 sm:px-8">
-      <div className="max-w-[1140px] mx-auto space-y-14">
+      <div className="max-w-[1140px] mx-auto space-y-10">
         <header className="max-w-3xl">
           <h1 className="font-display text-[36px] sm:text-[44px] font-bold tracking-tight text-neutral-900 dark:text-white leading-tight">
             {title || INFO_PAGE_META.about.h1}
