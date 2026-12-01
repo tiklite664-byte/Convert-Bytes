@@ -11,7 +11,6 @@ import {
   Clock,
   Compass,
   Cpu,
-  Database,
   DollarSign,
   ExternalLink,
   Eye,
@@ -45,15 +44,6 @@ import {
 import { formatBytes, getCatalogSummary } from '../utils/conversionLogic';
 
 const ADMIN_CATALOG_FALLBACK = getCatalogSummary();
-import {
-  auth,
-  fetchFirestoreAdmins,
-  fetchFirestoreAllUsers,
-  grantFirestoreAdmin,
-  revokeFirestoreAdmin,
-  type FirestoreAdminRoleRecord,
-  type FirestoreUserDirectoryRecord,
-} from '../utils/firebase';
 
 export interface StandaloneAdminSession {
   token: string;
@@ -601,14 +591,6 @@ export function AdminDashboard({
   const [confirmPurge, setConfirmPurge] = useState<'all' | 'expired' | null>(null);
   const [purgingJobs, setPurgingJobs] = useState(false);
 
-  // Firestore directory
-  const [fsLoading, setFsLoading] = useState(false);
-  const [fsError, setFsError] = useState('');
-  const [fsUsers, setFsUsers] = useState<FirestoreUserDirectoryRecord[]>([]);
-  const [fsAdmins, setFsAdmins] = useState<FirestoreAdminRoleRecord[]>([]);
-  const [fsBusyUid, setFsBusyUid] = useState<string | null>(null);
-  const [showFirestoreSection, setShowFirestoreSection] = useState(false);
-
   // Platform settings form
   const [maxUploadMb, setMaxUploadMb] = useState(150);
   const [retentionMinutes, setRetentionMinutes] = useState(15);
@@ -702,34 +684,11 @@ export function AdminDashboard({
     [getToken, onLogout]
   );
 
-  const loadFirestoreDirectory = useCallback(async () => {
-    setFsError('');
-    if (!auth.currentUser?.uid || !auth.currentUser.emailVerified) {
-      setFsUsers([]);
-      setFsAdmins([]);
-      return;
-    }
-    setFsLoading(true);
-    try {
-      const [uList, aList] = await Promise.all([fetchFirestoreAllUsers(), fetchFirestoreAdmins()]);
-      setFsUsers(uList);
-      setFsAdmins(aList);
-    } catch (err) {
-      setFsError((err as Error).message || 'Firestore directory query denied.');
-    } finally {
-      setFsLoading(false);
-    }
-  }, []);
 
   useEffect(() => {
     void fetchAdminData(false);
   }, [fetchAdminData]);
 
-  useEffect(() => {
-    if (showFirestoreSection) {
-      void loadFirestoreDirectory();
-    }
-  }, [showFirestoreSection, loadFirestoreDirectory]);
 
   // DATE-RANGE ANALYTICS ENGINE (Strict real data, no invented stats)
   const dateRangeData = useMemo(() => {
@@ -1302,32 +1261,6 @@ export function AdminDashboard({
     }
   };
 
-  const handleGrantFsAdmin = async (uid: string, email: string) => {
-    setFsBusyUid(uid);
-    try {
-      await grantFirestoreAdmin(uid, email);
-      notify(`Granted Firestore admin role to ${email}.`);
-      await loadFirestoreDirectory();
-    } catch (err) {
-      notify((err as Error).message, false);
-    } finally {
-      setFsBusyUid(null);
-    }
-  };
-
-  const handleRevokeFsAdmin = async (uid: string, email: string) => {
-    setFsBusyUid(uid);
-    try {
-      await revokeFirestoreAdmin(uid);
-      notify(`Revoked Firestore admin role from ${email}.`);
-      await loadFirestoreDirectory();
-    } catch (err) {
-      notify((err as Error).message, false);
-    } finally {
-      setFsBusyUid(null);
-    }
-  };
-
   const filteredUsers = useMemo(() => {
     const q = userSearch.trim().toLowerCase();
     return users.filter((u) => {
@@ -1343,7 +1276,6 @@ export function AdminDashboard({
     });
   }, [users, userSearch, userFilter]);
 
-  const fsAdminUidSet = useMemo(() => new Set(fsAdmins.map((a) => a.uid)), [fsAdmins]);
 
   // Sidebar navigation items
   const sidebarItems: Array<{ id: AdminTab; label: string; icon: typeof Activity; badge?: string }> = [
@@ -3315,14 +3247,6 @@ export function AdminDashboard({
                       Inspect user accounts, manage administrator grants, and enforce suspensions.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowFirestoreSection((prev) => !prev)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/10 text-xs font-medium text-white transition-colors cursor-pointer"
-                  >
-                    <Database className="w-3.5 h-3.5 text-[#e05b57]" />
-                    <span>{showFirestoreSection ? 'Hide Firestore Directory' : 'View Firestore Directory'}</span>
-                  </button>
                 </div>
 
                 {/* Search & Filters */}
@@ -3475,83 +3399,6 @@ export function AdminDashboard({
                   )}
                 </div>
 
-                {/* Firestore Directory (Sub-section) */}
-                {showFirestoreSection && (
-                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-5 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h2 className="text-sm font-bold text-white">Live Firestore Users Directory</h2>
-                        <p className="text-xs text-neutral-400">Authenticated via Firebase RBAC security rules</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => void loadFirestoreDirectory()}
-                        disabled={fsLoading}
-                        className="px-3 py-1.5 rounded bg-white/10 text-xs font-medium text-white hover:bg-white/15 cursor-pointer disabled:opacity-50"
-                      >
-                        {fsLoading ? 'Syncing...' : 'Reload Firestore'}
-                      </button>
-                    </div>
-
-                    {fsError && (
-                      <div className="p-3 rounded-lg bg-red-950/40 border border-red-500/30 text-xs text-red-300">
-                        {fsError}
-                      </div>
-                    )}
-
-                    {fsUsers.length === 0 ? (
-                      <div className="py-8 text-center text-xs text-neutral-500 border border-dashed border-white/10 rounded-lg">
-                        {fsLoading ? 'Fetching Firestore records...' : 'No external Firestore records found or not logged in with Firebase Auth.'}
-                      </div>
-                    ) : (
-                      <div className="overflow-x-auto rounded border border-white/10">
-                        <table className="w-full text-left text-xs font-mono">
-                          <thead className="bg-white/[0.04] text-neutral-400 border-b border-white/10">
-                            <tr>
-                              <th className="py-2 px-3">Email</th>
-                              <th className="py-2 px-3">UID</th>
-                              <th className="py-2 px-3">Firestore Admin</th>
-                              <th className="py-2 px-3 text-right">Action</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-white/[0.05]">
-                            {fsUsers.map((fu) => {
-                              const isPrimary = fu.email.toLowerCase() === 'tikfyp60@gmail.com';
-                              const isFsAdmin = isPrimary || fsAdminUidSet.has(fu.uid);
-                              return (
-                                <tr key={fu.uid}>
-                                  <td className="py-2 px-3 text-white font-sans">{fu.email}</td>
-                                  <td className="py-2 px-3 text-neutral-500">{fu.uid}</td>
-                                  <td className="py-2 px-3">
-                                    <span className={isFsAdmin ? 'text-red-400 font-bold' : 'text-neutral-500'}>
-                                      {isFsAdmin ? 'Admin' : 'User'}
-                                    </span>
-                                  </td>
-                                  <td className="py-2 px-3 text-right">
-                                    {!isPrimary && (
-                                      <button
-                                        type="button"
-                                        disabled={fsBusyUid === fu.uid}
-                                        onClick={() =>
-                                          isFsAdmin
-                                            ? void handleRevokeFsAdmin(fu.uid, fu.email)
-                                            : void handleGrantFsAdmin(fu.uid, fu.email)
-                                        }
-                                        className="px-2 py-0.5 rounded bg-white/10 hover:bg-white/15 text-[11px] text-white cursor-pointer"
-                                      >
-                                        {isFsAdmin ? 'Revoke' : 'Grant'}
-                                      </button>
-                                    )}
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                  </div>
-                )}
               </div>
             )}
 

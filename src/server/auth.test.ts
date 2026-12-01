@@ -13,8 +13,6 @@ import {
   verifyEmailByToken,
   verifyEmailByCode,
   loginUser,
-  loginWithVerifiedFirebaseToken,
-  loginWithVerifiedGoogleToken,
   getUserByToken,
   getUserByApiKey,
   revokeSession,
@@ -131,106 +129,6 @@ test('email verification link token verification and challenge refresh work secu
   assert.equal(getUserByToken(verified.token)?.id, reg1.user.id);
 });
 
-test('Firebase Google token verification enforces API key, JWT shape, verified email, and issues server session', async () => {
-  await assert.rejects(
-    () => loginWithVerifiedFirebaseToken('header.payload.sig', ''),
-    (err: unknown) => err instanceof AuthValidationError && err.statusCode === 503
-  );
-
-  await assert.rejects(
-    () => loginWithVerifiedFirebaseToken('bad-token', 'AIzaFakeApiKey'),
-    (err: unknown) => err instanceof AuthValidationError && err.statusCode === 400
-  );
-
-  await assert.rejects(
-    () =>
-      loginWithVerifiedFirebaseToken(
-        'header.payload.sig',
-        'AIzaFakeApiKey',
-        (async () =>
-          ({
-            ok: true,
-            json: async () => ({
-              users: [
-                {
-                  localId: 'uid_unverified',
-                  email: 'unverified@gmail.com',
-                  emailVerified: false,
-                },
-              ],
-            }),
-          }) as Response) as typeof fetch
-      ),
-    (err: unknown) => err instanceof AuthValidationError && err.statusCode === 401
-  );
-
-  const gmailAddress = `gmail_user_${Date.now()}@gmail.com`;
-  const mockFirebaseFetcher = (async () =>
-    ({
-      ok: true,
-      json: async () => ({
-        users: [
-          {
-            localId: 'fb_uid_123',
-            email: gmailAddress,
-            emailVerified: true,
-            displayName: 'Gmail Explorer',
-            disabled: false,
-          },
-        ],
-      }),
-    }) as Response) as typeof fetch;
-
-  const { user, token } = await loginWithVerifiedFirebaseToken(
-    'header.payload.sig',
-    'AIzaFakeApiKey',
-    mockFirebaseFetcher
-  );
-  createdTestUserIds.push(user.id);
-
-  assert.equal(user.email, gmailAddress);
-  assert.equal(user.username, 'Gmail Explorer');
-  assert.equal(user.emailVerified, true);
-  assert.equal(user.provider, 'google');
-  assert.equal(getUserByToken(token)?.email, gmailAddress);
-});
-
-test('Google auth requires server client ID and verifies ID token claims via tokeninfo', async () => {
-  await assert.rejects(
-    () => loginWithVerifiedGoogleToken('header.payload.sig', ''),
-    (err: unknown) => err instanceof AuthValidationError && err.statusCode === 503
-  );
-
-  await assert.rejects(
-    () => loginWithVerifiedGoogleToken('not-a-jwt', 'client-123.apps.googleusercontent.com'),
-    (err: unknown) => err instanceof AuthValidationError && err.statusCode === 400
-  );
-
-  const googleEmail = `google_${Date.now()}@gmail.com`;
-  const mockVerifiedFetcher = (async () =>
-    ({
-      ok: true,
-      json: async () => ({
-        aud: 'expected-client.apps.googleusercontent.com',
-        sub: 'g_verified_123',
-        email: googleEmail,
-        email_verified: 'true',
-        name: 'Google Explorer',
-      }),
-    }) as Response) as typeof fetch;
-
-  const { user, token } = await loginWithVerifiedGoogleToken(
-    'header.payload.sig',
-    'expected-client.apps.googleusercontent.com',
-    mockVerifiedFetcher
-  );
-  createdTestUserIds.push(user.id);
-
-  assert.equal(user.email, googleEmail);
-  assert.equal(user.emailVerified, true);
-  assert.equal(user.provider, 'google');
-  assert.equal(getUserByToken(token)?.email, googleEmail);
-});
 
 test('API keys, account updates, presets and webhooks work without retaining conversion history', () => {
   const email = `workspace_${Date.now()}@example.com`;

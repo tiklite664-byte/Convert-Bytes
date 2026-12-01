@@ -627,7 +627,7 @@ export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
   admin: {
     title: 'Admin Console | Convert Bytes',
     description:
-      'Restricted platform administration workspace for managing users, roles, conversion queues, Firestore directory, and runtime limits.',
+      'Restricted platform administration workspace for managing users, roles, conversion queues, Supabase Auth directory, and runtime limits.',
     h1: 'Platform Admin Console',
     heroLead:
       'Restricted administration workspace for platform operations, user directory management, and runtime monitoring.',

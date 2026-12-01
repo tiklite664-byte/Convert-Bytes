@@ -18,7 +18,7 @@
     "api/index.ts": {
       "maxDuration": 60,
       "memory": 1024,
-      "includeFiles": "{public/og-image.png,firebase-applet-config.json,dist/_ssr_template.html,dist/index.html,index.html,node_modules/pdfjs-dist/standard_fonts/**,node_modules/ffmpeg-static/**,node_modules/geoip-country/data/**}"
+      "includeFiles": "{public/og-image.png,dist/_ssr_template.html,dist/index.html,index.html,node_modules/pdfjs-dist/standard_fonts/**,node_modules/ffmpeg-static/**,node_modules/geoip-country/data/**}"
     }
   },
   "rewrites": [
