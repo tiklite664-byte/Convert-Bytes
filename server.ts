@@ -2144,7 +2144,8 @@ export async function createApp(): Promise<express.Express> {
         'X-Robots-Tag': 'noindex',
         'Cache-Control': 'public, max-age=3600',
       })
-      .send(buildSitemapXml(getRequestOrigin(req)));
+      // Do not emit a fresh lastmod for every URL on every request; content-level edit dates are not tracked.
+      .send(buildSitemapXml(getRequestOrigin(req), { includeLastmod: false }));
   });
 
   app.get(/^\/blog-cover\/([a-z0-9._-]+)\.png$/i, (req, res) => {
