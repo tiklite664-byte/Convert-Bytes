@@ -85,8 +85,8 @@ export function recordAdEvent(slot: 'header' | 'footer' | 'sidebar', type: 'impr
   return record;
 }
 
-export function getAdMetricsSummary(adSenseClientId?: string): AdMetricsSummary {
-  const events = getAllAdEvents();
+export function getAdMetricsSummary(adSenseClientId?: string, eventOverride?: AdEventRecord[]): AdMetricsSummary {
+  const events = eventOverride ?? getAllAdEvents();
 
   const bySlot = {
     header: { impressions: 0, clicks: 0, ctr: 0 },

@@ -29,6 +29,7 @@ import {
 import { checkEngineHealth } from './src/server/engineHealth';
 import { captureWebsiteToFile } from './src/server/websiteScreenshot';
 import { recordAdEvent, getAdMetricsSummary } from './src/server/adsTracker';
+import { persistTelemetryEvent, readPersistentTelemetry } from './src/server/persistentTelemetry';
 import {
   detectSearchCrawler,
   getVisitorTelemetryPayload,
@@ -219,6 +220,20 @@ const upload = multer({
   limits: { fileSize: 500 * 1024 * 1024 },
 });
 
+async function recordAndPersistConversionEvent(
+  event: Parameters<typeof recordConversionEvent>[0]
+): Promise<void> {
+  const record = recordConversionEvent(event);
+  const { userId: _userId, ...privacySafeRecord } = record;
+  await persistTelemetryEvent('conversion', record.id, record.timestamp, privacySafeRecord);
+}
+
+async function recordAndPersistCrawlerHit(botName: string, routePath: string, statusCode = 200): Promise<void> {
+  recordCrawlerHit(botName, routePath, statusCode);
+  const record = getVisitorTelemetryPayload().crawlers[0];
+  if (record) await persistTelemetryEvent('crawler', record.id, record.timestamp, record);
+}
+
 async function fetchUrlToFile(rawUrl: string, destDir: string): Promise<{
   filePath: string;
   filename: string;
@@ -382,8 +397,9 @@ export async function createApp(): Promise<express.Express> {
     });
   });
 
-  app.get('/api/stats', (_req, res) => {
-    res.json(readStats());
+  app.get('/api/stats', async (_req, res) => {
+    const telemetry = await readPersistentTelemetry();
+    res.json(telemetry?.stats ?? readStats());
   });
 
   app.get('/api/config', (_req, res) => {
@@ -526,7 +542,7 @@ export async function createApp(): Promise<express.Express> {
       const durationMs = result.durationMs || (Date.now() - startTime);
       const stats = recordConversionStat(file.size);
       const authUser = getAuthUser(req);
-      recordConversionEvent({
+      await recordAndPersistConversionEvent({
         fromFormat: fromExt,
         toFormat: toExt,
         sizeBytes: file.size,
@@ -608,7 +624,7 @@ export async function createApp(): Promise<express.Express> {
       const toExt = normalizeExtension(
         String(req.body?.toFormat || req.body?.to || req.body?.output_format || '')
       );
-      recordConversionEvent({
+      await recordAndPersistConversionEvent({
         fromFormat: fromExt || 'UNKNOWN',
         toFormat: toExt || 'UNKNOWN',
         sizeBytes: req.file?.size || 0,
@@ -707,7 +723,7 @@ export async function createApp(): Promise<express.Express> {
 
       const stat = fs.statSync(outputPath);
       const stats = recordConversionStat(totalInputBytes);
-      recordConversionEvent({
+      await recordAndPersistConversionEvent({
         fromFormat: 'PDF',
         toFormat: 'PDF',
         sizeBytes: stat.size,
@@ -755,7 +771,7 @@ export async function createApp(): Promise<express.Express> {
         stats,
       });
     } catch (err) {
-      recordConversionEvent({
+      await recordAndPersistConversionEvent({
         fromFormat: 'PDF',
         toFormat: 'PDF',
         sizeBytes: 0,
@@ -813,7 +829,7 @@ export async function createApp(): Promise<express.Express> {
 
       const authUser = getAuthUser(req);
       const stats = recordConversionStat(inputSize);
-      recordConversionEvent({
+      await recordAndPersistConversionEvent({
         fromFormat: fromExt,
         toFormat: toExt,
         sizeBytes: inputSize,
@@ -884,7 +900,7 @@ export async function createApp(): Promise<express.Express> {
       });
     } catch (err) {
       recordActiveConversionEnd(jobId);
-      recordConversionEvent({
+      await recordAndPersistConversionEvent({
         fromFormat: 'URL',
         toFormat: normalizeExtension(String(req.body?.toFormat || 'UNKNOWN')) || 'UNKNOWN',
         sizeBytes: 0,
@@ -973,7 +989,7 @@ export async function createApp(): Promise<express.Express> {
 
       const authUser = getAuthUser(req);
       recordConversionStat(inputSize);
-      recordConversionEvent({
+      await recordAndPersistConversionEvent({
         fromFormat: fromExt,
         toFormat: outputFormat,
         sizeBytes: inputSize,
@@ -1100,7 +1116,7 @@ export async function createApp(): Promise<express.Express> {
     } catch (err) {
       recordActiveConversionEnd(jobId);
       const authUser = getAuthUser(req);
-      recordConversionEvent({
+      await recordAndPersistConversionEvent({
         fromFormat: 'URL',
         toFormat: 'JOB',
         sizeBytes: 0,
@@ -1719,17 +1735,18 @@ export async function createApp(): Promise<express.Express> {
   });
 
   // Public 1st-party ad impression & click tracking endpoint
-  app.post('/api/ads/event', (req, res) => {
+  app.post('/api/ads/event', async (req, res) => {
     const { slot, type } = req.body as { slot?: 'header' | 'footer' | 'sidebar'; type?: 'impression' | 'click' };
     if (slot && (slot === 'header' || slot === 'footer' || slot === 'sidebar') && (type === 'impression' || type === 'click')) {
       const record = recordAdEvent(slot, type);
+      await persistTelemetryEvent('ad', record.id, record.timestamp, record);
       return res.json({ success: true, eventId: record.id });
     }
     return res.status(400).json({ error: 'Valid slot and type required.' });
   });
 
   // Public Google-compliant privacy-first 1st-party visitor analytics endpoint (no raw IP saved, honors DNT/GPC)
-  app.post('/api/analytics/visit', (req, res) => {
+  app.post('/api/analytics/visit', async (req, res) => {
     const body = (req.body || {}) as {
       path?: string;
       entryPath?: string;
@@ -1752,13 +1769,14 @@ export async function createApp(): Promise<express.Express> {
       body.viewportClass === 'desktop' || body.viewportClass === 'tablet' || body.viewportClass === 'mobile'
         ? body.viewportClass
         : undefined;
+    const userAgent = req.get('user-agent') || undefined;
     const outcome = recordVisitorHit({
       path: pathVal,
       entryPath: typeof body.entryPath === 'string' ? body.entryPath : undefined,
       referrer: typeof body.referrer === 'string' ? body.referrer : undefined,
       selfHost: req.get('host') || undefined,
       headers: req.headers,
-      userAgent: req.get('user-agent') || undefined,
+      userAgent,
       clientIp: req.ip || req.socket.remoteAddress || undefined,
       acceptLanguage: typeof body.acceptLanguage === 'string' ? body.acceptLanguage : undefined,
       timezoneRegion: typeof body.timezoneRegion === 'string' ? body.timezoneRegion : undefined,
@@ -1770,15 +1788,31 @@ export async function createApp(): Promise<express.Express> {
       urlQuery: typeof body.urlQuery === 'string' ? body.urlQuery : undefined,
       optedOut: Boolean(body.optedOut),
     });
+    if (outcome.dntHonored) {
+      const timestamp = Date.now();
+      await persistTelemetryEvent('privacy', `privacy-${timestamp}-${Math.random().toString(36).slice(2, 8)}`, timestamp, {});
+    } else if (outcome.recorded) {
+      const latest = getVisitorTelemetryPayload();
+      const crawler = detectSearchCrawler(userAgent);
+      const record = crawler ? latest.crawlers[0] : latest.visits[0];
+      if (record) {
+        const type = crawler ? 'crawler' : 'visitor';
+        await persistTelemetryEvent(type, record.id, record.timestamp, record);
+      }
+    }
     return res.json({ success: true, ...outcome });
   });
 
-  app.post('/api/analytics/search', (req, res) => {
+  app.post('/api/analytics/search', async (req, res) => {
     const body = (req.body || {}) as { query?: string; optedOut?: boolean };
     if (typeof body.query !== 'string') {
       return res.status(400).json({ error: 'Search query string required.' });
     }
     const recorded = recordOnSiteSearchKeyword(body.query, req.headers, Boolean(body.optedOut));
+    if (recorded) {
+      const record = getVisitorTelemetryPayload().searches[0];
+      if (record) await persistTelemetryEvent('search', record.id, record.timestamp, record);
+    }
     return res.json({ success: true, recorded });
   });
 
@@ -1793,14 +1827,15 @@ export async function createApp(): Promise<express.Express> {
 
   app.get('/api/admin/overview', requireAdmin, async (req, res) => {
     const allUsers = listAllUsersForAdmin();
-    const stats = readStats();
+    const persistentTelemetry = await readPersistentTelemetry();
+    const stats = persistentTelemetry?.stats ?? readStats();
     const settings = getPlatformSettings();
     const catalog = getCatalogSummary();
 
-    const fullHistory = getAllConversionEvents(1000);
+    const fullHistory = persistentTelemetry?.conversions.slice(0, 1000) ?? getAllConversionEvents(1000);
     const activeJobsList = getActiveConversions();
     const engineHealth = await checkEngineHealth();
-    const adMetrics = getAdMetricsSummary(settings.adsenseClient);
+    const adMetrics = getAdMetricsSummary(settings.adsenseClient, persistentTelemetry?.ads);
 
     // Compute top pairs from real conversion events
     const pairMap = new Map<string, { from: string; to: string; count: number; totalBytes: number; successCount: number }>();
@@ -1882,7 +1917,14 @@ export async function createApp(): Promise<express.Express> {
       });
     }
 
-    const visitorTelemetry = getVisitorTelemetryPayload();
+    const visitorTelemetry = persistentTelemetry
+      ? {
+          visits: persistentTelemetry.visits,
+          searches: persistentTelemetry.searches,
+          crawlers: persistentTelemetry.crawlers,
+          privacyRespectCount: persistentTelemetry.privacyRespectCount,
+        }
+      : getVisitorTelemetryPayload();
     const origin = getRequestOrigin(req);
     const sitemapXml = buildSitemapXml(origin);
     const indexedUrlCount = (sitemapXml.match(/<loc>/g) || []).length;
@@ -1894,6 +1936,7 @@ export async function createApp(): Promise<express.Express> {
 
     return res.json({
       stats,
+      telemetryPersistence: persistentTelemetry ? 'persistent' : 'local-fallback',
       settings,
       catalog,
       topPairs,
@@ -2070,9 +2113,9 @@ export async function createApp(): Promise<express.Express> {
     return res.json({ success: true, settings });
   });
 
-  app.get(['/robots.txt', '/robots.txt/'], (req, res) => {
+  app.get(['/robots.txt', '/robots.txt/'], async (req, res) => {
     const bot = detectSearchCrawler(req.get('user-agent'));
-    if (bot) recordCrawlerHit(bot, '/robots.txt', 200);
+    if (bot) await recordAndPersistCrawlerHit(bot, '/robots.txt', 200);
     res
       .status(200)
       .set({
@@ -2082,9 +2125,9 @@ export async function createApp(): Promise<express.Express> {
       .send(buildRobotsTxt(getRequestOrigin(req)));
   });
 
-  app.get(['/llms.txt', '/llms.txt/', '/.well-known/llms.txt'], (req, res) => {
+  app.get(['/llms.txt', '/llms.txt/', '/.well-known/llms.txt'], async (req, res) => {
     const bot = detectSearchCrawler(req.get('user-agent'));
-    if (bot) recordCrawlerHit(bot, req.path, 200);
+    if (bot) await recordAndPersistCrawlerHit(bot, req.path, 200);
     res
       .status(200)
       .set({
@@ -2095,9 +2138,9 @@ export async function createApp(): Promise<express.Express> {
       .send(buildLlmsTxt(getRequestOrigin(req)));
   });
 
-  app.get(['/llms-full.txt', '/llms-full.txt/'], (req, res) => {
+  app.get(['/llms-full.txt', '/llms-full.txt/'], async (req, res) => {
     const bot = detectSearchCrawler(req.get('user-agent'));
-    if (bot) recordCrawlerHit(bot, '/llms-full.txt', 200);
+    if (bot) await recordAndPersistCrawlerHit(bot, '/llms-full.txt', 200);
     res
       .status(200)
       .set({
@@ -2108,9 +2151,9 @@ export async function createApp(): Promise<express.Express> {
       .send(buildLlmsFullTxt(getRequestOrigin(req)));
   });
 
-  app.get(['/feed.xml', '/rss.xml', '/feed.xml/'], (req, res) => {
+  app.get(['/feed.xml', '/rss.xml', '/feed.xml/'], async (req, res) => {
     const bot = detectSearchCrawler(req.get('user-agent'));
-    if (bot) recordCrawlerHit(bot, req.path, 200);
+    if (bot) await recordAndPersistCrawlerHit(bot, req.path, 200);
     res
       .status(200)
       .set({
@@ -2121,11 +2164,11 @@ export async function createApp(): Promise<express.Express> {
       .send(buildRssFeedXml(getRequestOrigin(req)));
   });
 
-  app.get('/:key.txt', (req, res, next) => {
+  app.get('/:key.txt', async (req, res, next) => {
     const expectedKey = getIndexNowKey();
     if (req.params.key === expectedKey) {
       const bot = detectSearchCrawler(req.get('user-agent'));
-      if (bot) recordCrawlerHit(bot, req.path, 200);
+      if (bot) await recordAndPersistCrawlerHit(bot, req.path, 200);
       return res
         .status(200)
         .set({ 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' })
@@ -2148,9 +2191,9 @@ export async function createApp(): Promise<express.Express> {
     res.redirect(301, '/sitemap.xml');
   });
 
-  app.get(['/sitemap.xml', '/sitemap.xml/', '/sitemap_index.xml'], (req, res) => {
+  app.get(['/sitemap.xml', '/sitemap.xml/', '/sitemap_index.xml'], async (req, res) => {
     const bot = detectSearchCrawler(req.get('user-agent'));
-    if (bot) recordCrawlerHit(bot, '/sitemap.xml', 200);
+    if (bot) await recordAndPersistCrawlerHit(bot, '/sitemap.xml', 200);
     res
       .status(200)
       .set({
@@ -2231,7 +2274,7 @@ export async function createApp(): Promise<express.Express> {
         }
         const statusCode = route.kind === 'home' && route.isFallback ? 404 : 200;
         const bot = detectSearchCrawler(req.get('user-agent'));
-        if (bot) recordCrawlerHit(bot, req.path, statusCode);
+        if (bot) await recordAndPersistCrawlerHit(bot, req.path, statusCode);
         return res.status(statusCode).set(headers).end(html);
       } catch (err) {
         return next(err);
@@ -2262,7 +2305,7 @@ export async function createApp(): Promise<express.Express> {
     if (!isServerless && fs.existsSync(distPath)) {
       app.use(express.static(distPath, { index: false }));
     }
-    app.get('*', (req, res, next) => {
+    app.get('*', async (req, res, next) => {
       if (req.path.startsWith('/api/') || STATIC_ASSET_EXT_RE.test(req.path)) {
         return next();
       }
@@ -2293,7 +2336,7 @@ export async function createApp(): Promise<express.Express> {
         }
         const statusCode = route.kind === 'home' && route.isFallback ? 404 : 200;
         const bot = detectSearchCrawler(req.get('user-agent'));
-        if (bot) recordCrawlerHit(bot, req.path, statusCode);
+        if (bot) await recordAndPersistCrawlerHit(bot, req.path, statusCode);
         return res.status(statusCode).set(headers).end(html);
       } catch (err) {
         return next(err);
