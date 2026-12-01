@@ -110,6 +110,12 @@ test('injectSeoIntoHtml updates metadata while preserving Google verification ta
   assert.equal(dashboardHtml.includes('<meta name="robots" content="noindex, nofollow" />'), true);
 });
 
+test('injectSeoIntoHtml marks preview deployments noindex', () => {
+  const rendered = injectSeoIntoHtml('<html><head><title>Old</title><meta name="robots" content="index, follow" /></head><body><div id="root"></div></body></html>', resolveAppRoute('/'), 'https://preview.example.com', true);
+  assert.match(rendered, /<meta name="robots" content="noindex, nofollow"\s*\/>/);
+  assert.doesNotMatch(rendered, /rel="alternate" hreflang/);
+});
+
 test('buildRobotsTxt and buildSitemapXml expose all categories, tools, apis, formats, and pair URLs', () => {
   const robots = buildRobotsTxt('https://example.com');
   assert.equal(robots.includes('Sitemap: https://example.com/sitemap.xml'), true);
@@ -283,7 +289,7 @@ test('all 13 target SEO keyword routes resolve cleanly with tailored titles, 120
 
 test('home SERP metadata emits WebSite, SiteNavigationElement sitelinks, og:image, JFIF->JPG, and crawlable SSR shell', () => {
   const homeMeta = buildSeoMetadata(resolveAppRoute('/'), 'https://example.com');
-  assert.equal(homeMeta.title, 'Convert Bytes: File Converter — 200+ Formats Free');
+  assert.equal(homeMeta.title, 'Convert Bytes — Free Online File Converter');
   assert.equal(homeMeta.description.length >= 120 && homeMeta.description.length <= 160, true);
   assert.equal(homeMeta.jsonLd.some((d) => d['@type'] === 'WebSite' && d['name'] === 'Convert Bytes'), true);
   assert.equal(homeMeta.jsonLd.some((d) => d['@type'] === 'WebApplication' && d['name'] === 'Convert Bytes'), true);

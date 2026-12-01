@@ -2208,9 +2208,12 @@ export async function createApp(): Promise<express.Express> {
         const origin = getRequestOrigin(req);
         const route = resolveAppRoute(req.path, search);
         const seo = buildSeoMetadata(route, origin);
-        const html = injectSeoIntoHtml(transformed, route, origin);
+        const previewDeployment = process.env.VERCEL_ENV === 'preview';
+        const html = injectSeoIntoHtml(transformed, route, origin, previewDeployment);
         const headers: Record<string, string> = { 'Content-Type': 'text/html; charset=utf-8' };
-        if (seo.robots && seo.robots.startsWith('noindex')) {
+        if (previewDeployment) {
+          headers['X-Robots-Tag'] = 'noindex, nofollow';
+        } else if (seo.robots && seo.robots.startsWith('noindex')) {
           headers['X-Robots-Tag'] = seo.robots;
         } else {
           headers['X-Robots-Tag'] = 'index, follow, max-image-preview:large, max-snippet:-1';
@@ -2264,12 +2267,15 @@ export async function createApp(): Promise<express.Express> {
         const origin = getRequestOrigin(req);
         const route = resolveAppRoute(req.path, search);
         const seo = buildSeoMetadata(route, origin);
-        const html = injectSeoIntoHtml(rawHtml, route, origin);
+        const previewDeployment = process.env.VERCEL_ENV === 'preview';
+        const html = injectSeoIntoHtml(rawHtml, route, origin, previewDeployment);
         const headers: Record<string, string> = {
           'Content-Type': 'text/html; charset=utf-8',
           'Cache-Control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400',
         };
-        if (seo.robots && seo.robots.startsWith('noindex')) {
+        if (previewDeployment) {
+          headers['X-Robots-Tag'] = 'noindex, nofollow';
+        } else if (seo.robots && seo.robots.startsWith('noindex')) {
           headers['X-Robots-Tag'] = seo.robots;
         } else {
           headers['X-Robots-Tag'] = 'index, follow, max-image-preview:large, max-snippet:-1';

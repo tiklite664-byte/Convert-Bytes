@@ -77,6 +77,9 @@ test('sanitizeConversionOptions clamps numeric bounds and filters allowlisted en
     dpi: 1200,
     trimStart: '00:05',
     trimEnd: '00:18.5',
+    captureDevice: 'mobile',
+    captureMode: 'viewport',
+    captureWaitMs: 9000,
   });
 
   assert.deepEqual(cleaned, {
@@ -94,6 +97,9 @@ test('sanitizeConversionOptions clamps numeric bounds and filters allowlisted en
     dpi: 600,
     trimStart: '5',
     trimEnd: '18.5',
+    captureDevice: 'mobile',
+    captureMode: 'viewport',
+    captureWaitMs: 3000,
   });
 
   const invalidTrim = sanitizeConversionOptions({

@@ -836,7 +836,7 @@ function BlogArticleView({
                     : article.ctaLabel}
                 </h2>
                 <p className="text-sm text-neutral-300 leading-relaxed">
-                  Fast, browser-based conversion with high fidelity. Up to 150 MB file size limit, no software installation, and 100% private.
+                  Fast conversion with high fidelity. Up to 150 MB file size limit and no software installation. Eligible local conversions stay in your browser; server conversions use isolated jobs with automatic file cleanup.
                 </p>
               </div>
 

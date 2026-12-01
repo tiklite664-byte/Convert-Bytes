@@ -57,7 +57,7 @@ interface HeroConverterProps {
   onAutoShowcaseStep?: (from: string, to: string) => void;
   urlCaptureMode?: boolean;
   isMergePdfMode?: boolean;
-  onCaptureUrl?: (url: string, toFormat: string) => Promise<void>;
+  onCaptureUrl?: (url: string, toFormat: string, options: { captureDevice: 'desktop' | 'tablet' | 'mobile'; captureMode: 'viewport' | 'full-page'; captureWaitMs: number }) => Promise<void>;
   onMergePdfs?: () => Promise<void>;
   onSubmitFeedback?: (id: string, rating: number, comment: string) => Promise<void>;
   localModeEnabled?: boolean;
@@ -156,6 +156,9 @@ export function HeroConverter({
   const [pastedText, setPastedText] = useState('');
   const [pastedExt, setPastedExt] = useState('TXT');
   const [captureUrl, setCaptureUrl] = useState('');
+  const [captureDevice, setCaptureDevice] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+  const [captureMode, setCaptureMode] = useState<'viewport' | 'full-page'>('full-page');
+  const [captureWaitMs, setCaptureWaitMs] = useState(0);
   const [capturingUrl, setCapturingUrl] = useState(false);
   const [captureError, setCaptureError] = useState('');
   const [mergingPdfs, setMergingPdfs] = useState(false);
@@ -294,7 +297,7 @@ export function HeroConverter({
     setCaptureError('');
     setCapturingUrl(true);
     try {
-      await onCaptureUrl(trimmed, targetFormat);
+      await onCaptureUrl(trimmed, targetFormat, { captureDevice, captureMode, captureWaitMs });
       setCaptureUrl('');
     } catch (err) {
       setCaptureError((err as Error).message || 'Website capture failed.');
@@ -638,7 +641,7 @@ export function HeroConverter({
 
                 <form
                   onSubmit={handleUrlCaptureSubmit}
-                  className="mt-6 w-full max-w-[620px] flex flex-col sm:flex-row items-stretch gap-2.5"
+                  className="mt-6 w-full max-w-[760px] flex flex-col items-stretch gap-2.5"
                 >
                   <input
                     id="website-capture-url"
@@ -650,18 +653,32 @@ export function HeroConverter({
                     onChange={(e) => setCaptureUrl(e.target.value)}
                     className="flex-1 px-4 py-2.5 text-sm rounded-md border border-neutral-300 dark:border-white/15 bg-neutral-50 dark:bg-[#141414] text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none focus:border-[#b5302d]"
                   />
-                  <select
-                    aria-label="Capture output format"
-                    value={targetFormat}
-                    onChange={(e) => onChangeFormats('HTML', e.target.value)}
-                    className="px-3.5 py-2.5 text-xs font-mono font-semibold rounded-md border border-neutral-300 dark:border-white/15 bg-white dark:bg-[#141414] text-neutral-900 dark:text-white"
-                  >
-                    {['PDF', 'PNG', 'JPG', 'WEBP'].map((fmt) => (
-                      <option key={fmt} value={fmt}>
-                        {fmt}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <label className="flex flex-col gap-1 text-left text-xs text-neutral-500 dark:text-neutral-400">
+                      Output format
+                      <select aria-label="Capture output format" value={targetFormat} onChange={(e) => onChangeFormats('HTML', e.target.value)} className="px-3.5 py-2.5 text-xs font-mono font-semibold rounded-md border border-neutral-300 dark:border-white/15 bg-white dark:bg-[#141414] text-neutral-900 dark:text-white">
+                        {['PDF', 'PNG', 'JPG', 'WEBP'].map((fmt) => <option key={fmt} value={fmt}>{fmt}</option>)}
+                      </select>
+                    </label>
+                    <label className="flex flex-col gap-1 text-left text-xs text-neutral-500 dark:text-neutral-400">
+                      Device viewport
+                      <select aria-label="Capture device viewport" value={captureDevice} onChange={(e) => setCaptureDevice(e.target.value as typeof captureDevice)} className="px-3.5 py-2.5 text-xs font-semibold rounded-md border border-neutral-300 dark:border-white/15 bg-white dark:bg-[#141414] text-neutral-900 dark:text-white">
+                        <option value="desktop">Desktop · 1365 px</option><option value="tablet">Tablet · 768 px</option><option value="mobile">Mobile · 390 px</option>
+                      </select>
+                    </label>
+                    <label className="flex flex-col gap-1 text-left text-xs text-neutral-500 dark:text-neutral-400">
+                      Capture area
+                      <select aria-label="Capture area" value={captureMode} onChange={(e) => setCaptureMode(e.target.value as typeof captureMode)} className="px-3.5 py-2.5 text-xs font-semibold rounded-md border border-neutral-300 dark:border-white/15 bg-white dark:bg-[#141414] text-neutral-900 dark:text-white">
+                        <option value="full-page">Full page (max 14,000 px)</option><option value="viewport">Visible viewport</option>
+                      </select>
+                    </label>
+                  </div>
+                  <label className="flex items-center gap-2 self-start text-xs text-neutral-500 dark:text-neutral-400">
+                    Wait after page load
+                    <select aria-label="Extra wait after page load" value={captureWaitMs} onChange={(e) => setCaptureWaitMs(Number(e.target.value))} className="px-2.5 py-2 text-xs rounded-md border border-neutral-300 dark:border-white/15 bg-white dark:bg-[#141414] text-neutral-900 dark:text-white">
+                      <option value={0}>None</option><option value={1000}>1 second</option><option value={2000}>2 seconds</option><option value={3000}>3 seconds</option>
+                    </select>
+                  </label>
                   <button
                     type="submit"
                     disabled={capturingUrl}
@@ -677,6 +694,10 @@ export function HeroConverter({
                     )}
                   </button>
                 </form>
+
+                <p className="mt-2 max-w-[760px] text-left text-xs text-neutral-500 dark:text-neutral-400">
+                  Captures public pages only. Full-page image captures are limited to 14,000 px; pages requiring sign-in may not render.
+                </p>
 
                 {captureError && (
                   <p role="alert" className="mt-3 text-xs text-red-600 dark:text-red-400">

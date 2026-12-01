@@ -26,11 +26,11 @@ function emitSeoFilesPlugin(): Plugin {
       if (fs.existsSync(distIndexPath)) {
         const rawBuiltHtml = fs.readFileSync(distIndexPath, 'utf8');
         fs.writeFileSync(path.join(distDir, '_ssr_template.html'), rawBuiltHtml, 'utf8');
-        const preRenderedHome = injectSeoIntoHtml(rawBuiltHtml, resolveAppRoute('/'), origin);
+        const preRenderedHome = injectSeoIntoHtml(rawBuiltHtml, resolveAppRoute('/'), origin, process.env.VERCEL_ENV === 'preview');
         fs.writeFileSync(distIndexPath, preRenderedHome, 'utf8');
       }
       fs.writeFileSync(path.join(distDir, 'robots.txt'), buildRobotsTxt(origin), 'utf8');
-      fs.writeFileSync(path.join(distDir, 'sitemap.xml'), buildSitemapXml(origin), 'utf8');
+      fs.writeFileSync(path.join(distDir, 'sitemap.xml'), buildSitemapXml(origin, { includeLastmod: false }), 'utf8');
       fs.writeFileSync(path.join(distDir, 'llms.txt'), buildLlmsTxt(origin), 'utf8');
       fs.writeFileSync(path.join(distDir, 'llms-full.txt'), buildLlmsFullTxt(origin), 'utf8');
       fs.writeFileSync(path.join(distDir, 'feed.xml'), buildRssFeedXml(origin), 'utf8');

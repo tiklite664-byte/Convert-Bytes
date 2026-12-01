@@ -2163,7 +2163,7 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
   ].join('');
 }
 
-export function injectSeoIntoHtml(html: string, route: ResolvedAppRoute, origin: string): string {
+export function injectSeoIntoHtml(html: string, route: ResolvedAppRoute, origin: string, noindexDeployment = false): string {
   const cleanOrigin = origin.replace(/\/+$/, '');
   const seo = buildSeoMetadata(route, cleanOrigin);
   let out = html;
@@ -2198,9 +2198,10 @@ export function injectSeoIntoHtml(html: string, route: ResolvedAppRoute, origin:
     validJsonLd.length > 0
       ? JSON.stringify(validJsonLd.length === 1 ? validJsonLd[0] : validJsonLd).replace(/</g, '\\u003c')
       : '';
-  const isIndexable = Boolean(seo.robots && !seo.robots.startsWith('noindex'));
+  const effectiveRobots = noindexDeployment ? 'noindex, nofollow' : seo.robots;
+  const isIndexable = Boolean(effectiveRobots && !effectiveRobots.startsWith('noindex'));
   const headAdditionsList = [
-    ...(seo.robots ? [`    <meta name="robots" content="${escapeHtmlAttr(seo.robots)}" />`] : []),
+    ...(effectiveRobots ? [`    <meta name="robots" content="${escapeHtmlAttr(effectiveRobots)}" />`] : []),
     ...(seo.keywords && seo.keywords.length > 0
       ? [`    <meta name="keywords" content="${escapeHtmlAttr(seo.keywords.join(', '))}" />`]
       : []),

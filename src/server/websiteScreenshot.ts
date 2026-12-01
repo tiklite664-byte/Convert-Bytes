@@ -18,6 +18,11 @@ export interface WebsiteScreenshotResult {
 
 const SCREENSHOT_FORMATS = new Set(['PNG', 'JPG', 'JPEG', 'WEBP', 'PDF']);
 const MAX_PAGE_HEIGHT = 14_000;
+const VIEWPORTS = {
+  desktop: { width: 1365, height: 900 },
+  tablet: { width: 768, height: 1024 },
+  mobile: { width: 390, height: 844 },
+} as const;
 
 async function addRequestGuard(page: Page): Promise<void> {
   await page.setRequestInterception(true);
@@ -56,8 +61,9 @@ async function addRequestGuard(page: Page): Promise<void> {
   });
 }
 
-async function preparePage(page: Page, targetUrl: string): Promise<void> {
-  await page.setViewport({ width: 1365, height: 900, deviceScaleFactor: 1 });
+async function preparePage(page: Page, targetUrl: string, options: ConversionOptions): Promise<void> {
+  const viewport = VIEWPORTS[options.captureDevice || 'desktop'];
+  await page.setViewport({ ...viewport, deviceScaleFactor: 1 });
   await page.setDefaultNavigationTimeout(25_000);
   await page.setDefaultTimeout(10_000);
   await page.emulateMediaType('screen');
@@ -82,6 +88,7 @@ async function preparePage(page: Page, targetUrl: string): Promise<void> {
       new Promise((resolve) => setTimeout(resolve, 3500)),
     ]);
   });
+  if (options.captureWaitMs) await new Promise((resolve) => setTimeout(resolve, options.captureWaitMs));
 
   // Scroll through a reasonable full-page height to trigger lazy-loaded images.
   await page.evaluate(async (maxHeight) => {
@@ -125,12 +132,12 @@ export async function captureWebsiteToFile(
   try {
     browser = await puppeteer.launch({
       args: chromium.args,
-      defaultViewport: { width: 1365, height: 900, deviceScaleFactor: 1 },
+      defaultViewport: { ...VIEWPORTS[options.captureDevice || 'desktop'], deviceScaleFactor: 1 },
       executablePath: await chromium.executablePath(),
       headless: true,
     });
     const page = await browser.newPage();
-    await preparePage(page, url.toString());
+    await preparePage(page, url.toString(), options);
 
     let mimeType = 'application/pdf';
     if (toExt === 'PDF') {
@@ -143,10 +150,10 @@ export async function captureWebsiteToFile(
       });
       fs.writeFileSync(outputPath, Buffer.from(pdfBuffer));
     } else {
-      const pageSize = await page.evaluate(() => ({
+      const pageSize = await page.evaluate((captureMode) => ({
         width: window.innerWidth,
-        height: Math.max(document.documentElement.scrollHeight, window.innerHeight),
-      }));
+        height: captureMode === 'full-page' ? Math.max(document.documentElement.scrollHeight, window.innerHeight) : window.innerHeight,
+      }), options.captureMode || 'full-page');
       const captureHeight = Math.min(pageSize.height, MAX_PAGE_HEIGHT);
       const rawScreenshot = Buffer.from(await page.screenshot({
         type: 'png',
