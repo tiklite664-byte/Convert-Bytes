@@ -145,7 +145,6 @@ const AUDIO_EXTS = new Set([
 ]);
 
 const SHEET_EXTS = new Set(['XLSX', 'XLS', 'ODS', 'CSV', 'TSV', 'JSON', 'YAML', 'XML']);
-const ARCHIVE_EXTS = new Set(['ZIP', 'JAR', 'TAR', 'TGZ', 'TAR.GZ', 'GZ', 'BZ2']);
 const DOC_EXTS = new Set(['PDF', 'DOCX', 'DOCM', 'DOTX', 'DOC', 'ODT', 'HTML', 'HTM', 'MD', 'TXT', 'RTF', 'RST', 'TEX', 'ABW', 'ZABW', 'HWPX', 'EPUB', 'FB2', 'CBZ', 'PPTX', 'PPSX', 'POTX', 'ODP']);
 
 function stripHtmlTags(html: string): string {
@@ -995,11 +994,12 @@ async function convertImage(
   }
 
   // Apply transforms cleanly in Sharp once, producing transformed PNG
-  const normalizedPngBuffer = await encodeSharpPngToFormat(
-    basePngBuffer,
-    toExt === 'ICO' ? 'ICO' : 'PNG',
-    options
-  );
+  // Only normalize to PNG for output engines that consume an intermediate
+  // raster. Direct Sharp encoders below apply the same transforms themselves.
+  const needsNormalizedPng = ['PDF', 'EPS', 'PS', 'BMP', 'TGA', 'PPM', 'EXR', 'ICO'].includes(toExt);
+  const normalizedPngBuffer = needsNormalizedPng
+    ? await encodeSharpPngToFormat(basePngBuffer, toExt === 'ICO' ? 'ICO' : 'PNG', options)
+    : basePngBuffer;
 
   // 1. Image -> PDF via pdf-lib
   if (toExt === 'PDF') {
@@ -1570,7 +1570,10 @@ async function convertArchive(
   const outName = replaceFileExtension(originalName, toExt);
   const outPath = path.join(outputDir, outName);
 
-  if (toExt === 'GZ' && !ARCHIVE_EXTS.has(fromExt)) {
+  // Gzip is a stream compressor, so compress the uploaded bytes as-is. For an
+  // archive input this preserves every member instead of extracting the archive
+  // and silently gzipping only its first file.
+  if (toExt === 'GZ') {
     const data = fs.readFileSync(inputPath);
     fs.writeFileSync(outPath, zlib.gzipSync(data));
     return { outputPath: outPath, outputFilename: outName, mimeType: 'application/gzip', engineUsed: 'Node Zlib' };
@@ -1604,23 +1607,6 @@ async function convertArchive(
     fs.writeFileSync(destFile, Buffer.from(decoded));
   } else {
     fs.copyFileSync(inputPath, path.join(stageDir, originalName));
-  }
-
-  if (toExt === 'GZ') {
-    const findFirstFile = (dir: string): string | null => {
-      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        const full = path.join(dir, entry.name);
-        if (entry.isFile()) return full;
-        if (entry.isDirectory()) {
-          const nested = findFirstFile(full);
-          if (nested) return nested;
-        }
-      }
-      return null;
-    };
-    const firstFile = findFirstFile(stageDir) || inputPath;
-    fs.writeFileSync(outPath, zlib.gzipSync(fs.readFileSync(firstFile)));
-    return { outputPath: outPath, outputFilename: outName, mimeType: 'application/gzip', engineUsed: 'Node Zlib' };
   }
 
   await new Promise<void>((resolve, reject) => {

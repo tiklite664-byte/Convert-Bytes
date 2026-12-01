@@ -19,7 +19,7 @@ export function isEmailDeliveryConfigured(): boolean {
   );
   if (hasResend || hasSmtp) return true;
   // In stateless serverless production without outbound email credentials,
-  // signal unconfigured so AuthPages routes email verification to Firebase Inbox.
+  // signal unconfigured so AuthPages uses the configured Supabase Auth email flow.
   if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
     return false;
   }

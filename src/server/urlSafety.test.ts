@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatContentDisposition, isPrivateHost, sanitizeConversionOptions } from './urlSafety';
+import { formatContentDisposition, isPrivateHost, resolvesToPublicAddress, sanitizeConversionOptions } from './urlSafety';
 import { isEmailDeliveryConfigured } from './mailer';
 
 test('isPrivateHost blocks loopback, private IPv4/IPv6, CGNAT, link-local, and brackets', () => {
@@ -42,6 +42,11 @@ test('isPrivateHost blocks loopback, private IPv4/IPv6, CGNAT, link-local, and b
   }
 });
 
+test('resolvesToPublicAddress rejects private IP literals', async () => {
+  assert.equal(await resolvesToPublicAddress('127.0.0.1'), false);
+  assert.equal(await resolvesToPublicAddress('[::1]'), false);
+});
+
 test('formatContentDisposition neutralizes control characters and quotes while encoding UTF-8', () => {
   const header = formatContentDisposition('attachment', 'تقرير "مالي"\r\nX-Inject: 1.pdf');
   assert.equal(/[\r\n]/.test(header), false);
@@ -72,6 +77,9 @@ test('sanitizeConversionOptions clamps numeric bounds and filters allowlisted en
     dpi: 1200,
     trimStart: '00:05',
     trimEnd: '00:18.5',
+    captureDevice: 'mobile',
+    captureMode: 'viewport',
+    captureWaitMs: 9000,
   });
 
   assert.deepEqual(cleaned, {
@@ -89,6 +97,9 @@ test('sanitizeConversionOptions clamps numeric bounds and filters allowlisted en
     dpi: 600,
     trimStart: '5',
     trimEnd: '18.5',
+    captureDevice: 'mobile',
+    captureMode: 'viewport',
+    captureWaitMs: 3000,
   });
 
   const invalidTrim = sanitizeConversionOptions({

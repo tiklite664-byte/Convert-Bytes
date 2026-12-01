@@ -627,7 +627,7 @@ export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
   admin: {
     title: 'Admin Console | Convert Bytes',
     description:
-      'Restricted platform administration workspace for managing users, roles, conversion queues, Firestore directory, and runtime limits.',
+      'Restricted platform administration workspace for managing users, roles, conversion queues, Supabase Auth directory, and runtime limits.',
     h1: 'Platform Admin Console',
     heroLead:
       'Restricted administration workspace for platform operations, user directory management, and runtime monitoring.',
@@ -1066,9 +1066,9 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
 
   const catalogStats = getCatalogSummary();
 
-  let title = 'Convert Bytes: File Converter — 200+ Formats Free';
+  let title = 'Convert Bytes — Free Online File Converter';
   let description =
-    'Convert 211 unique file formats online across documents, images, audio, video, and archives with isolated processing and no software installation.';
+    'Convert files online free with 99 engines across 211 cataloged formats. No sign-up or watermarks; files run in isolated jobs and are automatically cleaned up.';
   let h1 = 'Convert Any File';
   let heroLead =
     `Upload a file, choose an output format, and convert online with ${catalogStats.convertibleSourceFormatsCount} conversion engines across ${catalogStats.uniqueFormatsCount} formats in 11 categories. Files are processed in isolated jobs.`;
@@ -1081,6 +1081,72 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
   ];
 
   const PAIR_SEO_OVERRIDES: Record<string, { title: string; h1: string; description: string; heroLead: string }> = {
+    'PNG->JPG': {
+      title: 'PNG to JPG Converter Online Free | Convert Bytes',
+      h1: 'PNG to JPG Converter',
+      description: 'Convert PNG images to smaller JPG files online. Choose JPEG quality and dimensions; JPG is lossy and cannot keep transparent pixels.',
+      heroLead: 'Turn PNG graphics and photos into widely compatible JPG images. Set the output quality and size, and check the flattened background before downloading.',
+    },
+    'MKV->MP4': {
+      title: 'MKV to MP4 Converter Online Free | Convert Bytes',
+      h1: 'MKV to MP4 Converter',
+      description: 'Convert MKV videos to MP4 for broader device and browser playback. Export H.264/AAC with adjustable resolution, frame rate, and compression.',
+      heroLead: 'Make MKV recordings easier to play in common apps by encoding MP4 video with H.264 and AAC. Lower the resolution or adjust compression to reduce file size.',
+    },
+    'AVI->MP4': {
+      title: 'AVI to MP4 Converter Online Free | Convert Bytes',
+      h1: 'AVI to MP4 Converter',
+      description: 'Convert AVI videos to MP4 for playback on newer devices. Choose output resolution, frame rate, and compression settings before downloading.',
+      heroLead: 'Convert AVI clips into MP4 video with H.264 and AAC for wider playback support. Re-encoding can change quality, so preview the result before keeping it.',
+    },
+    'FLAC->MP3': {
+      title: 'FLAC to MP3 Converter Online Free | Convert Bytes',
+      h1: 'FLAC to MP3 Converter',
+      description: 'Convert lossless FLAC audio to compact MP3 files for wider playback support. Choose a bitrate to balance file size and sound quality.',
+      heroLead: 'Create smaller MP3 copies from FLAC tracks for phones, players, and sharing. MP3 is lossy; keep the FLAC original if you need a lossless archive.',
+    },
+    'SVG->PNG': {
+      title: 'SVG to PNG Converter Online Free | Convert Bytes',
+      h1: 'SVG to PNG Converter',
+      description: 'Rasterize SVG graphics as PNG images with adjustable dimensions and DPI. PNG supports transparency for logos, icons, and web graphics.',
+      heroLead: 'Export scalable SVG artwork as a PNG at a chosen size. PNG can keep transparent areas, while raster output has a fixed pixel resolution.',
+    },
+    'PDF->TXT': {
+      title: 'PDF to Text Converter Online Free | Convert Bytes',
+      h1: 'PDF to TXT Converter',
+      description: 'Extract selectable text from PDF files into plain TXT for editing and search. Scanned pages without a text layer need OCR before extraction.',
+      heroLead: 'Turn searchable PDF text into a plain text file. This extracts existing text; it does not recognize words from scanned page images.',
+    },
+    'CSV->XLSX': {
+      title: 'CSV to Excel Converter Online Free | Convert Bytes',
+      h1: 'CSV to XLSX Converter',
+      description: 'Convert CSV rows into an Excel XLSX worksheet for sorting, filtering, and spreadsheet workflows. CSV data does not include the original formulas or styling.',
+      heroLead: 'Open comma-separated data as an XLSX workbook. Review dates, leading zeros, and columns after conversion because CSV stores plain values rather than spreadsheet formatting.',
+    },
+    'XLSX->CSV': {
+      title: 'Excel to CSV Converter Online Free | Convert Bytes',
+      h1: 'XLSX to CSV Converter',
+      description: 'Export the first worksheet of an XLSX workbook to plain CSV for data tools and imports. CSV keeps cell values, not workbook styling, charts, or formulas.',
+      heroLead: 'Create a plain CSV from the first worksheet in an Excel file. Check the exported rows and delimiters; a CSV file cannot retain workbook formatting or multiple sheets.',
+    },
+    'HTML->PDF': {
+      title: 'HTML to PDF Converter Online Free | Convert Bytes',
+      h1: 'HTML to PDF Converter',
+      description: 'Convert HTML documents to paginated PDF files for sharing and printing. The export focuses on extracted text; complex CSS and page layout may change.',
+      heroLead: 'Create a simple, paginated PDF from the text in an HTML document. Complex web styling, scripts, and exact page layout are not reproduced.',
+    },
+    'OGG->MP3': {
+      title: 'OGG to MP3 Converter Online Free | Convert Bytes',
+      h1: 'OGG to MP3 Converter',
+      description: 'Convert OGG audio to MP3 for wider device and app support. Set the output bitrate and sample rate; re-encoding cannot restore lost audio detail.',
+      heroLead: 'Make OGG audio playable in more apps by exporting an MP3 copy. Both formats may use lossy compression, so keep the source if its original quality matters.',
+    },
+    'AAC->MP3': {
+      title: 'AAC to MP3 Converter Online Free | Convert Bytes',
+      h1: 'AAC to MP3 Converter',
+      description: 'Convert AAC audio to MP3 for compatibility with more players. Choose bitrate and sample rate; converting between lossy formats can reduce quality.',
+      heroLead: 'Export AAC recordings as MP3 for broader player support. Re-encoding can add quality loss and cannot recover details already removed from the source.',
+    },
     'AVIF->JPG': {"title":"AVIF to JPG Converter Online Free | Convert Bytes","h1":"AVIF to JPG Converter","description":"Convert AVIF images to JPG for easier sharing and compatibility. Adjust JPEG quality and dimensions, then download without a watermark.","heroLead":"Turn AVIF images into widely compatible JPEG photos. Choose the output quality and size before converting; JPG uses lossy compression and does not support transparency."},
     'AVIF->PNG': {"title":"AVIF to PNG Converter Online Free | Convert Bytes","h1":"AVIF to PNG Converter","description":"Convert AVIF images to PNG for editing and sharing. Create lossless PNG output from decoded images with optional resizing and rotation.","heroLead":"Convert AVIF images into PNG for editing, graphics and wider compatibility. PNG uses lossless compression of the decoded pixels, although the output file may be larger than the AVIF original."},
     'M4A->MP3': {"title":"M4A to MP3 Converter Online Free | Convert Bytes","h1":"M4A to MP3 Converter","description":"Convert M4A audio to MP3 for wider playback compatibility. Choose bitrate, sample rate, mono or stereo, and trim the audio if needed.","heroLead":"Convert M4A recordings and music into widely playable MP3 files. Adjust bitrate, sample rate and channels, or trim the clip before conversion. Re-encoding cannot recover quality already lost."},
@@ -1096,17 +1162,17 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       title: 'PDF to Word Converter Online Free | Convert Bytes',
       h1: 'PDF to Word Converter (PDF to DOCX)',
       description:
-        'Convert PDF files into editable Microsoft Word DOCX documents online free. Extract text and document structure into an editable file with Convert Bytes.',
+        'Convert selectable text in PDF files into editable Word DOCX documents online. Scanned PDFs need OCR first, and complex page layouts may change during export.',
       heroLead:
-        'Turn PDF documents into editable Word DOCX files online. Upload a PDF and export a DOCX document for further editing.',
+        'Extract selectable PDF text into DOCX paragraphs for editing. The export does not recreate the original page layout, and image-only scans need OCR before conversion.',
     },
     'DOCX->PDF': {
       title: 'Word to PDF Converter Online Free | Convert Bytes',
       h1: 'Word to PDF Converter (DOCX to PDF)',
       description:
-        'Convert Word DOCX documents to PDF online free. Create portable PDF files from editable Word documents while preserving document layout.',
+        'Convert Word DOCX text to paginated PDF online. Complex layouts, images, and styles may change, so review the exported pages before sharing.',
       heroLead:
-        'Convert DOCX Word documents into portable PDF files online, ready to share, view, and print.',
+        'Export the text from a DOCX document to a portable PDF for sharing and printing. Review the result because the conversion may not preserve the original Word layout.',
     },
     'WAV->MP3': {
       title: 'WAV to MP3 Converter Online Free | Convert Bytes',
@@ -1284,7 +1350,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     breadcrumbs.push({ name: cat.title, item: `${cleanOrigin}/${cat.slug}` });
     breadcrumbs.push({ name: `${route.ext} Converter`, item: canonicalUrl });
   } else if (route.kind === 'category') {
-    const list = FORMAT_CATALOG.filter((f) => f.category === route.category.id);
+    const list = FORMAT_CATALOG.filter((f) => f.category === route.category.id && f.targets.length > 0);
     const topExts = list.slice(0, 6).map((f) => f.ext).join(', ');
     const remainingCount = Math.max(0, list.length - 6);
     if (route.category.id === 'video') {
@@ -1374,6 +1440,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
         route.page === 'register' ||
         route.page === 'verifyEmail')) ||
     (route.kind === 'pair' && route.directSupported === false) ||
+    (route.kind === 'format' && route.entry.targets.length === 0) ||
     isNonDirectBlogPair ||
     (route.kind === 'home' && (Boolean(route.isFallback) || Boolean(route.searchQuery)));
 
@@ -1386,6 +1453,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       route.page === 'verifyEmail')
       ? 'noindex, nofollow'
       : (route.kind === 'pair' && route.directSupported === false) ||
+          (route.kind === 'format' && route.entry.targets.length === 0) ||
           isNonDirectBlogPair ||
           (route.kind === 'home' && (Boolean(route.isFallback) || Boolean(route.searchQuery)))
         ? 'noindex, follow'
@@ -1447,8 +1515,8 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     faqTitle = `${route.from} to ${route.to} Questions & Answers`;
     faqItems = [
       {
-        question: `How do I convert ${route.from} to ${route.to} without losing quality?`,
-        answer: `Upload your ${route.from} file, open the per-job Options dialog before converting to pick lossless/high-bitrate or high-DPI settings for ${route.to}, and let the dedicated ${route.fromEntry?.engine || 'conversion'} engine render clean output.`,
+        question: `What affects the quality of ${route.from} to ${route.to} conversion?`,
+        answer: `Output quality depends on the source, destination format, and selected settings. Choose the available ${route.to} options that fit your needs and preview the result. Lossy conversion cannot restore information already missing from the source.`,
       },
       {
         question: `Is converting ${route.from} to ${route.to} free and watermark-free?`,
@@ -1463,6 +1531,60 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
         answer: `Yes. Drop multiple ${route.from} files into the queue, click Convert All, and download all resulting ${route.to} files together in a single ZIP archive.`,
       },
     ];
+    const highIntentPairFaqs: Record<string, SeoFaqItem[]> = {
+      'PDF->DOCX': [
+        { question: 'Can this convert a scanned PDF to editable Word text?', answer: 'This route extracts existing selectable PDF text. Image-only scans need OCR first; use the PDF OCR tool before converting.' },
+        { question: 'Will the Word file keep the exact PDF layout?', answer: 'No. Text is exported into editable paragraphs, so columns, tables, fonts, and page layout may need manual adjustment.' },
+      ],
+      'DOCX->PDF': [
+        { question: 'Will the PDF keep the exact Word formatting?', answer: 'Not always. The conversion focuses on document text; review page breaks, images, tables, and styling in the PDF before sharing.' },
+        { question: 'Can I choose a page size?', answer: 'Yes. Select an available page size in the output options, then preview the PDF to check its pagination.' },
+      ],
+      'PNG->JPG': [
+        { question: 'Does PNG to JPG keep transparency?', answer: 'No. JPG has no alpha channel. Transparent areas are flattened onto a white background during conversion.' },
+        { question: 'Can I adjust JPG quality?', answer: 'Yes. Set the JPEG quality in the output options. Lower quality can reduce file size but may add visible compression artifacts.' },
+      ],
+      'MKV->MP4': [
+        { question: 'Which codecs are used for MKV to MP4?', answer: 'The MP4 output uses H.264 video and AAC audio by default for broad playback support.' },
+        { question: 'Can I reduce the MP4 file size?', answer: 'Yes. Choose a lower output resolution or adjust compression settings, then preview the result for quality.' },
+      ],
+      'AVI->MP4': [
+        { question: 'Why convert AVI to MP4?', answer: 'MP4 with H.264 video and AAC audio is supported by more current phones, browsers, and media players.' },
+        { question: 'Does AVI to MP4 preserve the original quality?', answer: 'Re-encoding can change quality. Keep the source file if you need an untouched copy.' },
+      ],
+      'FLAC->MP3': [
+        { question: 'Does FLAC to MP3 stay lossless?', answer: 'No. MP3 uses lossy compression. Keep the FLAC original if you need a lossless master.' },
+        { question: 'Which MP3 bitrate should I choose?', answer: 'Choose a higher bitrate when audio quality matters more, or a lower bitrate to make a smaller file. The source still sets the quality ceiling.' },
+      ],
+      'SVG->PNG': [
+        { question: 'Can SVG to PNG keep a transparent background?', answer: 'Yes. PNG supports transparency, and transparent areas from the SVG can remain transparent in the raster output.' },
+        { question: 'How do I choose the PNG dimensions?', answer: 'Set the desired width, height, or DPI in the output options. PNG has a fixed pixel size, unlike scalable SVG.' },
+      ],
+      'PDF->TXT': [
+        { question: 'Can PDF to TXT read a scanned document?', answer: 'Only if the PDF already contains selectable text. Run OCR first for a scan that contains page images only.' },
+        { question: 'Will TXT keep PDF tables and page layout?', answer: 'No. Plain text keeps extracted characters and line breaks where available, not the PDF page design or table formatting.' },
+      ],
+      'CSV->XLSX': [
+        { question: 'Does CSV to XLSX restore formulas and formatting?', answer: 'No. CSV contains plain delimited values, so the new workbook does not recover formulas, styles, or charts that were not in the source.' },
+        { question: 'What should I check after converting?', answer: 'Review dates, leading zeros, separators, and column types in Excel because spreadsheet apps may interpret CSV values differently.' },
+      ],
+      'XLSX->CSV': [
+        { question: 'Does XLSX to CSV export every worksheet?', answer: 'This converter exports the first worksheet. CSV is a single flat table and cannot contain multiple workbook sheets.' },
+        { question: 'What workbook details are lost in CSV?', answer: 'CSV does not store workbook styling, charts, multiple sheets, or formulas as formulas. Check the exported cell values before importing them elsewhere.' },
+      ],
+      'HTML->PDF': [
+        { question: 'Will HTML to PDF reproduce CSS and web fonts?', answer: 'No. This conversion makes a simple paginated PDF from extracted document text; complex CSS and exact web layout are not rendered.' },
+        { question: 'Can I choose a PDF page size?', answer: 'Choose an available page size in the output options, then review the generated pages for line breaks and pagination.' },
+      ],
+      'OGG->MP3': [
+        { question: 'Will OGG to MP3 improve audio quality?', answer: 'No. Both formats can be lossy, and re-encoding cannot restore audio detail lost in the source.' },
+        { question: 'Can I set the MP3 bitrate?', answer: 'Yes. Choose an available bitrate and sample rate in the audio output options to balance size and quality.' },
+      ],
+      'AAC->MP3': [
+        { question: 'Does converting AAC to MP3 keep the original audio quality?', answer: 'Not exactly. Both formats can be lossy, so re-encoding may reduce quality and cannot restore missing detail.' },
+        { question: 'Can I choose the MP3 bitrate?', answer: 'Yes. Use the audio output options to choose an available bitrate and sample rate for the MP3 file.' },
+      ],
+    };
     const pairSpecificFaqs: Record<string, SeoFaqItem[]> = {"AVIF->JPG":[{"question":"Will AVIF to JPG preserve transparency?","answer":"No. JPEG has no alpha channel. Use PNG if transparency is important."},{"question":"What JPEG quality should I choose?","answer":"Try 85–95 for photos where detail matters, or a lower setting for smaller files. JPEG re-encoding is lossy."}],"AVIF->PNG":[{"question":"Is AVIF to PNG lossless?","answer":"PNG stores decoded pixels losslessly, but cannot restore details lost during the original AVIF encoding."},{"question":"Why is the PNG file larger?","answer":"AVIF is designed for efficient compression, while PNG uses lossless compression. Photos may become substantially larger."}],"M4A->MP3":[{"question":"Which MP3 bitrate should I choose?","answer":"For speech, 96–128 kbps may be enough. For music, try 192–320 kbps depending on the source and size requirements."},{"question":"Does conversion improve audio quality?","answer":"No. Converting an already compressed recording to MP3 cannot restore lost audio detail."}],"WEBM->MP4":[{"question":"Which video codec should I choose?","answer":"H.264 is a practical choice for broad playback compatibility. Other codecs can have different device support."},{"question":"How do I reduce MP4 file size?","answer":"Lower resolution or increase compression. Preview the result because smaller files can lose detail."}],"OPUS->MP3":[{"question":"Can I convert a voice note to MP3?","answer":"If the recording is an unencrypted supported Opus file, choose MP3 as the output format."},{"question":"Does a higher MP3 bitrate restore quality?","answer":"No. A higher bitrate may reduce additional encoding losses, but cannot recover details lost in the source."}],"FLAC->WAV":[{"question":"Is FLAC to WAV always bit-perfect?","answer":"Not necessarily. The WAV encoder uses 16-bit PCM, and changing sample rate or channels can alter the audio."},{"question":"Why is WAV larger than FLAC?","answer":"FLAC compresses audio losslessly, whereas PCM WAV typically stores samples without compression."}],"JSON->CSV":[{"question":"What JSON works best for CSV?","answer":"A list of objects with consistent keys is a good starting point. Each record becomes a row and keys become columns."},{"question":"Can CSV represent nested JSON?","answer":"CSV does not preserve the JSON tree structure. Flatten complex records first or review how nested fields are represented in the result."}],"ICO->PNG":[{"question":"Can an ICO contain more than one image?","answer":"Yes. An ICO can contain several icon sizes and bit depths. A single PNG does not automatically preserve every embedded icon."},{"question":"Can PNG support transparent icons?","answer":"Yes, PNG supports alpha transparency. Inspect the output to confirm that the source transparency was decoded correctly."}],"TIFF->PNG":[{"question":"Does PNG support multiple TIFF pages?","answer":"A normal PNG is a single image. Check the output for multipage TIFFs rather than assuming every page is exported."},{"question":"Is PNG compression lossless?","answer":"Yes for the stored decoded pixels, but changing bit depth, color space or dimensions can still alter the original data."}],"MD->PDF":[{"question":"Can I convert a .md file to PDF?","answer":"Yes. Select your Markdown file and PDF as the output format."},{"question":"Will complex Markdown styling look identical?","answer":"Not necessarily. Custom CSS, diagrams, math and advanced extensions may require a dedicated renderer; check the exported PDF."}],"EPUB->PDF":[{"question":"Can I convert DRM-protected EPUB books?","answer":"No. Protected books are not supported; use an unencrypted file you are authorized to convert."},{"question":"Will the PDF layout match the EPUB?","answer":"Not necessarily. Reflowable text, fonts and pagination may change when exported to fixed PDF pages."}]};
     if (route.directSupported === false) {
       howToTitle = `${route.from} to ${route.to} Compatibility`;
@@ -1472,7 +1594,8 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
         { question: 'Which alternatives are available?', answer: 'Check the supported output formats listed for your source file before starting a job.' },
       ];
     } else {
-      const specific = pairSpecificFaqs[`${route.from}->${route.to}`];
+      const pairKey = `${route.from}->${route.to}`;
+      const specific = highIntentPairFaqs[pairKey] || pairSpecificFaqs[pairKey];
       if (specific) faqItems = [...specific, ...faqItems.slice(1)];
       else faqItems[0] = {
         question: `Will ${route.from} to ${route.to} preserve the original quality?`,
@@ -2040,7 +2163,7 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
   ].join('');
 }
 
-export function injectSeoIntoHtml(html: string, route: ResolvedAppRoute, origin: string): string {
+export function injectSeoIntoHtml(html: string, route: ResolvedAppRoute, origin: string, noindexDeployment = false): string {
   const cleanOrigin = origin.replace(/\/+$/, '');
   const seo = buildSeoMetadata(route, cleanOrigin);
   let out = html;
@@ -2075,9 +2198,10 @@ export function injectSeoIntoHtml(html: string, route: ResolvedAppRoute, origin:
     validJsonLd.length > 0
       ? JSON.stringify(validJsonLd.length === 1 ? validJsonLd[0] : validJsonLd).replace(/</g, '\\u003c')
       : '';
-  const isIndexable = Boolean(seo.robots && !seo.robots.startsWith('noindex'));
+  const effectiveRobots = noindexDeployment ? 'noindex, nofollow' : seo.robots;
+  const isIndexable = Boolean(effectiveRobots && !effectiveRobots.startsWith('noindex'));
   const headAdditionsList = [
-    ...(seo.robots ? [`    <meta name="robots" content="${escapeHtmlAttr(seo.robots)}" />`] : []),
+    ...(effectiveRobots ? [`    <meta name="robots" content="${escapeHtmlAttr(effectiveRobots)}" />`] : []),
     ...(seo.keywords && seo.keywords.length > 0
       ? [`    <meta name="keywords" content="${escapeHtmlAttr(seo.keywords.join(', '))}" />`]
       : []),
@@ -2371,7 +2495,7 @@ export function buildWebManifest(origin: string): string {
     {
       name: 'Convert Bytes: File Converter',
       short_name: 'Convert Bytes',
-      description: 'Convert 200+ file formats across documents, images, audio, video, archives, and more free online.',
+      description: 'Convert files online free with 99 engines across 211 cataloged formats.',
       start_url: '/',
       scope: '/',
       display: 'standalone',
@@ -2469,6 +2593,7 @@ export function buildSitemapXml(
 
   const seenFormats = new Set<string>();
   for (const fmt of FORMAT_CATALOG) {
+    if (fmt.targets.length === 0) continue;
     const path = getFormatPath(fmt.ext);
     if (!seenFormats.has(path)) {
       seenFormats.add(path);

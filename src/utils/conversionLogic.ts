@@ -8,6 +8,10 @@ import {
 } from '../data/formats';
 
 export interface ConversionOptions {
+  // Website capture options
+  captureDevice?: 'desktop' | 'tablet' | 'mobile';
+  captureMode?: 'viewport' | 'full-page';
+  captureWaitMs?: number;
   // Image options
   quality?: number; // 1-100
   width?: number;

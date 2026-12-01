@@ -1,4 +1,5 @@
 import net from 'node:net';
+import { lookup } from 'node:dns/promises';
 import { type ConversionOptions, parseTrimTimestampSeconds } from '../utils/conversionLogic';
 
 /**
@@ -69,6 +70,19 @@ export function isPrivateHost(hostname: string): boolean {
   return false;
 }
 
+/** Resolve hostnames before server-side requests so a public-looking name that
+ * points at a private or link-local address cannot bypass the URL guard. */
+export async function resolvesToPublicAddress(hostname: string): Promise<boolean> {
+  if (isPrivateHost(hostname)) return false;
+  if (net.isIP(hostname.replace(/^\[|\]$/g, ''))) return true;
+  try {
+    const addresses = await lookup(hostname, { all: true, verbatim: true });
+    return addresses.length > 0 && addresses.every(({ address }) => !isPrivateHost(address));
+  } catch {
+    return false;
+  }
+}
+
 function isPrivateIpv4(ip: string): boolean {
   const parts = ip.split('.').map(Number);
   if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
@@ -121,6 +135,8 @@ const ALLOWED_VIDEO_CODECS = new Set(['auto', 'libx264', 'libx265', 'libvpx-vp9'
 const ALLOWED_RESOLUTIONS = new Set(['original', '1080p', '720p', '480p', '360p']);
 const ALLOWED_AUDIO_BITRATES = new Set(['96k', '128k', '192k', '256k', '320k']);
 const ALLOWED_PAGE_SIZES = new Set(['A4', 'Letter', 'Legal']);
+const ALLOWED_CAPTURE_DEVICES = new Set(['desktop', 'tablet', 'mobile']);
+const ALLOWED_CAPTURE_MODES = new Set(['viewport', 'full-page']);
 
 /**
  * Clamps and validates user-supplied conversion options so malformed inputs
@@ -132,6 +148,15 @@ export function sanitizeConversionOptions(raw: unknown): ConversionOptions {
   }
   const src = raw as Record<string, unknown>;
   const out: ConversionOptions = {};
+
+  if (typeof src.captureDevice === 'string' && ALLOWED_CAPTURE_DEVICES.has(src.captureDevice)) {
+    out.captureDevice = src.captureDevice as ConversionOptions['captureDevice'];
+  }
+  if (typeof src.captureMode === 'string' && ALLOWED_CAPTURE_MODES.has(src.captureMode)) {
+    out.captureMode = src.captureMode as ConversionOptions['captureMode'];
+  }
+  const captureWaitMs = clampIntInRange(src.captureWaitMs, 0, 3000);
+  if (captureWaitMs !== undefined) out.captureWaitMs = captureWaitMs;
 
   const quality = clampIntInRange(src.quality, 1, 100);
   if (quality !== undefined) out.quality = quality;

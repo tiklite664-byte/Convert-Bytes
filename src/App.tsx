@@ -903,7 +903,7 @@ export default function App() {
     refreshStats();
   };
 
-  const handleCaptureUrl = async (url: string, toFormat: string) => {
+  const handleCaptureUrl = async (url: string, toFormat: string, options: { captureDevice: 'desktop' | 'tablet' | 'mobile'; captureMode: 'viewport' | 'full-page'; captureWaitMs: number }) => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('cc_token') : null;
     const resp = await fetch('/api/convert/url', {
       method: 'POST',
@@ -911,7 +911,7 @@ export default function App() {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify({ url, toFormat }),
+      body: JSON.stringify({ url, toFormat, options }),
     });
     const data = await resp.json();
     if (!resp.ok) {

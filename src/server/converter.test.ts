@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
+import AdmZip from 'adm-zip';
 import { getOrCreateSampleFile } from './samples';
 import { mergePdfFiles, runRealConversion } from './converter';
 
@@ -54,6 +56,23 @@ test('MD -> EPUB produces valid EPUB ZIP archive', async () => {
   const res = await runRealConversion(sample.path, tmpOut, sample.spec.filename, 'MD', 'EPUB');
   assert.ok(res.sizeBytes > 500);
   assert.equal(fs.readFileSync(res.outputPath).subarray(0, 2).toString('ascii'), 'PK');
+});
+
+test('ZIP -> GZ preserves the complete ZIP payload and every archived file', async () => {
+  const zipPath = path.join(tmpOut, 'multi-file.zip');
+  const zip = new AdmZip();
+  zip.addFile('first.txt', Buffer.from('first payload', 'utf8'));
+  zip.addFile('nested/second.txt', Buffer.from('second payload', 'utf8'));
+  zip.writeZip(zipPath);
+  const originalZip = fs.readFileSync(zipPath);
+
+  const result = await runRealConversion(zipPath, tmpOut, 'multi-file.zip', 'ZIP', 'GZ');
+  const decompressed = zlib.gunzipSync(fs.readFileSync(result.outputPath));
+  assert.deepEqual(decompressed, originalZip);
+
+  const restoredZip = new AdmZip(decompressed);
+  assert.equal(restoredZip.readAsText('first.txt'), 'first payload');
+  assert.equal(restoredZip.readAsText('nested/second.txt'), 'second payload');
 });
 
 test('CSV -> XLSX and CSV -> YAML produce real outputs', async () => {
