@@ -945,11 +945,6 @@ export default function App() {
   const globalBatchProgress = convertingQueueItems.length > 0
     ? Math.round(convertingQueueItems.reduce((acc, q) => acc + (q.progress || 0), 0) / convertingQueueItems.length)
     : queue.every((q) => q.status === 'finished') && queue.length > 0 ? 100 : 0;
-  const hasDetailsSection =
-    (route.kind === 'home' && !route.isFallback) ||
-    route.kind === 'pair' ||
-    route.kind === 'format' ||
-    route.kind === 'category';
   const routeCategory = route.kind === 'category' ? route.category.id : undefined;
 
   if (route.kind === 'info' && route.page === 'admin') {
@@ -1133,11 +1128,9 @@ export default function App() {
             )}
 
             <div
-              className={`bg-[#fafafa] dark:bg-[#141414] ${
-                hasDetailsSection ? 'pt-14' : 'pt-36 sm:pt-40'
-              } pb-16 px-5 sm:px-8`}
+              className="bg-[#fafafa] dark:bg-[#141414] pt-4 sm:pt-5 pb-6 px-5 sm:px-8"
             >
-              <div className="max-w-[1140px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-x-14 gap-y-16 items-start">
+              <div className="max-w-[1140px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-x-12 gap-y-8 items-start">
                 <FormatCatalog
                   onSelectConversion={handleChangeFormats}
                   onNavigate={navigateTo}
