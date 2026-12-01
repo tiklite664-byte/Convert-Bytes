@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 1849)
-Total output lines: 194
-
 import nodemailer from 'nodemailer';
 
 export class EmailDeliveryNotConfiguredError extends Error {
@@ -80,7 +77,34 @@ export async function sendContactEmail(params: {
   return { provider: 'smtp' };
 }
 
-export async function sendVerific…249 tokens truncated…style="margin: 0 0 12px; color: #ffffff; font-size: 20px;">Verify your email address</h2>
+export async function sendVerificationEmail(params: {
+  to: string;
+  username: string;
+  code: string;
+  verifyUrl: string;
+}): Promise<{ provider: 'resend' | 'smtp' | 'built-in-dev' }> {
+  const { to, username, code, verifyUrl } = params;
+  const fromAddress =
+    process.env.SMTP_FROM?.trim() ||
+    process.env.RESEND_FROM?.trim() ||
+    process.env.SMTP_USER?.trim() ||
+    'noreply@convertb.com';
+
+  const subject = `Verify your Convert Bytes email (${code})`;
+  const text = [
+    `Hi ${username},`,
+    '',
+    `Your verification code is: ${code}`,
+    '',
+    `Or click this link to verify your email address (expires in 15 minutes):`,
+    verifyUrl,
+    '',
+    'If you did not create a Convert Bytes account, you can ignore this email.',
+  ].join('\n');
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 28px; background: #141414; color: #f5f5f5; border-radius: 10px; border: 1px solid #2a2a2a;">
+      <h2 style="margin: 0 0 12px; color: #ffffff; font-size: 20px;">Verify your email address</h2>
       <p style="margin: 0 0 18px; color: #b5b5b5; font-size: 14px; line-height: 1.5;">
         Hi ${username.replace(/[<>&"]/g, '')}, use the 6-digit verification code below or click the button to activate your free Convert Bytes account.
       </p>
