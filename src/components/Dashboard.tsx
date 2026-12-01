@@ -610,7 +610,7 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
 
             <div className="rounded-lg border border-emerald-800/50 bg-emerald-950/20 px-4 py-3 text-xs leading-relaxed text-neutral-300">
               <strong className="text-emerald-300">Privacy on this device:</strong>{' '}
-              Presets, theme, and local-conversion preferences stay in this browser on this device. They are not uploaded or synced, and clearing this browser&apos;s site data removes them. Personal conversion history is not stored. Server-side conversions are processed for your request; source files are removed after processing and output files expire within 15 minutes.
+              Display name, presets, theme, and local-conversion preferences stay in this browser on this device. They are not uploaded or synced, and clearing this browser&apos;s site data removes them. Personal conversion history is not stored. API keys and webhook URLs are sent to the service when you use those server-side features. Server-side conversions process files for your request; source files are removed after processing and output files expire within 15 minutes.
             </div>
 
             {/* Activity is intentionally not retained for privacy. */}
@@ -1008,7 +1008,7 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
           </div>
         )}
 
-        {/* TAB 4: API AUTHORIZATION (Real server-persisted API key + rotation) */}
+        {/* TAB 4: API AUTHORIZATION */}
         {activeTab === 'authorization' && (
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1028,7 +1028,7 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
                 Pass this secret key as <code className="text-[#f0716e] bg-white/[0.06] px-1.5 py-0.5 rounded">Authorization: Bearer &lt;API_KEY&gt;</code> or{' '}
                 <code className="text-[#f0716e] bg-white/[0.06] px-1.5 py-0.5 rounded">X-API-Key</code> when calling{' '}
                 <code className="text-[#f0716e] bg-white/[0.06] px-1.5 py-0.5 rounded">/api/convert</code> or{' '}
-                <code className="text-[#f0716e] bg-white/[0.06] px-1.5 py-0.5 rounded">/api/v2/jobs</code> so jobs log to your Dashboard and trigger your webhooks.
+                <code className="text-[#f0716e] bg-white/[0.06] px-1.5 py-0.5 rounded">/api/v2/jobs</code> to authenticate server-side API requests and trigger configured webhooks. Personal conversion history is not saved.
               </p>
 
               <div>
