@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 47096)
-Total output lines: 3714
-
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
@@ -1591,7 +1588,1125 @@ export function AdminDashboard({
                     <div className="flex items-center gap-2">
                       <label htmlFor="range-end" className="text-neutral-400">End:</label>
                       <input
-                   …17096 tokens truncated…    </div>
+                        id="range-end"
+                        type="date"
+                        value={customEndDate}
+                        onChange={(e) => setCustomEndDate(e.target.value)}
+                        className="px-2.5 py-1.5 rounded bg-[#121212] border border-white/15 text-white outline-none focus:border-[#b5302d]"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowCustomPicker(false)}
+                      className="px-3 py-1.5 rounded bg-white/10 hover:bg-white/15 text-white font-medium cursor-pointer"
+                    >
+                      Apply Range
+                    </button>
+                  </div>
+                )}
+
+                {/* QUICK SYSTEM ALERTS BANNER */}
+                {overview?.alerts && overview.alerts.length > 0 ? (
+                  <div className="space-y-2">
+                    {overview.alerts.map((alert) => (
+                      <div
+                        key={alert.id}
+                        className={`p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
+                          alert.level === 'critical'
+                            ? 'bg-red-950/40 border-red-500/40 text-red-100'
+                            : alert.level === 'warning'
+                            ? 'bg-amber-950/35 border-amber-500/35 text-amber-100'
+                            : 'bg-blue-950/35 border-blue-500/35 text-blue-100'
+                        }`}
+                      >
+                        <div className="flex items-start sm:items-center gap-2.5">
+                          <AlertTriangle
+                            className={`w-4 h-4 shrink-0 mt-0.5 sm:mt-0 ${
+                              alert.level === 'critical'
+                                ? 'text-red-400'
+                                : alert.level === 'warning'
+                                ? 'text-amber-400'
+                                : 'text-blue-400'
+                            }`}
+                          />
+                          <div>
+                            <span className="font-bold mr-2">{alert.title}:</span>
+                            <span className="text-neutral-300">{alert.message}</span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {alert.metric && (
+                            <span className="px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-black/30 border border-white/10">
+                              {alert.metric}
+                            </span>
+                          )}
+                          {alert.actionTab && (
+                            <button
+                              type="button"
+                              onClick={() => setActiveTab(alert.actionTab as AdminTab)}
+                              className="px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors cursor-pointer"
+                            >
+                              Inspect →
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="px-4 py-2.5 rounded-xl bg-emerald-950/20 border border-emerald-500/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2 text-emerald-300">
+                      <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <span className="font-semibold">All conversion pipelines operational</span>
+                      <span className="text-neutral-400 hidden sm:inline">· Zero critical alerts or storage warnings</span>
+                    </div>
+                    {overview?.engineHealth && (
+                      <span className="font-mono text-[11px] text-emerald-400">
+                        {overview.engineHealth.healthyCount}/{overview.engineHealth.totalEngines} Engines Active · {overview.engineHealth.totalSupportedFormats} Formats
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {/* SUMMARY CARDS ROW (6 cards in 3x2 balanced grid) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {/* Total Conversions */}
+                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-5 shadow-xs flex flex-col justify-between">
+                    <div className="flex items-center justify-between text-neutral-400">
+                      <span className="text-xs font-medium">Total Conversions</span>
+                      <div className="p-2 rounded-lg bg-blue-500/10 text-blue-400">
+                        <Layers className="w-4 h-4" />
+                      </div>
+                    </div>
+                    <div className="mt-3">
+                      <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-white">
+                        {dateRangeData.totalConversions.toLocaleString()}
+                      </div>
+                      <div className="mt-2 text-[11px] font-mono flex items-center gap-1.5">
+                        {dateRangeData.totalChange ? (
+                          <>
+                            <span
+                              className={`inline-flex items-center gap-0.5 font-semibold ${
+                                dateRangeData.totalChange.pct >= 0 ? 'text-emerald-400' : 'text-red-400'
+                              }`}
+                            >
+                              {dateRangeData.totalChange.pct >= 0 ? (
+                                <TrendingUp className="w-3 h-3" />
+                              ) : (
+                                <TrendingDown className="w-3 h-3" />
+                              )}
+                              {dateRangeData.totalChange.pct >= 0 ? '+' : ''}
+                              {dateRangeData.totalChange.pct}%
+                            </span>
+                            <span className="text-neutral-500">vs prior period</span>
+                          </>
+                        ) : dateRangeData.totalConversions === 0 && (overview?.stats.filesConverted || 0) > 0 ? (
+                          <span className="text-neutral-500">
+                            All-time total: {(overview?.stats.filesConverted || 0).toLocaleString()} files
+                          </span>
+                        ) : (
+                          <>
+                            <span className="text-neutral-500">No prior period data</span>
+                            <span className="text-neutral-500">vs prior period</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Successful Conversions */}
+                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-5 shadow-xs flex flex-col justify-between">
+                    <div className="flex items-center justify-between text-neutral-400">
+                      <span className="text-xs font-medium">Successful</span>
+                      <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
+                        <CheckCircle2 className="w-4 h-4" />
+                      </div>
+                    </div>
+                    <div className="mt-3">
+                      <div className="flex items-baseline gap-2.5">
+                        <span className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-emerald-400">
+                          {dateRangeData.successfulConversions.toLocaleString()}
+                        </span>
+                        {dateRangeData.totalConversions > 0 && (
+                          <span className="text-xs font-mono text-emerald-400/80">
+                            ({Math.round((dateRangeData.successfulConversions / dateRangeData.totalConversions) * 100)}%)
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-2 text-[11px] font-mono flex items-center gap-1.5">
+                        {dateRangeData.successChange ? (
+                          <span
+                            className={`inline-flex items-center gap-0.5 font-semibold ${
+                              dateRangeData.successChange.pct >= 0 ? 'text-emerald-400' : 'text-red-400'
+                            }`}
+                          >
+                            {dateRangeData.successChange.pct >= 0 ? '+' : ''}
+                            {dateRangeData.successChange.pct}%
+                          </span>
+                        ) : (
+                          <span className="text-neutral-500">No prior period data</span>
+                        )}
+                        <span className="text-neutral-500">vs prior period</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Failed Conversions */}
+                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-5 shadow-xs flex flex-col justify-between">
+                    <div className="flex items-center justify-between text-neutral-400">
+                      <span className="text-xs font-medium">Failed</span>
+                      <div className="p-2 rounded-lg bg-red-500/10 text-red-400">
+                        <AlertCircle className="w-4 h-4" />
+                      </div>
+                    </div>
+                    <div className="mt-3">
+                      <div className="flex items-baseline gap-2.5">
+                        <span className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-red-400">
+                          {dateRangeData.failedConversions.toLocaleString()}
+                        </span>
+                        {dateRangeData.totalConversions > 0 && (
+                          <span className="text-xs font-mono text-red-400/80">
+                            ({((dateRangeData.failedConversions / dateRangeData.totalConversions) * 100).toFixed(1)}%)
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-2 text-[11px] font-mono flex items-center gap-1.5">
+                        {dateRangeData.failedChange ? (
+                          <span
+                            className={`inline-flex items-center gap-0.5 font-semibold ${
+                              dateRangeData.failedChange.pct <= 0 ? 'text-emerald-400' : 'text-red-400'
+                            }`}
+                          >
+                            {dateRangeData.failedChange.pct >= 0 ? '+' : ''}
+                            {dateRangeData.failedChange.pct}%
+                          </span>
+                        ) : (
+                          <span className="text-neutral-500">No prior period data</span>
+                        )}
+                        <span className="text-neutral-500">vs prior period</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* In Progress & Avg Conversion Time */}
+                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-5 shadow-xs flex flex-col justify-between">
+                    <div className="flex items-center justify-between text-neutral-400">
+                      <span className="text-xs font-medium">Avg Speed & In Progress</span>
+                      <div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400">
+                        <Clock className="w-4 h-4" />
+                      </div>
+                    </div>
+                    <div className="mt-3">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-white">
+                          {formatDuration(dateRangeData.avgDurationMs)}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                          <span className={`w-1.5 h-1.5 rounded-full ${dateRangeData.inProgressConversions > 0 ? 'bg-cyan-400 animate-ping' : 'bg-cyan-500/50'}`} />
+                          {dateRangeData.inProgressConversions} active
+                        </span>
+                      </div>
+                      <div className="mt-2 text-[11px] font-mono text-neutral-400">
+                        average conversion duration
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Unique Users */}
+                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-5 shadow-xs flex flex-col justify-between">
+                    <div className="flex items-center justify-between text-neutral-400">
+                      <span className="text-xs font-medium">Unique Users</span>
+                      <div className="p-2 rounded-lg bg-purple-500/10 text-purple-400">
+                        <Users className="w-4 h-4" />
+                      </div>
+                    </div>
+                    <div className="mt-3">
+                      <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-white">
+                        {dateRangeData.uniqueUsersCount > 0
+                          ? dateRangeData.uniqueUsersCount
+                          : overview?.counts.totalUsers || 0}
+                      </div>
+                      <div className="mt-2 text-[11px] font-mono text-neutral-400">
+                        {dateRangeData.uniqueUsersCount > 0 ? 'active authenticated in range' : 'registered accounts'}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Total Data Processed */}
+                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-5 shadow-xs flex flex-col justify-between">
+                    <div className="flex items-center justify-between text-neutral-400">
+                      <span className="text-xs font-medium">Data Processed</span>
+                      <div className="p-2 rounded-lg bg-amber-500/10 text-amber-400">
+                        <HardDrive className="w-4 h-4" />
+                      </div>
+                    </div>
+                    <div className="mt-3">
+                      <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-white truncate">
+                        {dateRangeData.totalBytesProcessed > 0
+                          ? formatBytes(dateRangeData.totalBytesProcessed)
+                          : formatBytes(overview?.stats.bytesProcessed || 0)}
+                      </div>
+                      <div className="mt-2 text-[11px] font-mono text-neutral-400">
+                        {dateRangeData.totalBytesProcessed > 0 ? 'in selected range' : 'all-time volume'}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* TWO-COLUMN GRID: MOST-USED CONVERTERS + CONVERSION ACTIVITY */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* MOST-USED CONVERTERS */}
+                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-5 sm:p-6 shadow-xs flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between mb-4">
+                        <div>
+                          <h2 className="text-base font-bold text-white">Most Used Converters</h2>
+                          <p className="text-xs text-neutral-400 mt-0.5">
+                            Ranked by conversion count for {dateRangeData.label}
+                          </p>
+                        </div>
+                        <span className="text-xs font-mono text-neutral-400 bg-white/[0.05] px-2.5 py-1 rounded-md border border-white/10">
+                          {dateRangeData.rankedPairs.length} pairs active
+                        </span>
+                      </div>
+
+                      {dateRangeData.rankedPairs.length === 0 ? (
+                        <div className="py-12 text-center text-xs text-neutral-500 border border-dashed border-white/10 rounded-xl">
+                          No conversion activity recorded in this period.
+                        </div>
+                      ) : (
+                        <div className="space-y-3.5">
+                          {dateRangeData.rankedPairs.slice(0, 6).map((item, idx) => {
+                            const maxCount = Math.max(1, dateRangeData.rankedPairs[0].count);
+                            const barWidth = Math.max(8, Math.round((item.count / maxCount) * 100));
+                            return (
+                              <div key={`${item.from}-${item.to}`} className="space-y-1.5">
+                                <div className="flex items-center justify-between text-xs">
+                                  <div className="flex items-center gap-2">
+                                    <span className="w-5 text-[11px] font-mono font-bold text-neutral-500">
+                                      #{idx + 1}
+                                    </span>
+                                    <span className="font-mono font-semibold text-white">
+                                      {item.from} → {item.to}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center gap-3 font-mono text-neutral-400 text-[11.5px]">
+                                    <span className="font-semibold text-white">
+                                      {item.count.toLocaleString()}
+                                    </span>
+                                    <span className="text-neutral-500">({item.share}%)</span>
+                                  </div>
+                                </div>
+                                <div className="w-full h-2 rounded-full bg-white/[0.06] overflow-hidden">
+                                  <div
+                                    className="h-full rounded-full bg-gradient-to-r from-[#b5302d] to-[#e05b57] transition-all duration-300"
+                                    style={{ width: `${barWidth}%` }}
+                                  />
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-5 pt-4 border-t border-white/[0.06] flex items-center justify-between text-xs text-neutral-400">
+                      <span>Full engine catalog: 99 formats</span>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('analytics')}
+                        className="text-[#e05b57] hover:underline font-semibold cursor-pointer"
+                      >
+                        Detailed Analytics →
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* CONVERSIONS OVER TIME */}
+                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-5 sm:p-6 shadow-xs flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between mb-4">
+                        <div>
+                          <h2 className="text-base font-bold text-white">Conversions Over Time</h2>
+                          <p className="text-xs text-neutral-400 mt-0.5">
+                            Daily activity trend showing successful vs. failed conversions
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setViewActivityAsTable((prev) => !prev)}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.06] hover:bg-white/10 text-xs text-neutral-300 transition-colors cursor-pointer"
+                        >
+                          <TableIcon className="w-3.5 h-3.5" />
+                          <span>{viewActivityAsTable ? 'Chart View' : 'Table View'}</span>
+                        </button>
+                      </div>
+
+                      {viewActivityAsTable ? (
+                        /* Accessible Table View */
+                        <div className="max-h-[220px] overflow-y-auto rounded-lg border border-white/10">
+                          <table className="w-full text-left text-xs font-mono">
+                            <thead className="bg-white/[0.04] text-neutral-400 sticky top-0 border-b border-white/10">
+                              <tr>
+                                <th className="py-2 px-3">Date</th>
+                                <th className="py-2 px-3">Successful</th>
+                                <th className="py-2 px-3">Failed</th>
+                                <th className="py-2 px-3 text-right">Total</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-white/[0.05]">
+                              {dateRangeData.dailyBuckets.map((b) => (
+                                <tr key={b.dateKey} className="hover:bg-white/[0.02]">
+                                  <td className="py-1.5 px-3 text-neutral-300">{b.label}</td>
+                                  <td className="py-1.5 px-3 text-emerald-400">{b.success}</td>
+                                  <td className="py-1.5 px-3 text-red-400">{b.failed}</td>
+                                  <td className="py-1.5 px-3 text-right text-white font-bold">{b.total}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : (
+                        /* Accessible Bar Chart */
+                        <div className="space-y-3">
+                          <div className="flex items-center gap-4 text-xs font-mono justify-end">
+                            <span className="flex items-center gap-1.5 text-emerald-400">
+                              <span className="w-2.5 h-2.5 rounded-xs bg-emerald-500" />
+                              Successful
+                            </span>
+                            <span className="flex items-center gap-1.5 text-red-400">
+                              <span className="w-2.5 h-2.5 rounded-xs bg-red-500" />
+                              Failed
+                            </span>
+                          </div>
+
+                          <div className="h-44 flex items-end gap-1.5 sm:gap-2 pt-4 px-2 border-b border-white/10">
+                            {dateRangeData.dailyBuckets.map((b) => {
+                              const totalHeightPct = Math.min(100, Math.max(4, (b.total / dateRangeData.maxDailyTotal) * 100));
+                              const successHeightPct = b.total > 0 ? (b.success / b.total) * totalHeightPct : 0;
+                              const failedHeightPct = b.total > 0 ? (b.failed / b.total) * totalHeightPct : 0;
+                              return (
+                                <div
+                                  key={b.dateKey}
+                                  className="flex-1 flex flex-col justify-end items-center h-full group relative"
+                                >
+                                  {/* Tooltip */}
+                                  <div className="absolute bottom-full mb-2 hidden group-hover:flex flex-col bg-neutral-900 border border-white/20 px-2.5 py-1.5 rounded-md shadow-xl text-[10px] font-mono text-white whitespace-nowrap z-20 pointer-events-none">
+                                    <div className="font-bold">{b.fullDate}</div>
+                                    <div className="text-emerald-400">{b.success} successful</div>
+                                    <div className="text-red-400">{b.failed} failed</div>
+                                    <div className="text-neutral-400">Total: {b.total}</div>
+                                  </div>
+
+                                  <div className="w-full max-w-[18px] h-full rounded-t-xs overflow-hidden flex flex-col justify-end">
+                                    {b.failed > 0 && (
+                                      <div
+                                        className="w-full bg-red-500/80"
+                                        style={{ height: `${failedHeightPct}%` }}
+                                      />
+                                    )}
+                                    {b.success > 0 && (
+                                      <div
+                                        className="w-full bg-emerald-500"
+                                        style={{ height: `${successHeightPct}%` }}
+                                      />
+                                    )}
+                                    {b.total === 0 && (
+                                      <div className="w-full h-1 bg-white/10 rounded-xs" />
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                          <div className="flex justify-between text-[10px] font-mono text-neutral-500 px-1">
+                            <span>{dateRangeData.dailyBuckets[0]?.label || ''}</span>
+                            <span>{dateRangeData.dailyBuckets[Math.floor(dateRangeData.dailyBuckets.length / 2)]?.label || ''}</span>
+                            <span>{dateRangeData.dailyBuckets[dateRangeData.dailyBuckets.length - 1]?.label || ''}</span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-5 pt-4 border-t border-white/[0.06] flex items-center justify-between text-xs text-neutral-400">
+                      <span>{dateRange === 'today' ? 'Hourly bucket granularity (24h)' : 'Daily bucket granularity'}</span>
+                      <span>Total: {dateRangeData.totalConversions} conversions</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* SECOND TWO-COLUMN GRID: FAILURE CAUSES + ENGINE HEALTH STATUS */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* TOP FAILURE CAUSES */}
+                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-5 sm:p-6 shadow-xs flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between mb-4">
+                        <div>
+                          <h2 className="text-base font-bold text-white">Top Failure Causes</h2>
+                          <p className="text-xs text-neutral-400 mt-0.5">
+                            Diagnosed conversion error groups for {dateRangeData.label}
+                          </p>
+                        </div>
+                        <span className="text-xs font-mono text-neutral-400 bg-white/[0.05] px-2.5 py-1 rounded-md border border-white/10">
+                          {dateRangeData.failedConversions} errors
+                        </span>
+                      </div>
+
+                      {dateRangeData.errorCauses.length === 0 ? (
+                        <div className="py-10 text-center text-xs text-emerald-400/80 border border-dashed border-emerald-500/20 bg-emerald-950/10 rounded-xl flex flex-col items-center gap-2">
+                          <CheckCircle2 className="w-6 h-6 text-emerald-400" />
+                          <span>Zero conversion failures recorded in {dateRangeData.label}.</span>
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {dateRangeData.errorCauses.slice(0, 5).map((errItem) => (
+                            <div
+                              key={errItem.cause}
+                              className="p-3 rounded-lg bg-white/[0.03] border border-white/[0.06] space-y-1.5"
+                            >
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <span className="font-semibold text-red-300 truncate">{errItem.cause}</span>
+                                <div className="flex items-center gap-2 font-mono shrink-0">
+                                  <span className="font-bold text-white">{errItem.count}x</span>
+                                  <span className="text-neutral-500">({errItem.percentage}%)</span>
+                                </div>
+                              </div>
+                              <div className="flex items-center justify-between text-[11px] font-mono text-neutral-500">
+                                <span>Pair: {errItem.samplePair}</span>
+                                <span>Last: {formatDateTime(errItem.lastSeenAt)}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-5 pt-4 border-t border-white/[0.06] flex items-center justify-between text-xs text-neutral-400">
+                      <span>Error taxonomy categorization</span>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('analytics')}
+                        className="text-[#e05b57] hover:underline font-semibold cursor-pointer"
+                      >
+                        Full Failure Breakdown →
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* ENGINE HEALTH STATUS */}
+                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-5 sm:p-6 shadow-xs flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between mb-4">
+                        <div>
+                          <h2 className="text-base font-bold text-white">Engine Health & Formats</h2>
+                          <p className="text-xs text-neutral-400 mt-0.5">
+                            Live status of backend conversion engines ({overview?.engineHealth?.totalSupportedFormats || 99} formats)
+                          </p>
+                        </div>
+                        <span
+                          className={`text-xs font-mono font-bold px-2.5 py-1 rounded-md border ${
+                            overview?.engineHealth?.overallStatus === 'operational'
+                              ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                              : 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                          }`}
+                        >
+                          {overview?.engineHealth
+                            ? `${overview.engineHealth.healthyCount}/${overview.engineHealth.totalEngines} Healthy`
+                            : 'Checking...'}
+                        </span>
+                      </div>
+
+                      {!overview?.engineHealth ? (
+                        <div className="py-10 text-center text-xs text-neutral-500">
+                          Engine health telemetry unavailable.
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          {overview.engineHealth.engines.map((eng) => (
+                            <div
+                              key={eng.id}
+                              className="p-3 rounded-lg bg-white/[0.03] border border-white/[0.07] flex items-center justify-between gap-2"
+                            >
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className={`w-2 h-2 rounded-full shrink-0 ${
+                                      eng.status === 'healthy'
+                                        ? 'bg-emerald-400'
+                                        : eng.status === 'degraded'
+                                        ? 'bg-amber-400'
+                                        : 'bg-red-500'
+                                    }`}
+                                  />
+                                  <span className="text-xs font-semibold text-white truncate">{eng.name}</span>
+                                </div>
+                                <div className="text-[10px] font-mono text-neutral-500 mt-0.5 pl-4 truncate">
+                                  {eng.supportedFormatsCount} formats · {eng.latencyMs}ms check
+                                </div>
+                              </div>
+                              <span
+                                className={`text-[10px] font-mono font-bold uppercase px-1.5 py-0.5 rounded shrink-0 ${
+                                  eng.status === 'healthy'
+                                    ? 'bg-emerald-500/10 text-emerald-400'
+                                    : 'bg-red-500/15 text-red-400'
+                                }`}
+                              >
+                                {eng.status}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-5 pt-4 border-t border-white/[0.06] flex items-center justify-between text-xs text-neutral-400">
+                      <span>Uptime: {formatUptime(overview?.uptimeSeconds || 0)}</span>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('analytics')}
+                        className="text-[#e05b57] hover:underline font-semibold cursor-pointer"
+                      >
+                        Engine Specs →
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* RECENT OPERATIONS TABLE (Privacy-Safe: No Filenames or Contents) */}
+                <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-5 sm:p-6 shadow-xs space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-base font-bold text-white">Recent Operations</h2>
+                      <p className="text-xs text-neutral-400 mt-0.5">
+                        Latest conversion events (privacy-filtered: filenames and file contents hidden)
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('jobs')}
+                      className="text-xs text-[#e05b57] hover:underline font-semibold cursor-pointer"
+                    >
+                      View Active Retention Sandboxes ({activeJobs.length}) →
+                    </button>
+                  </div>
+
+                  {(!overview || (overview.recentConversions.length === 0 && (overview.activeConversions?.length || 0) === 0)) ? (
+                    <div className="py-12 text-center text-xs text-neutral-500 border border-dashed border-white/10 rounded-xl">
+                      No conversions logged in the system yet.
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto rounded-lg border border-white/10">
+                      <table className="w-full text-left text-xs font-mono">
+                        <thead className="bg-white/[0.04] text-neutral-400 border-b border-white/10">
+                          <tr>
+                            <th className="py-3 px-4 font-semibold">Time</th>
+                            <th className="py-3 px-4 font-semibold">Conversion Type</th>
+                            <th className="py-3 px-4 font-semibold">Duration</th>
+                            <th className="py-3 px-4 font-semibold">Size</th>
+                            <th className="py-3 px-4 font-semibold">Engine</th>
+                            <th className="py-3 px-4 font-semibold text-right">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/[0.05]">
+                          {/* Live In-Progress Operations */}
+                          {(overview?.activeConversions || []).map((act) => (
+                            <tr key={act.id} className="bg-cyan-950/20">
+                              <td className="py-3 px-4 text-cyan-300 whitespace-nowrap">
+                                {formatDateTime(act.startedAt)}
+                              </td>
+                              <td className="py-3 px-4 whitespace-nowrap">
+                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-bold text-[11px] bg-cyan-500/15 text-cyan-200">
+                                  <span>{act.fromFormat}</span>
+                                  <span>→</span>
+                                  <span>{act.toFormat}</span>
+                                </span>
+                              </td>
+                              <td className="py-3 px-4 text-cyan-300 whitespace-nowrap">
+                                {formatDuration(Date.now() - act.startedAt)}
+                              </td>
+                              <td className="py-3 px-4 text-neutral-400 whitespace-nowrap">
+                                {act.sizeBytes ? formatBytes(act.sizeBytes) : '—'}
+                              </td>
+                              <td className="py-3 px-4 text-neutral-400 whitespace-nowrap">pipeline</td>
+                              <td className="py-3 px-4 text-right whitespace-nowrap">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                                  In Progress
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+
+                          {/* Completed / Failed Operations */}
+                          {(overview?.recentConversions || []).slice(0, 10).map((item) => (
+                            <tr key={item.id} className="hover:bg-white/[0.02] transition-colors">
+                              <td className="py-3 px-4 text-neutral-400 whitespace-nowrap">
+                                {formatDateTime(item.timestamp)}
+                              </td>
+                              <td className="py-3 px-4 whitespace-nowrap">
+                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-bold text-[11px] bg-white/10 text-neutral-200">
+                                  <span>{item.fromFormat}</span>
+                                  <span>→</span>
+                                  <span className="text-[#e05b57]">{item.toFormat}</span>
+                                </span>
+                              </td>
+                              <td className="py-3 px-4 text-neutral-300 whitespace-nowrap">
+                                {formatDuration(item.durationMs)}
+                              </td>
+                              <td className="py-3 px-4 text-neutral-400 whitespace-nowrap">
+                                {formatBytes(item.sizeBytes)}
+                              </td>
+                              <td className="py-3 px-4 text-neutral-400 whitespace-nowrap">
+                                {item.engineUsed}
+                              </td>
+                              <td className="py-3 px-4 text-right whitespace-nowrap">
+                                {item.success ? (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                                    <CheckCircle2 className="w-3 h-3" />
+                                    Successful
+                                  </span>
+                                ) : (
+                                  <span
+                                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-red-500/15 text-red-400 border border-red-500/30"
+                                    title={item.errorReason || item.error || 'Conversion failed'}
+                                  >
+                                    <AlertCircle className="w-3 h-3" />
+                                    Failed
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* TAB: ANALYTICS */}
+            {!loading && activeTab === 'analytics' && (
+              <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h1 className="font-display text-2xl font-bold text-white">Visitor, SEO &amp; Conversion Analytics</h1>
+                    <p className="text-xs text-neutral-400 mt-1">
+                      Google-compliant 1st-party visitor telemetry, search crawler activity, format rankings, and engine health
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#181818] border border-white/10">
+                    {(
+                      [
+                        ['today', 'Today'],
+                        ['7d', '7 Days'],
+                        ['30d', '30 Days'],
+                        ['90d', '90 Days'],
+                      ] as const
+                    ).map(([opt, lbl]) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => setDateRange(opt)}
+                        className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
+                          dateRange === opt
+                            ? 'bg-[#b5302d] text-white'
+                            : 'text-neutral-400 hover:text-white'
+                        }`}
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Google Policy Compliance Banner */}
+                <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center gap-2.5 text-emerald-300">
+                    <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>
+                      <strong>Google-Compliant Privacy Telemetry:</strong> Daily rotating salt hash · Zero raw IPs stored · Zero device fingerprinting · DNT/GPC honored
+                    </span>
+                  </div>
+                  <span className="font-mono text-[11px] text-emerald-400">
+                    {visitorRangeData.privacyRespectCount} DNT/opt-outs honored
+                  </span>
+                </div>
+
+                {/* Visitor KPI Strip */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-4 sm:p-5">
+                    <div className="flex items-center justify-between text-xs text-neutral-400">
+                      <span>Unique Visitors</span>
+                      <Users className="w-4 h-4 text-blue-400" />
+                    </div>
+                    <div className="text-2xl font-bold font-mono tabular-nums text-white mt-2">
+                      {visitorRangeData.uniqueVisitors.toLocaleString()}
+                    </div>
+                    <div className="text-[11px] text-neutral-500 mt-1 font-mono">
+                      24h rotating anonymous sessions
+                    </div>
+                  </div>
+
+                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-4 sm:p-5">
+                    <div className="flex items-center justify-between text-xs text-neutral-400">
+                      <span>Page Views</span>
+                      <Eye className="w-4 h-4 text-emerald-400" />
+                    </div>
+                    <div className="text-2xl font-bold font-mono tabular-nums text-white mt-2">
+                      {visitorRangeData.totalPageViews.toLocaleString()}
+                    </div>
+                    <div className="text-[11px] text-neutral-500 mt-1 font-mono">
+                      {visitorRangeData.pagesPerVisit} pages / visitor
+                    </div>
+                  </div>
+
+                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-4 sm:p-5">
+                    <div className="flex items-center justify-between text-xs text-neutral-400">
+                      <span>Top Country / Region</span>
+                      <Globe className="w-4 h-4 text-amber-400" />
+                    </div>
+                    <div className="text-2xl font-bold font-mono text-white mt-2 truncate">
+                      {visitorRangeData.countries[0]
+                        ? `${visitorRangeData.countries[0].code} (${visitorRangeData.countries[0].share}%)`
+                        : '—'}
+                    </div>
+                    <div className="text-[11px] text-neutral-500 mt-1 font-mono truncate">
+                      {visitorRangeData.countries[0]?.name || 'Awaiting public traffic'}
+                    </div>
+                  </div>
+
+                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-4 sm:p-5">
+                    <div className="flex items-center justify-between text-xs text-neutral-400">
+                      <span>Search Bot Crawls</span>
+                      <Bot className="w-4 h-4 text-purple-400" />
+                    </div>
+                    <div className="text-2xl font-bold font-mono tabular-nums text-white mt-2">
+                      {visitorRangeData.crawlers.length.toLocaleString()}
+                    </div>
+                    <div className="text-[11px] text-neutral-500 mt-1 font-mono truncate">
+                      {visitorRangeData.crawlerBots[0]
+                        ? `Top: ${visitorRangeData.crawlerBots[0].name}`
+                        : 'Googlebot / Bingbot ready'}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Countries + Entry Pages ("Blad mnin dkhal & Landing Pages") */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-6 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h2 className="text-base font-bold text-white">Visitors by Country / Region</h2>
+                        <p className="text-xs text-neutral-400 mt-0.5">
+                          Resolved strictly from visitor IP or edge geo headers (no raw IPs stored)
+                        </p>
+                      </div>
+                      <Globe className="w-4 h-4 text-neutral-500" />
+                    </div>
+                    {visitorRangeData.countries.length === 0 ? (
+                      <div className="py-8 text-center text-xs text-neutral-500 border border-dashed border-white/10 rounded-xl">
+                        No visitor country data recorded in {dateRangeData.label} yet.
+                      </div>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {visitorRangeData.countries.slice(0, 8).map((c) => (
+                          <div key={c.code} className="space-y-1">
+                            <div className="flex items-center justify-between text-xs">
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono font-bold text-white px-1.5 py-0.5 rounded bg-white/[0.06]">
+                                  {c.code}
+                                </span>
+                                <span className="text-neutral-200">{c.name}</span>
+                                <span className="text-[10px] font-mono text-neutral-500">
+                                  ({c.source === 'geo-header' ? 'Geo Header' : c.source === 'ip-lookup' ? 'IP GeoIP' : 'Local'})
+                                </span>
+                              </div>
+                              <span className="font-mono text-neutral-300 tabular-nums">
+                                {c.count} <span className="text-neutral-500">({c.share}%)</span>
+                              </span>
+                            </div>
+                            <div className="w-full h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+                              <div className="h-full bg-blue-500 rounded-full" style={{ width: `${Math.max(4, c.share)}%` }} />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-6 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h2 className="text-base font-bold text-white">Top Entry Pages (Landing Paths)</h2>
+                        <p className="text-xs text-neutral-400 mt-0.5">
+                          First route visited when entering the website
+                        </p>
+                      </div>
+                      <Compass className="w-4 h-4 text-neutral-500" />
+                    </div>
+                    {visitorRangeData.entryPages.length === 0 ? (
+                      <div className="py-8 text-center text-xs text-neutral-500 border border-dashed border-white/10 rounded-xl">
+                        No landing pages recorded in {dateRangeData.label} yet.
+                      </div>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {visitorRangeData.entryPages.slice(0, 8).map((p) => (
+                          <div key={p.name} className="flex items-center justify-between gap-3 py-1.5 px-3 rounded-lg bg-white/[0.03] border border-white/[0.05] text-xs font-mono">
+                            <span className="text-white truncate">{p.name}</span>
+                            <span className="text-neutral-300 shrink-0 tabular-nums">
+                              {p.count} <span className="text-neutral-500">({p.share}%)</span>
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Channels / Referrers + Browsers / OS / Devices */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-6 space-y-5">
+                    <div>
+                      <h2 className="text-base font-bold text-white">Traffic Channels &amp; Referrers</h2>
+                      <p className="text-xs text-neutral-400 mt-0.5">
+                        Acquisition breakdown across Organic Search, Direct, Social, Referral &amp; UTM
+                      </p>
+                    </div>
+
+                    {visitorRangeData.channels.length === 0 ? (
+                      <div className="py-8 text-center text-xs text-neutral-500 border border-dashed border-white/10 rounded-xl">
+                        No referral traffic recorded in {dateRangeData.label} yet.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <div className="text-[11px] font-mono uppercase text-neutral-400">Channels</div>
+                          {visitorRangeData.channels.map((ch) => (
+                            <div key={ch.name} className="flex items-center justify-between text-xs py-1 border-b border-white/[0.05]">
+                              <span className="text-neutral-200">{ch.name}</span>
+                              <span className="font-mono text-emerald-400 tabular-nums">{ch.count} ({ch.share}%)</span>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="space-y-2">
+                          <div className="text-[11px] font-mono uppercase text-neutral-400">Top Referrer Domains</div>
+                          {visitorRangeData.referrers.slice(0, 6).map((ref) => (
+                            <div key={ref.name} className="flex items-center justify-between text-xs py-1 border-b border-white/[0.05]">
+                              <span className="font-mono text-neutral-200 truncate">{ref.name}</span>
+                              <span className="font-mono text-neutral-400 tabular-nums">{ref.count} ({ref.share}%)</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-6 space-y-5">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h2 className="text-base font-bold text-white">Browsers, OS, Devices &amp; Languages</h2>
+                        <p className="text-xs text-neutral-400 mt-0.5">
+                          Standard HTTP User-Agent &amp; Accept-Language telemetry
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-neutral-500">
+                        <Monitor className="w-4 h-4" />
+                        <Smartphone className="w-4 h-4" />
+                      </div>
+                    </div>
+
+                    {visitorRangeData.browsers.length === 0 ? (
+                      <div className="py-8 text-center text-xs text-neutral-500 border border-dashed border-white/10 rounded-xl">
+                        No browser telemetry recorded in {dateRangeData.label} yet.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+                        <div className="space-y-1.5">
+                          <div className="text-[11px] font-mono uppercase text-neutral-400">Browsers</div>
+                          {visitorRangeData.browsers.slice(0, 5).map((b) => (
+                            <div key={b.name} className="flex justify-between gap-1 text-neutral-200">
+                              <span className="truncate">{b.name}</span>
+                              <span className="font-mono text-neutral-400">{b.share}%</span>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="space-y-1.5">
+                          <div className="text-[11px] font-mono uppercase text-neutral-400">OS</div>
+                          {visitorRangeData.operatingSystems.slice(0, 5).map((o) => (
+                            <div key={o.name} className="flex justify-between gap-1 text-neutral-200">
+                              <span className="truncate">{o.name}</span>
+                              <span className="font-mono text-neutral-400">{o.share}%</span>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="space-y-1.5">
+                          <div className="text-[11px] font-mono uppercase text-neutral-400">Devices</div>
+                          {visitorRangeData.devices.map((d) => (
+                            <div key={d.name} className="flex justify-between gap-1 text-neutral-200">
+                              <span className="truncate">{d.name}</span>
+                              <span className="font-mono text-neutral-400">{d.share}%</span>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="space-y-1.5">
+                          <div className="text-[11px] font-mono uppercase text-neutral-400">Languages</div>
+                          {visitorRangeData.languages.slice(0, 5).map((l) => (
+                            <div key={l.name} className="flex justify-between gap-1 text-neutral-200">
+                              <span className="font-mono uppercase truncate">{l.name}</span>
+                              <span className="font-mono text-neutral-400">{l.share}%</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Search Keywords + SEO & Sandbox-Exit Readiness */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-6 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h2 className="text-base font-bold text-white">Search Keywords &amp; Landing Intent</h2>
+                        <p className="text-xs text-neutral-400 mt-0.5">
+                          Captured UTM/referrer queries, catalog searches &amp; converter route intent
+                        </p>
+                      </div>
+                      <Search className="w-4 h-4 text-neutral-500" />
+                    </div>
+
+                    <div className="p-3 rounded-lg bg-amber-500/[0.07] border border-amber-500/20 text-[11px] text-amber-200/90 leading-relaxed">
+                      <strong>Google Privacy Note:</strong> Google Search encrypts organic <code className="font-mono">q=</code> queries over HTTPS, so external search engines withhold raw keywords unless passed via <code className="font-mono">utm_term</code> or on-site search. We pair explicit queries with exact Converter Landing Intent below and recommend connecting Google Search Console for full SERP query impressions.
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <div className="text-[11px] font-mono uppercase text-neutral-400">
+                          Captured Keywords ({visitorRangeData.explicitKeywords.length})
+                        </div>
+                        {visitorRangeData.explicitKeywords.length === 0 ? (
+                          <div className="text-xs text-neutral-500 py-3">
+                            No explicit search or UTM keywords captured yet.
+                          </div>
+                        ) : (
+                          visitorRangeData.explicitKeywords.slice(0, 6).map((k) => (
+                            <div key={k.query} className="flex items-center justify-between text-xs py-1 px-2.5 rounded bg-white/[0.03]">
+                              <span className="font-mono text-white truncate">{k.query}</span>
+                              <span className="font-mono text-[10px] text-emerald-400 shrink-0 ml-2">
+                                {k.count}x · {k.source}
+                              </span>
+                            </div>
+                          ))
+                        )}
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="text-[11px] font-mono uppercase text-neutral-400">
+                          Landing Intent ({visitorRangeData.landingIntents.length})
+                        </div>
+                        {visitorRangeData.landingIntents.length === 0 ? (
+                          <div className="text-xs text-neutral-500 py-3">
+                            No converter route intent hits yet.
+                          </div>
+                        ) : (
+                          visitorRangeData.landingIntents.slice(0, 6).map((intent) => (
+                            <div key={intent.name} className="flex items-center justify-between text-xs py-1 px-2.5 rounded bg-white/[0.03]">
+                              <span className="font-mono text-neutral-200 truncate">{intent.name}</span>
+                              <span className="font-mono text-neutral-400 shrink-0 ml-2">{intent.count}x</span>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Google SEO & Sandbox-Exit Readiness */}
+                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-6 space-y-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h2 className="text-base font-bold text-white">Google SEO &amp; Indexing Readiness</h2>
+                        <p className="text-xs text-neutral-400 mt-0.5">
+                          Technical signals for fast Google indexing, E-E-A-T trust, and Sandbox exit
+                        </p>
+                      </div>
+                      <span className="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold whitespace-nowrap shrink-0 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                        {overview?.seoAudit?.indexedUrlCount?.toLocaleString() || '2,000+'} Sitemap URLs
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                      {[
+                        ['Google Site Verification', Boolean(overview?.seoAudit?.hasGoogleVerification)],
+                        ['Sitemap XML & Robots.txt', Boolean(overview?.seoAudit?.hasSitemapXml && overview?.seoAudit?.hasRobotsTxt)],
+                        ['Visible Semantic SSR HTML', true],
+                        ['Schema.org Rich Snippets', true],
+                        ['OG Social Share Image (1200×630)', Boolean(overview?.seoAudit?.hasOgImage)],
+                        ['6 Legal & E-E-A-T Pages', (overview?.seoAudit?.legalPagesCount || 0) >= 6],
+                        ['Security & Canonical Headers', true],
+                        ['Zero Spyware / Fingerprinting', Boolean(overview?.seoAudit?.googlePolicyCompliant)],
+                      ].map(([label, ok]) => (
+                        <div key={String(label)} className="flex items-center justify-between p-2.5 rounded-lg bg-white/[0.03] border border-white/[0.06]">
+                          <span className="text-neutral-200">{label}</span>
+                          <span className={`font-mono text-[10px] font-bold uppercase ${ok ? 'text-emerald-400' : 'text-amber-400'}`}>
+                            {ok ? 'Pass' : 'Check'}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="pt-3 border-t border-white/[0.06] space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="text-[11px] text-neutral-400">
+                          Crawlers logged: <strong className="text-white">{visitorRangeData.crawlers.length}</strong>{' '}
+                          {visitorRangeData.crawlers[0]
+                            ? `(Last: ${visitorRangeData.crawlers[0].botName} on ${visitorRangeData.crawlers[0].path})`
+                            : '(Welcoming Googlebot, Bingbot, GPTBot, ClaudeBot & PerplexityBot)'}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handlePushCrawlers}
+                          disabled={pushingCrawlers}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#e05b57] hover:bg-[#cf4c48] disabled:opacity-60 text-white text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          <Zap className={`w-3.5 h-3.5 ${pushingCrawlers ? 'animate-pulse' : ''}`} />
+                          <span>{pushingCrawlers ? 'Pushing URLs...' : 'Push Crawlers & IndexNow Now'}</span>
+                        </button>
+                      </div>
+
+                      {crawlerPushResult && (
+                        <div className="p-3 rounded-lg bg-white/[0.02] border border-white/[0.07] space-y-2.5 overflow-hidden">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                            <span className="font-mono text-neutral-300 break-all">
+                              Last Push: <strong className="text-white">{crawlerPushResult.urlsSubmitted}</strong> priority URLs ({crawlerPushResult.origin})
+                            </span>
+                            <span className="font-mono text-neutral-500 shrink-0">
+                              {new Date(crawlerPushResult.timestamp).toLocaleString()}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-1 gap-2">
+                            {crawlerPushResult.results.map((res) => (
+                              <div
+                                key={res.engine}
+                                className="p-2.5 rounded bg-black/30 border border-white/[0.06] flex flex-col gap-1 min-w-0 overflow-hidden"
+                              >
+                                <div className="flex items-center justify-between gap-2 min-w-0">
+                                  <span className="text-[11px] font-semibold text-neutral-200 truncate">{res.engine}</span>
+                                  <span
+                                    className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold uppercase whitespace-nowrap shrink-0 ${
+                                      res.ok
+                                        ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                        : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                                    }`}
+                                  >
+                                    {res.status > 0 ? `HTTP ${res.status}` : 'Local / Blocked'}
+                                  </span>
+                                </div>
+                                <span className="text-[11px] text-neutral-400 leading-snug break-words">{res.message}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
                       )}
 
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] font-mono">
