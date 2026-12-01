@@ -437,8 +437,13 @@ export async function createApp(): Promise<express.Express> {
       convertibleSourceFormatsCount: summary.convertibleSourceFormatsCount,
       archiveOnlyFormatsCount: summary.archiveOnlyFormatsCount,
       totalDeclaredPairs: summary.totalDeclaredPairs,
+      directConversionPairsCount: summary.directConversionPairsCount,
+      supportedPairsFromConvertibleSourcesCount: summary.supportedPairsFromConvertibleSourcesCount,
+      allSupportedPairsCount: summary.allSupportedPairsCount,
+      archivePackagingPairsCount: summary.archivePackagingPairsCount,
       categories: FORMAT_CATEGORIES,
       count: filtered.length,
+      uniqueFormatCount: new Set(filtered.map((item) => item.ext)).size,
       formats: filtered,
     });
   });

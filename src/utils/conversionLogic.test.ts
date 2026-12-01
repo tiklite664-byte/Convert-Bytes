@@ -4,6 +4,7 @@ import {
   buildApiJobPayload,
   filterCatalogFormats,
   formatBytes,
+  getAllConvertibleSourceFormats,
   getCatalogSummary,
   getDefaultTargetForSource,
   getOptionGroupForTarget,
@@ -25,6 +26,18 @@ test('format catalog totals and getCatalogSummary remain 100% mathematically con
   assert.equal(summary.totalCatalogedFormats, 218);
   assert.equal(summary.convertibleSourceFormatsCount, 99);
   assert.equal(summary.convertibleSourceFormatsCount + summary.archiveOnlyFormatsCount, summary.uniqueFormatsCount);
+  assert.equal(summary.directConversionPairsCount, 980);
+  assert.equal(summary.supportedPairsFromConvertibleSourcesCount, 1255);
+  assert.equal(summary.totalDeclaredPairs, summary.supportedPairsFromConvertibleSourcesCount);
+  assert.equal(summary.allSupportedPairsCount, 1591);
+  assert.equal(summary.archivePackagingPairsCount, 611);
+});
+
+test('duplicate catalog entries merge their direct targets instead of hiding pairs', () => {
+  assert.equal(getSupportedTargets('GIF').includes('MP4'), true);
+  assert.equal(getSupportedTargets('SVG').includes('PS'), true);
+  assert.equal(getAllConvertibleSourceFormats().find((entry) => entry.ext === 'GIF')?.targets.includes('MP4'), true);
+  assert.equal(isConversionSupported('GIF', 'MP4'), true);
 });
 
 test('normalizeExtension handles simple and compound extensions', () => {
