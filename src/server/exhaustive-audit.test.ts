@@ -11,7 +11,6 @@ import { Document, HeadingLevel, Packer, Paragraph, TextRun } from 'docx';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import sharp from 'sharp';
 import * as XLSXNamespace from 'xlsx';
-import { FORMAT_CATALOG } from '../data/formats';
 import { getAllConvertibleSourceFormats, getSupportedTargets } from '../utils/conversionLogic';
 import { FFMPEG_BIN, runRealConversion } from './converter';
 
@@ -393,11 +392,9 @@ test('EXHAUSTIVE AUDIT: every single advertised (from, to) pair in FORMAT_CATALO
     assert.ok(targets.length > 0, `No targets for ${entry.ext}`);
 
     for (const to of targets) {
-      // Skip archive cross-pack for non-archive inputs in bulk loop unless it's ZIP (we still test ALL archives & ZIP on every type)
-      const isNativeTarget = FORMAT_CATALOG.some((f) => f.ext === entry.ext && f.targets.includes(to));
-      if (isNativeTarget || to === 'ZIP') {
-        tasks.push({ from: entry.ext, to, inputPath });
-      }
+      // Include every advertised target, including the universal TAR/TGZ
+      // packaging outputs that are not native targets on each source entry.
+      tasks.push({ from: entry.ext, to, inputPath });
     }
   }
 
