@@ -1,18 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiExplorerModal } from './components/ApiExplorerModal';
-import {
-  AboutPage,
-  ApiDeveloperPage,
-  BlogPage,
-  ContactPage,
-  LegalDocumentPage,
-  PricingPage,
-  SecurityPage,
-  StatusPage,
-} from './components/DedicatedPages';
-import { AdminDashboard, AdminGate, type StandaloneAdminSession } from './components/AdminDashboard';
+import type { StandaloneAdminSession } from './components/AdminDashboard';
 import { AuthPages, postAuth, storeSupabaseSession } from './components/AuthPages';
-import { Dashboard } from './components/Dashboard';
 import { Footer } from './components/Footer';
 import { FormatCatalog } from './components/FormatCatalog';
 import { FormatDetailsSection } from './components/FormatDetailsSection';
@@ -49,6 +38,18 @@ import {
   validateJsonLd,
   type ResolvedAppRoute,
 } from './utils/seo';
+
+const AdminDashboard = lazy(() => import('./components/AdminDashboard').then((module) => ({ default: module.AdminDashboard })));
+const AdminGate = lazy(() => import('./components/AdminDashboard').then((module) => ({ default: module.AdminGate })));
+const Dashboard = lazy(() => import('./components/Dashboard').then((module) => ({ default: module.Dashboard })));
+const AboutPage = lazy(() => import('./components/DedicatedPages').then((module) => ({ default: module.AboutPage })));
+const ApiDeveloperPage = lazy(() => import('./components/DedicatedPages').then((module) => ({ default: module.ApiDeveloperPage })));
+const BlogPage = lazy(() => import('./components/DedicatedPages').then((module) => ({ default: module.BlogPage })));
+const ContactPage = lazy(() => import('./components/DedicatedPages').then((module) => ({ default: module.ContactPage })));
+const LegalDocumentPage = lazy(() => import('./components/DedicatedPages').then((module) => ({ default: module.LegalDocumentPage })));
+const PricingPage = lazy(() => import('./components/DedicatedPages').then((module) => ({ default: module.PricingPage })));
+const SecurityPage = lazy(() => import('./components/DedicatedPages').then((module) => ({ default: module.SecurityPage })));
+const StatusPage = lazy(() => import('./components/DedicatedPages').then((module) => ({ default: module.StatusPage })));
 
 const INITIAL_STATS: StatsData = {
   filesConverted: 0,
@@ -981,20 +982,22 @@ export default function App() {
   if (route.kind === 'info' && route.page === 'admin') {
     return (
       <div className="min-h-screen flex flex-col bg-[#fafafa] dark:bg-[#121212] text-neutral-900 dark:text-neutral-100">
-        {!adminSession ? (
-          <AdminGate onAuthenticated={setAdminSession} onNavigate={navigateTo} />
-        ) : (
-          <AdminDashboard
-            key={adminSession.username}
-            adminSession={adminSession}
-            onNavigate={navigateTo}
-            onLogout={handleAdminLogout}
-            onUsernameUpdated={(username) =>
-              setAdminSession((prev) => (prev ? { ...prev, username } : prev))
-            }
-            onSettingsUpdated={refreshPublicConfig}
-          />
-        )}
+        <Suspense fallback={<div className="min-h-[50vh] flex items-center justify-center text-sm text-neutral-500">Loading admin workspace…</div>}>
+          {!adminSession ? (
+            <AdminGate onAuthenticated={setAdminSession} onNavigate={navigateTo} />
+          ) : (
+            <AdminDashboard
+              key={adminSession.username}
+              adminSession={adminSession}
+              onNavigate={navigateTo}
+              onLogout={handleAdminLogout}
+              onUsernameUpdated={(username) =>
+                setAdminSession((prev) => (prev ? { ...prev, username } : prev))
+              }
+              onSettingsUpdated={refreshPublicConfig}
+            />
+          )}
+        </Suspense>
       </div>
     );
   }
@@ -1038,6 +1041,7 @@ export default function App() {
       )}
 
       <main className="flex-1">
+        <Suspense fallback={<div className="min-h-[50vh] flex items-center justify-center text-sm text-neutral-500">Loading page…</div>}>
         {route.kind === 'blogArticle' || route.kind === 'blogPairArticle' ? (
           <BlogPage route={route} onNavigate={navigateTo} />
         ) : route.kind === 'info' ? (
@@ -1184,6 +1188,7 @@ export default function App() {
             <TrustedStatsStrip stats={stats} />
           </>
         )}
+        </Suspense>
       </main>
 
       {publicConfig?.adsEnabled && publicConfig?.footerAdHtml && (
