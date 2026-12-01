@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatContentDisposition, isPrivateHost, sanitizeConversionOptions } from './urlSafety';
+import { formatContentDisposition, isPrivateHost, resolvesToPublicAddress, sanitizeConversionOptions } from './urlSafety';
 import { isEmailDeliveryConfigured } from './mailer';
 
 test('isPrivateHost blocks loopback, private IPv4/IPv6, CGNAT, link-local, and brackets', () => {
@@ -40,6 +40,11 @@ test('isPrivateHost blocks loopback, private IPv4/IPv6, CGNAT, link-local, and b
   for (const host of allowed) {
     assert.equal(isPrivateHost(host), false, `Expected ${host} to be allowed`);
   }
+});
+
+test('resolvesToPublicAddress rejects private IP literals', async () => {
+  assert.equal(await resolvesToPublicAddress('127.0.0.1'), false);
+  assert.equal(await resolvesToPublicAddress('[::1]'), false);
 });
 
 test('formatContentDisposition neutralizes control characters and quotes while encoding UTF-8', () => {

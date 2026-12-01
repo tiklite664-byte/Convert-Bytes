@@ -9,7 +9,7 @@ import multer from 'multer';
 import { v4 as uuidv4 } from 'uuid';
 import sharp from 'sharp';
 import { FFMPEG_BIN, runRealConversion, getMimeType, mergePdfFiles } from './src/server/converter';
-import { formatContentDisposition, isPrivateHost, sanitizeConversionOptions } from './src/server/urlSafety';
+import { formatContentDisposition, isPrivateHost, resolvesToPublicAddress, sanitizeConversionOptions } from './src/server/urlSafety';
 import { renderBlogCoverPng } from './src/server/blogCoverGenerator';
 import { getOrCreateSampleFile, SAMPLE_CATALOG } from './src/server/samples';
 import { readStats, recordConversionStat } from './src/server/stats';
@@ -27,6 +27,7 @@ import {
   submitConversionFeedback,
 } from './src/server/feedback';
 import { checkEngineHealth } from './src/server/engineHealth';
+import { captureWebsiteToFile } from './src/server/websiteScreenshot';
 import { recordAdEvent, getAdMetricsSummary } from './src/server/adsTracker';
 import {
   detectSearchCrawler,
@@ -217,7 +218,12 @@ const upload = multer({
   limits: { fileSize: 500 * 1024 * 1024 },
 });
 
-async function fetchUrlToFile(rawUrl: string, destDir: string): Promise<{ filePath: string; filename: string }> {
+async function fetchUrlToFile(rawUrl: string, destDir: string): Promise<{
+  filePath: string;
+  filename: string;
+  contentType?: string;
+  finalUrl?: string;
+}> {
   // Check if referencing our own local sample endpoint
   const sampleMatch = rawUrl.match(/\/api\/samples\/([a-z0-9]+)/i);
   if (sampleMatch) {
@@ -225,7 +231,7 @@ async function fetchUrlToFile(rawUrl: string, destDir: string): Promise<{ filePa
     if (sample) {
       const target = path.join(destDir, sample.spec.filename);
       fs.copyFileSync(sample.path, target);
-      return { filePath: target, filename: sample.spec.filename };
+      return { filePath: target, filename: sample.spec.filename, contentType: sample.spec.mimeType };
     }
   }
 
@@ -238,7 +244,7 @@ async function fetchUrlToFile(rawUrl: string, destDir: string): Promise<{ filePa
   if (!['http:', 'https:'].includes(currentUrl.protocol)) {
     throw new Error('Only HTTP/HTTPS import URLs are supported.');
   }
-  if (isPrivateHost(currentUrl.hostname)) {
+  if (!await resolvesToPublicAddress(currentUrl.hostname)) {
     throw new Error('Private or loopback network URLs are blocked for security.');
   }
 
@@ -268,7 +274,7 @@ async function fetchUrlToFile(rawUrl: string, destDir: string): Promise<{ filePa
         if (!['http:', 'https:'].includes(nextUrl.protocol)) {
           throw new Error('Redirect to non-HTTP/HTTPS URL is blocked.');
         }
-        if (isPrivateHost(nextUrl.hostname)) {
+        if (!await resolvesToPublicAddress(nextUrl.hostname)) {
           throw new Error('Redirect to private or loopback network URL is blocked for security.');
         }
         currentUrl = nextUrl;
@@ -310,7 +316,7 @@ async function fetchUrlToFile(rawUrl: string, destDir: string): Promise<{ filePa
     }
     const filePath = path.join(destDir, safeName);
     fs.writeFileSync(filePath, Buffer.from(arrayBuf));
-    return { filePath, filename: safeName };
+    return { filePath, filename: safeName, contentType, finalUrl: currentUrl.toString() };
   } finally {
     clearTimeout(timer);
   }
@@ -785,14 +791,17 @@ export async function createApp(): Promise<express.Express> {
         fs.rmSync(workDir, { recursive: true, force: true });
         return res.status(400).json({ error: 'Both url and toFormat are required.' });
       }
-      const { filePath, filename } = await fetchUrlToFile(url, workDir);
+      const { filePath, filename, contentType, finalUrl } = await fetchUrlToFile(url, workDir);
       const inputSize = fs.statSync(filePath).size;
       const fromExt = normalizeExtension(filename);
       const toExt = normalizeExtension(toFormat);
 
       const outputDir = path.join(workDir, 'out');
       recordActiveConversionStart(jobId, fromExt, toExt, inputSize);
-      const result = await runRealConversion(filePath, outputDir, filename, fromExt, toExt, sanitizeConversionOptions(options));
+      const isWebpage = Boolean(finalUrl) && Boolean(contentType?.includes('text/html') || contentType?.includes('application/xhtml+xml'));
+      const result = isWebpage && ['PDF', 'PNG', 'JPG', 'JPEG', 'WEBP'].includes(toExt)
+        ? await captureWebsiteToFile(finalUrl!, outputDir, filename, toExt, sanitizeConversionOptions(options))
+        : await runRealConversion(filePath, outputDir, filename, fromExt, toExt, sanitizeConversionOptions(options));
       recordActiveConversionEnd(jobId);
       fs.rmSync(filePath, { force: true });
 

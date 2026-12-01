@@ -1,4 +1,5 @@
 import net from 'node:net';
+import { lookup } from 'node:dns/promises';
 import { type ConversionOptions, parseTrimTimestampSeconds } from '../utils/conversionLogic';
 
 /**
@@ -67,6 +68,19 @@ export function isPrivateHost(hostname: string): boolean {
   }
 
   return false;
+}
+
+/** Resolve hostnames before server-side requests so a public-looking name that
+ * points at a private or link-local address cannot bypass the URL guard. */
+export async function resolvesToPublicAddress(hostname: string): Promise<boolean> {
+  if (isPrivateHost(hostname)) return false;
+  if (net.isIP(hostname.replace(/^\[|\]$/g, ''))) return true;
+  try {
+    const addresses = await lookup(hostname, { all: true, verbatim: true });
+    return addresses.length > 0 && addresses.every(({ address }) => !isPrivateHost(address));
+  } catch {
+    return false;
+  }
 }
 
 function isPrivateIpv4(ip: string): boolean {
