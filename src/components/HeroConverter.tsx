@@ -389,10 +389,10 @@ export function HeroConverter({
   };
 
   return (
-    <section id="converter" className="hero-radial-backdrop pt-10 sm:pt-14 pb-0 px-5 sm:px-8 relative">
+    <section id="converter" className="hero-radial-backdrop pt-8 sm:pt-10 pb-0 px-5 sm:px-8 relative">
       <div className="max-w-[1140px] mx-auto">
         {/* Two-Column Upper Hero matching reference design */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-8 lg:gap-10 pb-8 sm:pb-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-6 lg:gap-8 pb-4 sm:pb-5">
           {/* Left Headline & Intro */}
           <div className="lg:col-span-6 text-center lg:text-left">
             <h1
@@ -603,7 +603,7 @@ export function HeroConverter({
           }}
           onDragLeave={() => setIsDragging(false)}
           onDrop={handleDrop}
-          className={`mt-6 mb-6 relative z-20 w-full bg-white dark:bg-[#191919] rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.25)] border ${
+          className={`mt-4 mb-3 relative z-20 w-full bg-white dark:bg-[#191919] rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.25)] border ${
             isDragging
               ? 'border-[#b5302d] ring-4 ring-[#b5302d]/20'
               : 'border-neutral-200/80 dark:border-white/[0.08]'

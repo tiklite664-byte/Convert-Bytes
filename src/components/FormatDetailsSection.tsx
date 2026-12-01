@@ -46,10 +46,10 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
     return (
       <section
         aria-label="Popular Online File Converters"
-        className="bg-[#fafafa] dark:bg-[#141414] pt-6 sm:pt-8 pb-2 px-5 sm:px-8 border-b border-neutral-200/70 dark:border-white/[0.06]"
+        className="bg-[#fafafa] dark:bg-[#141414] pt-3 sm:pt-4 pb-0 px-5 sm:px-8 border-b border-neutral-200/70 dark:border-white/[0.06]"
       >
-        <div className="max-w-[1140px] mx-auto pb-2">
-          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 mb-5">
+        <div className="max-w-[1140px] mx-auto pb-1">
+          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 mb-3">
             <h2 className="font-display text-[19px] sm:text-[21px] font-bold text-neutral-900 dark:text-white tracking-tight">
               Popular Online File Converters
             </h2>
@@ -57,7 +57,7 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
               Direct landing pages with tailored codec, DPI, and quality presets
             </p>
           </div>
-          <nav aria-label="Popular conversion shortcuts" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <nav aria-label="Popular conversion shortcuts" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             {FEATURED_SITELINKS.slice(0, 12).map((item) => (
               <a
                 key={item.href}

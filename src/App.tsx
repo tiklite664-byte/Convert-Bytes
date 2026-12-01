@@ -1148,9 +1148,9 @@ export default function App() {
             )}
 
             <div
-              className="bg-[#fafafa] dark:bg-[#141414] pt-6 sm:pt-8 pb-8 px-5 sm:px-8"
+              className="bg-[#fafafa] dark:bg-[#141414] pt-4 sm:pt-5 pb-6 px-5 sm:px-8"
             >
-              <div className="max-w-[1140px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-x-14 gap-y-10 items-start">
+              <div className="max-w-[1140px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-x-12 gap-y-8 items-start">
                 <FormatCatalog
                   onSelectConversion={handleChangeFormats}
                   onNavigate={navigateTo}
