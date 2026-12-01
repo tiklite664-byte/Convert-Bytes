@@ -399,7 +399,10 @@ export async function createApp(): Promise<express.Express> {
 
   app.get('/api/stats', async (_req, res) => {
     const telemetry = await readPersistentTelemetry();
-    res.json(telemetry?.stats ?? readStats());
+    res.json({
+      ...(telemetry?.stats ?? readStats()),
+      telemetryPersistence: telemetry ? 'persistent' : 'local-fallback',
+    });
   });
 
   app.get('/api/config', (_req, res) => {
