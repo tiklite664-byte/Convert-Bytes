@@ -89,11 +89,49 @@ interface HealthResponse {
 
 type DashboardTab = 'dashboard' | 'presets' | 'account' | 'authorization' | 'webhooks' | 'status';
 
+const LOCAL_PRESETS_KEY_PREFIX = 'cc_local_presets_v1:';
+
+function localPresetsStorageKey(email: string): string {
+  return `${LOCAL_PRESETS_KEY_PREFIX}${encodeURIComponent(email.trim().toLowerCase())}`;
+}
+
+function localDisplayNameStorageKey(email: string): string {
+  return `cc_local_display_name_v1:${encodeURIComponent(email.trim().toLowerCase())}`;
+}
+
+function readLocalDisplayName(email: string, fallback: string): string {
+  if (!email) return fallback;
+  try {
+    return localStorage.getItem(localDisplayNameStorageKey(email)) || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function readLocalPresets(email: string): UserPreset[] {
+  if (!email) return [];
+  try {
+    const raw = localStorage.getItem(localPresetsStorageKey(email));
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is UserPreset =>
+      item && typeof item === 'object' &&
+      typeof item.id === 'string' && typeof item.name === 'string' &&
+      typeof item.fromFormat === 'string' && typeof item.toFormat === 'string' &&
+      typeof item.createdAt === 'number'
+    );
+  } catch {
+    return [];
+  }
+}
+
 export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: DashboardProps) {
   const [activeTab, setActiveTab] = useState<DashboardTab>('dashboard');
   const [provider, setProvider] = useState<'local' | 'google'>(currentUser?.provider || 'local');
   const [emailVerified, setEmailVerified] = useState<boolean>(Boolean(currentUser?.emailVerified));
-  const [username, setUsername] = useState<string>(currentUser?.username || '');
+  const [username, setUsername] = useState<string>(() =>
+    readLocalDisplayName(currentUser?.email || '', currentUser?.username || '')
+  );
   const [stats, setStats] = useState({
     successful: 0,
     failed: 0,
@@ -102,7 +140,7 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
   });
   const [activity, setActivity] = useState<ActivityBucket[]>([]);
   const [recentConversions, setRecentConversions] = useState<RecentConversion[]>([]);
-  const [presets, setPresets] = useState<UserPreset[]>([]);
+  const [presets, setPresets] = useState<UserPreset[]>(() => readLocalPresets(currentUser?.email || ''));
   const [webhooks, setWebhooks] = useState<UserWebhook[]>([]);
   const [health, setHealth] = useState<HealthResponse | null>(null);
 
@@ -122,7 +160,9 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
   const [savingWebhook, setSavingWebhook] = useState(false);
   const [testingWebhookId, setTestingWebhookId] = useState<string | null>(null);
 
-  const [editUsername, setEditUsername] = useState(currentUser?.username || '');
+  const [editUsername, setEditUsername] = useState(() =>
+    readLocalDisplayName(currentUser?.email || '', currentUser?.username || '')
+  );
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [savingAccount, setSavingAccount] = useState(false);
@@ -143,6 +183,13 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
     return () => window.removeEventListener('reset-dashboard-tab', handleResetTab);
   }, []);
 
+  useEffect(() => {
+    setPresets(readLocalPresets(currentUser?.email || ''));
+    const localName = readLocalDisplayName(currentUser?.email || '', currentUser?.username || '');
+    setUsername(localName);
+    setEditUsername(localName);
+  }, [currentUser?.email]);
+
   const fetchDashboardData = useCallback(
     async (range: '24h' | 'month' | 'year' | 'all' = timeRange) => {
       setIsRefreshing(true);
@@ -160,21 +207,11 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
           if (data.provider) setProvider(data.provider);
           if (typeof data.emailVerified === 'boolean') setEmailVerified(data.emailVerified);
           if (typeof data.username === 'string') {
-            setUsername(data.username);
-            setEditUsername(data.username);
+            const localName = readLocalDisplayName(email, data.username);
+            setUsername(localName);
+            setEditUsername(localName);
           }
           if (data.apiKey) setApiKey(data.apiKey);
-          if (data.stats) setStats(data.stats);
-          if (Array.isArray(data.activity)) setActivity(data.activity);
-
-          const serverConversions: RecentConversion[] = Array.isArray(data.recentConversions)
-            ? data.recentConversions
-            : [];
-          const serverPresets: UserPreset[] = Array.isArray(data.presets) ? data.presets : [];
-
-          setRecentConversions(serverConversions);
-          setPresets(serverPresets);
-
           if (Array.isArray(data.webhooks)) setWebhooks(data.webhooks);
         }
       } catch {
@@ -228,7 +265,7 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
         throw new Error(data.error || 'Could not rotate API key.');
       }
       setApiKey(data.apiKey);
-      showNotification('New live API key generated and saved.');
+      showNotification('New live API key generated for API access.');
     } catch (err) {
       showNotification((err as Error).message, false);
     } finally {
@@ -241,29 +278,21 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
     if (!presetName.trim() || !presetFrom.trim() || !presetTo.trim()) return;
     setSavingPreset(true);
     try {
-      const token = localStorage.getItem('cc_token') || '';
-      const resp = await fetch('/api/user/presets', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({
-          name: presetName.trim(),
-          fromFormat: presetFrom.trim().toUpperCase(),
-          toFormat: presetTo.trim().toUpperCase(),
-          notes: presetNotes.trim() || undefined,
-        }),
-      });
-      const data = await resp.json();
-      if (!resp.ok) {
-        throw new Error(data.error || 'Could not save preset.');
-      }
-      setPresets((prev) => [data.preset, ...prev]);
+      const preset: UserPreset = {
+        id: `local_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        name: presetName.trim().slice(0, 80),
+        fromFormat: presetFrom.trim().toUpperCase().slice(0, 16),
+        toFormat: presetTo.trim().toUpperCase().slice(0, 16),
+        notes: presetNotes.trim().slice(0, 120) || undefined,
+        createdAt: Date.now(),
+      };
+      const next = [preset, ...presets].slice(0, 50);
+      localStorage.setItem(localPresetsStorageKey(email), JSON.stringify(next));
+      setPresets(next);
 
       setPresetName('');
       setPresetNotes('');
-      showNotification('Conversion preset saved.');
+      showNotification('Preset saved on this device only.');
     } catch (err) {
       showNotification((err as Error).message, false);
     } finally {
@@ -273,16 +302,9 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
 
   const handleDeletePreset = async (presetId: string) => {
     try {
-      const token = localStorage.getItem('cc_token') || '';
-      const resp = await fetch(`/api/user/presets/${encodeURIComponent(presetId)}`, {
-        method: 'DELETE',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      const data = await resp.json();
-      if (!resp.ok) {
-        throw new Error(data.error || 'Failed to delete preset.');
-      }
-      setPresets(data.presets || []);
+      const next = presets.filter((preset) => preset.id !== presetId);
+      localStorage.setItem(localPresetsStorageKey(email), JSON.stringify(next));
+      setPresets(next);
 
       showNotification('Preset removed.');
     } catch (err) {
@@ -371,39 +393,50 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
     setSavingAccount(true);
     try {
       const token = localStorage.getItem('cc_token') || '';
-      const payload: { username?: string; currentPassword?: string; newPassword?: string } = {};
-      if (editUsername.trim() && editUsername.trim() !== username) {
-        payload.username = editUsername.trim();
-      }
+      const nextUsername = editUsername.trim().slice(0, 60);
+      const usernameChanged = Boolean(nextUsername) && nextUsername !== username;
       if (newPassword) {
-        payload.currentPassword = currentPassword;
-        payload.newPassword = newPassword;
-      }
-      if (!payload.username && !payload.newPassword) {
-        showNotification('No changes to save.');
-        setSavingAccount(false);
-        return;
+        const resp = await fetch('/api/user/account', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ currentPassword, newPassword }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.error || 'Could not update your password.');
+        }
       }
 
-      const resp = await fetch('/api/user/account', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(payload),
-      });
-      const data = await resp.json();
-      if (!resp.ok) {
-        throw new Error(data.error || 'Could not update account settings.');
+      if (usernameChanged && nextUsername) {
+        localStorage.setItem(localDisplayNameStorageKey(email), nextUsername);
+        setUsername(nextUsername);
+        setEditUsername(nextUsername);
+        const storedUser = localStorage.getItem('cc_user');
+        if (storedUser) {
+          const parsedUser = JSON.parse(storedUser);
+          localStorage.setItem('cc_user', JSON.stringify({ ...parsedUser, username: nextUsername }));
+        }
+        if (onUserUpdated && currentUser) {
+          onUserUpdated({ ...currentUser, username: nextUsername });
+        }
       }
-      setUsername(data.user.username);
-      setEditUsername(data.user.username);
+
+      if (!usernameChanged && !newPassword) {
+        showNotification('No changes to save.');
+        return;
+      }
       setCurrentPassword('');
       setNewPassword('');
-      localStorage.setItem('cc_user', JSON.stringify(data.user));
-      if (onUserUpdated) onUserUpdated(data.user);
-      showNotification('Account settings updated.');
+      showNotification(
+        usernameChanged && newPassword
+          ? 'Display name saved on this device and password updated.'
+          : usernameChanged
+            ? 'Display name saved on this device only.'
+            : 'Password updated.'
+      );
     } catch (err) {
       showNotification((err as Error).message, false);
     } finally {
@@ -575,14 +608,19 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
               </div>
             </div>
 
-            {/* Real Activity Chart from user's persisted conversions */}
+            <div className="rounded-lg border border-emerald-800/50 bg-emerald-950/20 px-4 py-3 text-xs leading-relaxed text-neutral-300">
+              <strong className="text-emerald-300">Privacy on this device:</strong>{' '}
+              Presets, theme, and local-conversion preferences stay in this browser on this device. They are not uploaded or synced, and clearing this browser&apos;s site data removes them. Personal conversion history is not stored. Server-side conversions are processed for your request; source files are removed after processing and output files expire within 15 minutes.
+            </div>
+
+            {/* Activity is intentionally not retained for privacy. */}
             <div className="bg-[#1a1a1a] border border-white/[0.08] rounded-lg p-6">
               <div className="flex items-center justify-between mb-5">
                 <div>
                   <h3 className="text-[15px] font-semibold text-white">Conversion Activity</h3>
                   <p className="text-xs text-neutral-400 mt-0.5">
                     {totalInRange === 0
-                      ? 'No conversions recorded in this window yet.'
+                      ? 'Personal conversion history is not stored, so there is no activity to display.'
                       : `${totalInRange} conversion${totalInRange === 1 ? '' : 's'} recorded in this window.`}
                   </p>
                 </div>
@@ -594,7 +632,7 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
               <div className="h-44 relative flex flex-col justify-end border-b border-white/10 pb-2 mb-4">
                 {totalInRange === 0 ? (
                   <div className="absolute inset-0 flex items-center justify-center text-xs text-neutral-400">
-                    Convert a file on the homepage or via <code className="mx-1 text-[#f0716e]">POST /api/convert</code> with your key to see real bars here.
+                    Conversion history is not retained for privacy.
                   </div>
                 ) : null}
 
@@ -644,8 +682,7 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
                     [
                       ['24h', 'Last 24h'],
                       ['month', 'Last 14 Days'],
-                      ['year', 'Last 12 Months'],
-                      ['all', 'All Time'],
+                      ['all', 'Last 12 Months'],
                     ] as const
                   ).map(([key, label]) => (
                     <label key={key} className="flex items-center gap-1.5 cursor-pointer">
@@ -671,37 +708,39 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
               </div>
             </div>
 
-            {/* 4 Real Stats Cards */}
+            {/* Privacy-preserving activity summary; no history is retained. */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <div className="bg-[#1a1a1a] border border-white/[0.08] rounded-lg p-5">
-                <div className="text-[28px] font-bold text-white tabular-nums">{stats.successful}</div>
+                <div className="text-[28px] font-bold text-white tabular-nums">{stats.successful ? stats.successful : '—'}</div>
                 <div className="text-[12.5px] text-neutral-400 mt-1">Successful conversions</div>
               </div>
               <div className="bg-[#1a1a1a] border border-white/[0.08] rounded-lg p-5">
-                <div className="text-[28px] font-bold text-white tabular-nums">{stats.failed}</div>
+                <div className="text-[28px] font-bold text-white tabular-nums">{stats.failed ? stats.failed : '—'}</div>
                 <div className="text-[12.5px] text-neutral-400 mt-1">Failed conversions</div>
               </div>
               <div className="bg-[#1a1a1a] border border-white/[0.08] rounded-lg p-5">
-                <div className="text-[28px] font-bold text-white tabular-nums">{stats.successRate}%</div>
+                <div className="text-[28px] font-bold text-white tabular-nums">
+                  {stats.successful + stats.failed > 0 ? `${stats.successRate}%` : '—'}
+                </div>
                 <div className="text-[12.5px] text-neutral-400 mt-1">Success rate</div>
               </div>
               <div className="bg-[#1a1a1a] border border-white/[0.08] rounded-lg p-5">
                 <div className="text-[28px] font-bold text-white tabular-nums">
-                  {formatBytes(stats.bytesConverted || 0)}
+                  {stats.bytesConverted > 0 ? formatBytes(stats.bytesConverted) : '—'}
                 </div>
                 <div className="text-[12.5px] text-neutral-400 mt-1">Total volume processed</div>
               </div>
             </div>
 
-            {/* Real Recent Conversions History */}
+            {/* No per-user conversion history is stored. */}
             <div className="bg-[#1a1a1a] border border-white/[0.08] rounded-lg p-6">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-[15px] font-semibold text-white">Recent Conversions</h3>
-                <span className="text-xs text-neutral-400">Persisted for your account</span>
+                <h3 className="text-[15px] font-semibold text-white">Conversion history</h3>
+                <span className="text-xs text-neutral-400">Not stored</span>
               </div>
               {recentConversions.length === 0 ? (
                 <div className="text-center py-8 text-xs text-neutral-400 border border-dashed border-white/10 rounded-lg">
-                  No conversion history yet. Convert a file while signed in (or pass your API key) and it will appear here in real time.
+                  Personal conversion history is not saved. This keeps file names and conversion activity out of account storage.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
@@ -751,14 +790,18 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
           </div>
         )}
 
-        {/* TAB 2: PRESETS (Real server-persisted presets, zero hardcoded defaults) */}
+        {/* TAB 2: DEVICE-LOCAL PRESETS */}
         {activeTab === 'presets' && (
           <div className="space-y-6">
             <div>
               <h1 className="text-[26px] font-bold text-white tracking-tight">Saved Presets</h1>
               <p className="text-xs text-neutral-400 mt-1">
-                Create and launch your own conversion shortcuts stored on your account.
+                Create and launch conversion shortcuts saved only in this browser on this device.
               </p>
+            </div>
+
+            <div className="rounded-lg border border-sky-800/50 bg-sky-950/20 px-4 py-3 text-xs leading-relaxed text-neutral-300">
+              Presets stay on this device and are never uploaded or synced. Clearing this browser&apos;s site data removes them. Anyone with access to this browser profile may be able to see them.
             </div>
 
             <div className="bg-[#1a1a1a] border border-white/[0.08] rounded-lg p-6 space-y-5">
@@ -895,6 +938,9 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
                   maxLength={60}
                   className="w-full bg-[#141414] border border-white/15 focus:border-[#e53e3e] rounded px-3.5 py-2.5 text-white text-[14px] outline-none"
                 />
+                <p className="text-[11px] text-neutral-500 mt-1">
+                  Saved only in this browser on this device. It is not synced to your account.
+                </p>
               </div>
 
               {provider === 'local' ? (
@@ -1026,7 +1072,7 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
             <div>
               <h1 className="text-[26px] font-bold text-white tracking-tight">Webhooks</h1>
               <p className="text-xs text-neutral-400 mt-1">
-                Receive real HTTP POST JSON notifications when your API or browser conversions finish or fail.
+                Receive HTTP POST JSON notifications for server-side API jobs. Browser-only conversions do not send webhook events.
               </p>
             </div>
 
@@ -1048,6 +1094,9 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
                   {savingWebhook ? 'Registering...' : 'Register Webhook'}
                 </button>
               </form>
+              <p className="text-[11px] leading-relaxed text-neutral-500">
+                Registering a webhook sends its URL to the service for server-side delivery. Webhook settings are separate from device-only presets and are not part of conversion history.
+              </p>
 
               <div className="space-y-2.5 pt-2">
                 {webhooks.length === 0 ? (

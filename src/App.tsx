@@ -122,7 +122,13 @@ export default function App() {
   const [route, setRoute] = useState<ResolvedAppRoute>(initialState.route);
   const initialFormats = getFormatsForRoute(route);
 
-  const [darkMode, setDarkMode] = useState(true);
+  const [darkMode, setDarkMode] = useState(() => {
+    try {
+      return typeof window === 'undefined' || localStorage.getItem('cc_theme_preference') !== 'light';
+    } catch {
+      return true;
+    }
+  });
   const [sourceFormat, setSourceFormat] = useState(initialFormats.from);
   const [targetFormat, setTargetFormat] = useState(initialFormats.to);
   const [userPickedFormats, setUserPickedFormats] = useState(false);
@@ -132,7 +138,13 @@ export default function App() {
   const [editingOptionsItem, setEditingOptionsItem] = useState<QueueItem | null>(null);
   const [previewItem, setPreviewItem] = useState<QueueItem | null>(null);
   const [urlImportOpen, setUrlImportOpen] = useState(false);
-  const [localModeEnabled, setLocalModeEnabled] = useState(true);
+  const [localModeEnabled, setLocalModeEnabled] = useState(() => {
+    try {
+      return typeof window === 'undefined' || localStorage.getItem('cc_local_conversion_preference') !== 'off';
+    } catch {
+      return true;
+    }
+  });
   const [authNotice, setAuthNotice] = useState<string>(initialState.notice);
   const [privacyNoticeDone, setPrivacyNoticeDone] = useState<boolean>(() => {
     try {
@@ -357,7 +369,20 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
+    try {
+      localStorage.setItem('cc_theme_preference', darkMode ? 'dark' : 'light');
+    } catch {
+      // Preferences stay optional when browser storage is unavailable.
+    }
   }, [darkMode]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('cc_local_conversion_preference', localModeEnabled ? 'on' : 'off');
+    } catch {
+      // Preferences stay optional when browser storage is unavailable.
+    }
+  }, [localModeEnabled]);
 
   // Google-compliant, zero-fingerprinting 1st-party page visit analytics (respects DNT, GPC, and opt-out)
   useEffect(() => {
