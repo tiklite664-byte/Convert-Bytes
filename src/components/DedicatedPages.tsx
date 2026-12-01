@@ -107,7 +107,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     title: '3. Data Deletion & Telemetry Storage',
     body: [
       'No permanent user document repository or background content indexing exists. A background sweeper inspects temporary job workspaces every 60 seconds and purges any expired artifacts exceeding the 15-minute retention window.',
-      'Global telemetry records only real numeric totals (files converted and bytes processed) without storing document contents or profiling payloads. Because this workspace operates without an external third-party security audit or commercial DPA, avoid uploading regulated or highly sensitive files.',
+      'Workspace telemetry is stored separately in Supabase so totals and Admin Analytics survive deployments. It contains conversion formats and outcomes, file-size totals, capped visit/search/crawler/ad records, and privacy opt-out counts. It never contains uploaded files, document contents, filenames, raw IP addresses, or account IDs. Visit samples use a daily rotating pseudonymous hash; DNT, GPC, and opt-out visits are not profiled. Because this workspace operates without an external third-party security audit or commercial DPA, avoid uploading regulated or highly sensitive files.',
     ],
   },
   {
@@ -126,8 +126,8 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     id: 'cookies-storage',
     title: '5. Privacy-First Analytics, Advertising & Cookies',
     body: [
-      'Convert Bytes strictly follows Google Search & Privacy guidelines: we do NOT run device fingerprinting (no Canvas, WebGL, or AudioContext fingerprinting), do NOT sell visitor profiles, and never store raw visitor IP addresses on disk.',
-      'First-Party Aggregate Analytics: To monitor server capacity, supported formats, and search indexing health, we record anonymous page visits using a daily rotating salted hash that resets every 24 hours. We automatically honor browser Do Not Track (DNT: 1) and Global Privacy Control (Sec-GPC: 1) signals, and you can opt out anytime on our Cookie & Privacy Preferences page (/cookies).',
+      'Convert Bytes does not run device fingerprinting (no Canvas, WebGL, or AudioContext fingerprinting) and does not sell visitor profiles. First-party analytics use visitor IP addresses transiently for country lookup but do not save raw IP addresses in telemetry records.',
+      'First-Party Analytics: The Admin workspace retains lifetime file and byte totals plus capped rolling conversion, page-visit, on-site-search, crawler, and ad event samples in Supabase. Visit samples include a daily rotating pseudonymous hash and coarse country/device/browser/referrer fields. DNT, GPC, and opt-out visits are not profiled; only an aggregate count of honored privacy choices is kept. You can opt out anytime on our Cookie & Privacy Preferences page (/cookies).',
       'Advertising Disclosure: When advertising placements (such as Google AdSense) are enabled by the site administrator, third-party vendors including Google may use cookies to serve ads based on a user’s prior visits to this website or other websites. Users may opt out of personalized advertising by visiting Google Ads Settings (https://adssettings.google.com) or www.aboutads.info.',
       'Optional Accounts: You can convert files anonymously with zero signup. If you create a verified account via /login or /register, your session token (cc_token), saved presets, webhooks, and API key are stored only to provide your Dashboard features.',
     ],
@@ -204,7 +204,7 @@ const COOKIES_SECTIONS: LegalSection[] = [
     ],
     bullets: [
       'No cross-site tracking or behavioral profiling',
-      'No raw IP addresses written to database or logs',
+      'No raw IP addresses saved in first-party analytics records',
       'Instant 1-click opt-out available below',
     ],
   },
@@ -706,7 +706,7 @@ function BlogArticleView({
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <span>
-                  All conversions execute in high-speed isolated sandboxes with zero permanent server telemetry or file caching.
+                  Conversions run in isolated sandboxes; source files are removed after processing, while limited privacy-minimized telemetry is retained for workspace totals and Admin Analytics.
                 </span>
               </li>
               <li className="flex items-start gap-2">
