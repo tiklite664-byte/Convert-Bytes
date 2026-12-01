@@ -272,7 +272,14 @@ async function buildAllFixtures(): Promise<Map<string, string>> {
 
   // Fonts (TTF, OTF, WOFF)
   const ttfSrc = path.resolve(process.cwd(), 'node_modules/pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf');
-  const otfSrc = '/usr/share/fonts/opentype/unifont/unifont.otf';
+  const otfCandidates = [
+    '/usr/share/fonts/opentype/unifont/unifont.otf',
+    '/usr/share/fonts/opentype/urw-base35/NimbusSans-Regular.otf',
+    '/usr/share/fonts/opentype/urw-base35/NimbusRoman-Regular.otf',
+    ttfSrc,
+  ];
+  const otfSrc = otfCandidates.find((candidate) => fs.existsSync(candidate));
+  assert.ok(otfSrc, 'An OTF or TTF font fixture is required for font conversion tests.');
   fs.copyFileSync(ttfSrc, p('sample.ttf'));
   fixtures.set('TTF', p('sample.ttf'));
   fs.copyFileSync(otfSrc, p('sample.otf'));
