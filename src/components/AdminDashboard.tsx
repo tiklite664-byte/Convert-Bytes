@@ -3550,7 +3550,7 @@ export function AdminDashboard({
                         onChange={(e) => setMaxUploadMb(Number(e.target.value))}
                         className="w-full px-3.5 py-2.5 rounded-lg bg-[#121212] border border-white/15 text-sm font-mono text-white outline-none focus:border-[#b5302d]"
                       />
-                      <p className="text-[11px] text-neutral-500 mt-1">Enforced across file uploads and URL captures (1–500 MB).</p>
+                      <p className="text-[11px] text-neutral-500 mt-1">Configured limit for URL imports and self-hosted uploads (1–500 MB). Vercel direct uploads remain capped at 4 MB by the platform.</p>
                     </div>
 
                     <div>

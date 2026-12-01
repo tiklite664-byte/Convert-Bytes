@@ -89,9 +89,16 @@ export function FormatCatalog({
   useEffect(() => {
     const trimmed = searchQuery.trim();
     if (trimmed.length < 2) return;
-    const optedOut =
-      typeof window !== 'undefined' &&
-      (localStorage.getItem('cc_analytics_optout') === '1' || navigator.doNotTrack === '1');
+    let optedOut = true;
+    try {
+      optedOut = typeof window === 'undefined' ||
+        localStorage.getItem('cc_privacy_notice') !== 'accepted' ||
+        localStorage.getItem('cc_analytics_optout') === '1' ||
+        navigator.doNotTrack === '1' ||
+        Boolean((navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl);
+    } catch {
+      optedOut = true;
+    }
     if (optedOut) return;
     const timer = window.setTimeout(() => {
       void fetch('/api/analytics/search', {

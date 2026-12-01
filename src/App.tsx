@@ -155,6 +155,7 @@ export default function App() {
   });
   const [publicConfig, setPublicConfig] = useState<{
     maxUploadMb: number;
+    serverUploadMaxMb?: number;
     retentionMinutes: number;
     allowRegistration: boolean;
     maintenanceMode: boolean;
@@ -406,14 +407,15 @@ export default function App() {
     const viewportClass: 'desktop' | 'tablet' | 'mobile' =
       width >= 1024 ? 'desktop' : width >= 640 ? 'tablet' : 'mobile';
 
-    let optedOut = false;
+    // Analytics is opt-in: no visit data is recorded until the visitor accepts.
+    let optedOut = true;
     try {
-      optedOut =
+      optedOut = localStorage.getItem('cc_privacy_notice') !== 'accepted' ||
         localStorage.getItem('cc_analytics_optout') === '1' ||
         navigator.doNotTrack === '1' ||
         Boolean((navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl);
     } catch {
-      optedOut = false;
+      optedOut = true;
     }
 
     let timezoneRegion: string | undefined;
@@ -689,6 +691,10 @@ export default function App() {
     formData.append('options', JSON.stringify(item.options));
 
     try {
+      const serverUploadMaxMb = publicConfig?.serverUploadMaxMb ?? publicConfig?.maxUploadMb ?? 150;
+      if (item.file.size > serverUploadMaxMb * 1024 * 1024) {
+        throw new Error(`This conversion needs the server, which accepts files up to ${serverUploadMaxMb} MB on this deployment. This file may still work with a browser-only conversion if you choose a supported format pair.`);
+      }
       const token = typeof window !== 'undefined' ? localStorage.getItem('cc_token') : null;
       const resp = await fetch('/api/convert', {
         method: 'POST',
@@ -1242,7 +1248,7 @@ export default function App() {
           >
             <div className="flex flex-col gap-2.5">
               <p className="text-neutral-700 dark:text-neutral-300 leading-relaxed">
-                We use privacy-first analytics (no raw IPs or fingerprinting) and auto-delete files in 15 min.{' '}
+                Optional analytics are off until you accept; no raw IPs or fingerprinting. Server files auto-delete in 15 min.{' '}
                 <a
                   href="/privacy"
                   onClick={(e) => {

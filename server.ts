@@ -4,6 +4,7 @@ import { execFile } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import { once } from 'node:events';
 import { ZipArchive } from 'archiver';
 import multer from 'multer';
 import { v4 as uuidv4 } from 'uuid';
@@ -27,6 +28,7 @@ import {
   submitConversionFeedback,
 } from './src/server/feedback';
 import { checkEngineHealth } from './src/server/engineHealth';
+import { EmailDeliveryNotConfiguredError, sendContactEmail } from './src/server/mailer';
 import { captureWebsiteToFile } from './src/server/websiteScreenshot';
 import { recordAdEvent, getAdMetricsSummary } from './src/server/adsTracker';
 import {
@@ -194,8 +196,21 @@ function getRetentionMs(): number {
   return getPlatformSettings().retentionMinutes * 60 * 1000;
 }
 
-function getMaxUploadBytes(): number {
+function getConfiguredUploadBytes(): number {
   return getPlatformSettings().maxUploadMb * 1024 * 1024;
+}
+
+function getMaxUploadBytes(): number {
+  return getServerUploadMaxMb() * 1024 * 1024;
+}
+
+function getServerUploadMaxMb(): number {
+  const configured = getPlatformSettings().maxUploadMb;
+  // Vercel rejects request bodies above 4.5 MB before Express sees them.
+  // Keep headroom for multipart boundaries and request metadata.
+  return process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME
+    ? Math.min(configured, 4)
+    : configured;
 }
 
 function cleanupExpiredJobs() {
@@ -288,16 +303,12 @@ async function fetchUrlToFile(rawUrl: string, destDir: string): Promise<{
       throw new Error(`Remote server returned HTTP ${resp?.status ?? 'error'} for ${currentUrl.hostname}.`);
     }
 
-    const maxBytes = getMaxUploadBytes();
+    const maxBytes = getConfiguredUploadBytes();
     const contentLen = Number(resp.headers.get('content-length') || '0');
     if (Number.isFinite(contentLen) && contentLen > maxBytes) {
       throw new Error(`Remote file exceeds ${getPlatformSettings().maxUploadMb} MB limit.`);
     }
 
-    const arrayBuf = await resp.arrayBuffer();
-    if (arrayBuf.byteLength > maxBytes) {
-      throw new Error(`Remote file exceeds ${getPlatformSettings().maxUploadMb} MB limit.`);
-    }
     const contentType = (resp.headers.get('content-type') || '').toLowerCase();
     const rawBase = path.basename(currentUrl.pathname);
     let safeName = (rawBase || currentUrl.hostname || 'imported-file').replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -316,7 +327,28 @@ async function fetchUrlToFile(rawUrl: string, destDir: string): Promise<{
       safeName = `${safeName}${inferredExt}`;
     }
     const filePath = path.join(destDir, safeName);
-    fs.writeFileSync(filePath, Buffer.from(arrayBuf));
+    if (!resp.body) throw new Error('Remote server returned an empty response body.');
+    const output = fs.createWriteStream(filePath, { flags: 'wx' });
+    const reader = resp.body.getReader();
+    let downloadedBytes = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        downloadedBytes += value.byteLength;
+        if (downloadedBytes > maxBytes) {
+          throw new Error(`Remote file exceeds ${getPlatformSettings().maxUploadMb} MB limit.`);
+        }
+        if (!output.write(Buffer.from(value))) await once(output, 'drain');
+      }
+      output.end();
+      await once(output, 'finish');
+    } catch (err) {
+      await reader.cancel().catch(() => {});
+      output.destroy();
+      fs.rmSync(filePath, { force: true });
+      throw err;
+    }
     return { filePath, filename: safeName, contentType, finalUrl: currentUrl.toString() };
   } finally {
     clearTimeout(timer);
@@ -362,15 +394,16 @@ export async function createApp(): Promise<express.Express> {
 
   app.get('/api/health', async (_req, res) => {
     const ffmpeg = await checkBinaryVersion(FFMPEG_BIN, ['-version']);
+    const sharpAvailable = Boolean(sharp.versions?.vips);
     res.json({
-      status: 'operational',
+      status: ffmpeg.available && sharpAvailable ? 'operational' : 'degraded',
       timestamp: new Date().toISOString(),
       uptimeSeconds: Math.round(process.uptime()),
       activeJobsInRetention: jobs.size,
       engines: {
         ffmpeg: { ...ffmpeg, checkMode: 'runtime' },
         sharpImageEngine: {
-          available: Boolean(sharp.versions?.vips),
+          available: sharpAvailable,
           version: `Sharp ${sharp.versions?.sharp || 'bundled'} (libvips ${sharp.versions?.vips || 'bundled'})`,
           checkMode: 'runtime',
         },
@@ -391,6 +424,7 @@ export async function createApp(): Promise<express.Express> {
     const s = getPlatformSettings();
     res.json({
       maxUploadMb: s.maxUploadMb,
+      serverUploadMaxMb: getServerUploadMaxMb(),
       retentionMinutes: s.retentionMinutes,
       allowRegistration: s.allowRegistration,
       maintenanceMode: s.maintenanceMode,
@@ -492,7 +526,7 @@ export async function createApp(): Promise<express.Express> {
         fs.rmSync(file.path, { force: true });
         fs.rmSync(workDir, { recursive: true, force: true });
         return res.status(413).json({
-          error: `File exceeds the configured ${settings.maxUploadMb} MB upload limit.`,
+          error: `File exceeds the ${getServerUploadMaxMb()} MB upload limit for direct uploads on this deployment.`,
         });
       }
       const originalName = Buffer.from(file.originalname, 'latin1').toString('utf8');
@@ -688,7 +722,7 @@ export async function createApp(): Promise<express.Express> {
       for (let i = 0; i < uploadedFiles.length; i++) {
         const f = uploadedFiles[i];
         if (f.size > getMaxUploadBytes()) {
-          throw new Error(`File "${f.originalname}" exceeds the ${settings.maxUploadMb} MB limit.`);
+          throw new Error(`File "${f.originalname}" exceeds the ${getServerUploadMaxMb()} MB direct-upload limit on this deployment.`);
         }
         totalInputBytes += f.size;
         const p = path.join(workDir, `part-${i}.pdf`);
@@ -1071,7 +1105,8 @@ export async function createApp(): Promise<express.Express> {
       if (webhookUrl) {
         try {
           const parsedWh = new URL(webhookUrl);
-          if (['http:', 'https:'].includes(parsedWh.protocol) && !isPrivateHost(parsedWh.hostname)) {
+          if (['http:', 'https:'].includes(parsedWh.protocol) && !isPrivateHost(parsedWh.hostname) &&
+              await resolvesToPublicAddress(parsedWh.hostname)) {
             webhookDispatched = true;
             const whController = new AbortController();
             const whTimer = setTimeout(() => whController.abort(), 5000);
@@ -1210,16 +1245,23 @@ export async function createApp(): Promise<express.Express> {
     archive.finalize();
   });
 
-  app.post('/api/contact', (req, res) => {
-    const { name, email, message } = req.body as { name?: string; email?: string; message?: string };
-    if (!name?.trim() || !email?.includes('@') || !message?.trim()) {
-      return res.status(400).json({ error: 'Please provide a valid name, email, and message.' });
+  app.post('/api/contact', async (req, res) => {
+    const { name, email, message } = (req.body || {}) as { name?: unknown; email?: unknown; message?: unknown };
+    if (typeof name !== 'string' || typeof email !== 'string' || typeof message !== 'string' ||
+        name.trim().length < 1 || name.trim().length > 120 ||
+        email.trim().length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+        message.trim().length < 1 || message.trim().length > 5000) {
+      return res.status(400).json({ error: 'Provide a name (up to 120 characters), valid email, and message (up to 5,000 characters).' });
     }
-    return res.json({
-      received: true,
-      referenceId: `MSG-${Date.now().toString(36).toUpperCase()}`,
-      message: 'Inquiry logged cleanly.',
-    });
+    try {
+      await sendContactEmail({ name: name.trim(), email: email.trim(), message: message.trim() });
+      return res.json({ received: true, message: 'Your message was sent to support.' });
+    } catch (err) {
+      if (err instanceof EmailDeliveryNotConfiguredError) {
+        return res.status(err.statusCode).json({ error: 'Contact email is not configured yet. Please email support@convertb.com directly.' });
+      }
+      return res.status(502).json({ error: 'The support email could not be delivered. Please try again or email support@convertb.com directly.' });
+    }
   });
 
   app.post('/api/feedback', (req, res) => {
@@ -1282,7 +1324,7 @@ export async function createApp(): Promise<express.Express> {
     return getUserByApiKey(apiKey || bearer);
   }
 
-  function dispatchUserWebhooks(
+  async function dispatchUserWebhooks(
     userId: string,
     event: 'job.finished' | 'job.failed',
     data: Record<string, unknown>
@@ -1292,7 +1334,8 @@ export async function createApp(): Promise<express.Express> {
     for (const hook of user.webhooks) {
       try {
         const parsed = new URL(hook.url);
-        if (!['http:', 'https:'].includes(parsed.protocol) || isPrivateHost(parsed.hostname)) continue;
+        if (!['http:', 'https:'].includes(parsed.protocol) || isPrivateHost(parsed.hostname) ||
+            !await resolvesToPublicAddress(parsed.hostname)) continue;
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 5000);
         fetch(parsed.toString(), {
@@ -1520,7 +1563,7 @@ export async function createApp(): Promise<express.Express> {
     }
   });
 
-  app.post('/api/user/webhooks', (req, res) => {
+  app.post('/api/user/webhooks', async (req, res) => {
     const user = getAuthUser(req);
     if (!user) {
       return res.status(401).json({ error: 'Authentication required.' });
@@ -1535,7 +1578,7 @@ export async function createApp(): Promise<express.Express> {
     if (!['http:', 'https:'].includes(parsed.protocol)) {
       return res.status(400).json({ error: 'Webhook URL must use HTTP or HTTPS.' });
     }
-    if (isPrivateHost(parsed.hostname)) {
+    if (isPrivateHost(parsed.hostname) || !await resolvesToPublicAddress(parsed.hostname)) {
       return res.status(400).json({ error: 'Private, localhost, or loopback webhook URLs are blocked.' });
     }
     try {
@@ -1569,7 +1612,8 @@ export async function createApp(): Promise<express.Express> {
     } catch {
       return res.status(400).json({ error: 'Invalid webhook URL.' });
     }
-    if (!['http:', 'https:'].includes(parsed.protocol) || isPrivateHost(parsed.hostname)) {
+    if (!['http:', 'https:'].includes(parsed.protocol) || isPrivateHost(parsed.hostname) ||
+        !await resolvesToPublicAddress(parsed.hostname)) {
       return res.status(400).json({ error: 'Private, localhost, or loopback webhook URLs are blocked.' });
     }
 

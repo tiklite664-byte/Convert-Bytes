@@ -502,7 +502,7 @@ export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
   pricing: {
     title: 'Free & Unlimited Access | Convert Bytes',
     description:
-      '100% free unlimited browser file conversions, 150 MB upload cap, and free workspace API keys with zero credits, subscriptions, or paywalls.',
+      'Free file conversions with no subscriptions or paywalls. Browser-only conversion depends on format and device memory; Vercel direct server uploads are limited to 4 MB, and URL-import limits are configurable.',
     h1: 'Free & Transparent Access',
     heroLead:
       'Convert Bytes is 100% free with zero paid subscriptions, credit card prompts, or paywalls across browser queues and workspace API keys.',
@@ -579,7 +579,7 @@ export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
   contact: {
     title: 'Contact Support | Convert Bytes',
     description:
-      'Reach Convert Bytes support at support@convertb.com or submit a tracked support inquiry with an instant reference ID online.',
+      'Reach Convert Bytes support at support@convertb.com or use the online contact form when email delivery is configured.',
     h1: 'Contact Support',
     heroLead:
       'Submit bug reports, conversion questions, API inquiries, or copyright notices directly to Convert Bytes support.',
@@ -1463,7 +1463,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
   let howToSteps: SeoHowToStep[] = [
     {
       name: 'Upload or import your file',
-      text: 'Drop files from your computer, paste raw text, or import a public web URL up to 150 MB directly into the converter.',
+      text: 'Drop a file, paste raw text, or import a public URL. Browser-only conversion depends on the format and device memory; Vercel direct server uploads are limited to 4 MB, while URL imports use the configured limit.',
     },
     {
       name: 'Choose your output format and options',
@@ -1501,7 +1501,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     howToSteps = [
       {
         name: `Select your ${route.from} file`,
-        text: `Click Select File or drag and drop your ${route.from} (${fromName}) file up to 150 MB into the converter.`,
+        text: `Select or drop your ${route.from} (${fromName}) file. Browser-only conversion depends on format and device memory; on Vercel, server-side direct uploads are limited to 4 MB, so use public URL import for larger server conversions.`,
       },
       {
         name: `Adjust ${route.to} output settings`,
@@ -1633,7 +1633,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       },
       {
         question: `Is the ${route.ext} Converter free with no limits?`,
-        answer: `Yes. Convert ${route.ext} files up to 150 MB per file completely free without watermarks or paid tiers.`,
+        answer: `Yes. There are no paid tiers or watermarks. Browser-only conversion depends on format and device memory; server-side direct uploads on Vercel are limited to 4 MB, and URL imports follow the configured limit.`,
       },
       {
         question: `How secure is ${route.ext} file processing?`,
@@ -1699,7 +1699,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       },
       {
         question: 'What is the maximum file size supported?',
-        answer: 'You can upload and process files up to 150 MB per file directly from your browser or via URL import.',
+        answer: 'Browser-only conversions depend on the format and device memory. On Vercel, direct server uploads are limited to 4 MB; larger server-side files can be imported from a public URL up to the configured limit.',
       },
       {
         question: 'Can I preview outputs before downloading?',
@@ -1724,7 +1724,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       howToSteps = [
         {
           name: `Upload your ${fullArticle.from || 'source'} file`,
-          text: `Drop your ${fullArticle.from || 'source'} file (up to 150 MB) or import via URL directly inside the Convert Bytes converter.`,
+          text: `Drop your ${fullArticle.from || 'source'} file or import it from a public URL. Browser-only conversion depends on format and device memory; Vercel direct server uploads are limited to 4 MB, and URL imports follow the configured limit.`,
         },
         {
           name: `Adjust ${fullArticle.to || 'output'} quality and options`,
@@ -2312,7 +2312,7 @@ export function buildLlmsTxt(origin: string): string {
     `> Free online file converter supporting ${summary.convertibleSourceFormatsCount} unique convertible source formats across ${summary.uniqueFormatsCount} unique cataloged formats (${summary.totalCatalogedFormats} category entries), with ${summary.directConversionPairsCount.toLocaleString('en-US')} direct conversions and ${summary.allSupportedPairsCount.toLocaleString('en-US')} total supported pairs including archive packaging.`,
     '',
     '## Core Capabilities',
-    '- **Price**: 100% free unlimited browser conversions, 150 MB upload cap, and free verified workspace API keys.',
+    '- **Price**: Free with no subscriptions or watermarks. Browser-only conversion depends on format and device memory; direct server uploads on Vercel are limited to 4 MB and URL imports follow the configured limit.',
     '- **Privacy & Retention**: Every job executes in an isolated server directory with automatic deletion within 15 minutes.',
     '- **Engines**: FFmpeg (video & audio), Sharp / libvips (images), PDF.js / PDF-Lib / @napi-rs/canvas (PDF), Mammoth / DOCX (documents), SheetJS / js-yaml (spreadsheets & data), Archiver / AdmZip / Tar (archives).',
     '- **REST v2 API**: Submit automated `import/url`, `convert`, and `export/url` pipelines via `POST /api/v2/jobs`.',
@@ -2369,7 +2369,7 @@ export function buildLlmsFullTxt(origin: string): string {
     `- Sitemap XML: ${cleanOrigin}/sitemap.xml`,
     `- RSS Feed: ${cleanOrigin}/feed.xml`,
     `- Cost: 100% Free, No Registration Required, Zero Watermarks`,
-    `- Max Upload Size: 150 MB per file`,
+    `- File size: browser-only conversion depends on format and device memory; Vercel direct uploads are limited to 4 MB; public URL imports use the configured limit`,
     `- Auto-Purge Retention: Source inputs deleted immediately; output files purged automatically after 15 minutes.`,
     '',
     '## Category Converters',

@@ -590,7 +590,7 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
                   </div>
                   <p className="text-[13.5px] text-neutral-400 mt-1.5 leading-relaxed">
                     Every converter, preset, webhook, and REST v2 endpoint is free with no credits,
-                    daily minute limits, or paid subscriptions (150 MB max per file, 15-minute auto-deletion).
+                    daily minute limits, or paid subscriptions. Browser-only conversions depend on format and device; Vercel direct server uploads are limited to 4 MB, and URL imports use the configured limit.
                   </p>
                 </div>
 

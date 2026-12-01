@@ -85,7 +85,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     bullets: [
       'Operator: Convert Bytes (Independent Engineering Project)',
       'Support Email: support@convertb.com',
-      'Tracked Support Form: Submit inquiries directly at /contact for a tracked reference ID',
+      'Contact form sends inquiries by email when support email delivery is configured; otherwise it displays a direct support email fallback',
       'Service Scope: Free browser conversion queue, optional user dashboard, and REST /api/v2/jobs endpoints',
     ],
   },
@@ -107,7 +107,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     title: '3. Data Deletion & Telemetry Storage',
     body: [
       'No permanent user document repository or background content indexing exists. A background sweeper inspects temporary job workspaces every 60 seconds and purges any expired artifacts exceeding the 15-minute retention window.',
-      'Global telemetry records only real numeric totals (files converted and bytes processed) without storing document contents or profiling payloads. Because this workspace operates without an external third-party security audit or commercial DPA, avoid uploading regulated or highly sensitive files.',
+      'Optional first-party analytics are off until you accept the privacy notice. After consent, the service may retain page paths, referrer domains, approximate country, browser/device categories, language, campaign labels, and site-search terms for traffic and product reporting; raw IP addresses and uploaded file contents are not stored in those analytics. DNT, GPC, and the opt-out control disable visitor and search analytics. Because this workspace has no external security audit or commercial DPA, avoid uploading regulated or highly sensitive files.',
     ],
   },
   {
@@ -127,7 +127,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     title: '5. Privacy-First Analytics, Advertising & Cookies',
     body: [
       'Convert Bytes strictly follows Google Search & Privacy guidelines: we do NOT run device fingerprinting (no Canvas, WebGL, or AudioContext fingerprinting), do NOT sell visitor profiles, and never store raw visitor IP addresses on disk.',
-      'First-Party Aggregate Analytics: To monitor server capacity, supported formats, and search indexing health, we record anonymous page visits using a daily rotating salted hash that resets every 24 hours. We automatically honor browser Do Not Track (DNT: 1) and Global Privacy Control (Sec-GPC: 1) signals, and you can opt out anytime on our Cookie & Privacy Preferences page (/cookies).',
+      'Optional first-party analytics are off until you accept the privacy notice. After consent, page paths, referrer domains, approximate country, browser/device categories, language, campaign labels, and site-search terms may be retained for traffic and product reporting. A pseudonymous session hash rotates daily; raw IP addresses and uploaded file contents are not stored in visitor analytics. Browser Do Not Track (DNT: 1), Global Privacy Control (Sec-GPC: 1), and the opt-out control disable this analytics.',
       'Advertising Disclosure: When advertising placements (such as Google AdSense) are enabled by the site administrator, third-party vendors including Google may use cookies to serve ads based on a user’s prior visits to this website or other websites. Users may opt out of personalized advertising by visiting Google Ads Settings (https://adssettings.google.com) or www.aboutads.info.',
       'Optional Accounts: You can convert files anonymously with zero signup. Your sign-in session is kept in this browser. Display name and conversion presets are saved only in this browser on this device; they are not synced, and clearing site data removes them. If you configure a webhook or use the REST API, its URL or API key is sent to our service for server-side authentication or delivery. Personal conversion history and file names are not stored in your account.',
     ],
@@ -151,7 +151,7 @@ const TERMS_SECTIONS: LegalSection[] = [
       'You must hold sufficient rights or authorization for any content submitted to the service.',
     ],
     bullets: [
-      'Maximum upload size: 150 MB per uploaded file',
+      'Vercel direct server uploads are limited to 4 MB; URL imports use the configured limit; browser-only conversions depend on the format and device memory',
       'Automated stress-flooding, port scanning via import/url, or probing internal network addresses is strictly prohibited',
       'Temporary download URLs are intended for immediate retrieval within the 15-minute retention window',
     ],
@@ -199,8 +199,8 @@ const COOKIES_SECTIONS: LegalSection[] = [
     id: 'privacy-analytics',
     title: '2. Privacy-First Analytics (Zero Fingerprinting)',
     body: [
-      'Unlike invasive tracking scripts, our 1st-party analytics never use third-party tracking cookies, never collect canvas/WebGL/font fingerprints, and never persist raw IP addresses.',
-      'Any session identifier uses a cryptographic salt that rotates automatically every 24 UTC hours. Browser Do Not Track (DNT) and Global Privacy Control (Sec-GPC) headers are respected automatically.',
+      'First-party analytics are off until you accept the privacy notice. After consent, they do not use third-party tracking cookies, canvas/WebGL/font fingerprints, or persisted raw IP addresses. They may retain page paths, referrer domains, approximate country, browser/device categories, language, campaign labels, and site-search terms for traffic reports.',
+      'The pseudonymous session hash rotates every 24 UTC hours. Browser Do Not Track (DNT), Global Privacy Control (Sec-GPC), and your opt-out choice disable visit and search analytics.',
     ],
     bullets: [
       'No cross-site tracking or behavioral profiling',
@@ -241,7 +241,7 @@ const DMCA_SECTIONS: LegalSection[] = [
       'Contact Email: support@convertb.com (Subject: DMCA Takedown Notice)',
       'Include identification of the copyrighted work and exact URL in question',
       'Include your contact information and good-faith authorization statement under penalty of perjury',
-      'Or submit an expedited notice with tracking ID via /contact',
+      'Or use the /contact form; email delivery must be configured for online submissions',
     ],
   },
   {
@@ -274,16 +274,25 @@ export function LegalDocumentPage({
   const [showAllUpdates, setShowAllUpdates] = useState(false);
   const [analyticsOptOut, setAnalyticsOptOut] = useState<boolean>(() => {
     try {
-      return typeof window !== 'undefined' && localStorage.getItem('cc_analytics_optout') === '1';
+      return typeof window === 'undefined' ||
+        localStorage.getItem('cc_privacy_notice') !== 'accepted' ||
+        localStorage.getItem('cc_analytics_optout') === '1' ||
+        navigator.doNotTrack === '1' ||
+        Boolean((navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl);
     } catch {
-      return false;
+      return true;
     }
   });
 
   const handleToggleOptOut = (nextOptOut: boolean) => {
-    setAnalyticsOptOut(nextOptOut);
+    const browserOptOut = typeof navigator !== 'undefined' && (
+      navigator.doNotTrack === '1' ||
+      Boolean((navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl)
+    );
+    const effectiveOptOut = nextOptOut || browserOptOut;
+    setAnalyticsOptOut(effectiveOptOut);
     try {
-      localStorage.setItem('cc_analytics_optout', nextOptOut ? '1' : '0');
+      localStorage.setItem('cc_analytics_optout', effectiveOptOut ? '1' : '0');
       localStorage.setItem('cc_privacy_notice', nextOptOut ? 'opted-out' : 'accepted');
     } catch {
       // ignore storage errors
@@ -358,7 +367,7 @@ export function LegalDocumentPage({
               </div>
               <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
                 {analyticsOptOut
-                  ? 'You are currently opted out. Only DNT/opt-out compliance counters are respected.'
+                  ? 'Analytics are off until you accept the privacy notice or if you opted out / enabled DNT or GPC.'
                   : 'Currently active (uses 24h rotating anonymous hash, zero raw IPs, zero fingerprinting).'}
               </p>
             </div>
@@ -372,7 +381,7 @@ export function LegalDocumentPage({
                     : 'border border-neutral-300 dark:border-white/15 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-white/10'
                 }`}
               >
-                {analyticsOptOut ? 'Re-enable Anonymous Analytics' : 'Opt Out of Analytics'}
+                {analyticsOptOut ? 'Accept Optional Analytics' : 'Opt Out of Analytics'}
               </button>
             </div>
           </div>
@@ -836,7 +845,7 @@ function BlogArticleView({
                     : article.ctaLabel}
                 </h2>
                 <p className="text-sm text-neutral-300 leading-relaxed">
-                  Fast conversion with high fidelity. Up to 150 MB file size limit and no software installation. Eligible local conversions stay in your browser; server conversions use isolated jobs with automatic file cleanup.
+              Fast conversion with no software installation. Eligible local conversions stay in your browser; Vercel direct server uploads are limited to 4 MB, while public URL imports use the configured limit and temporary job cleanup.
                 </p>
               </div>
 
@@ -1739,7 +1748,7 @@ export function PricingPage({ onNavigate, title, lead }: PageNavProps) {
                 <dl className="pt-4 border-t border-neutral-200 dark:border-white/[0.06] space-y-2 text-xs">
                   <div className="flex justify-between gap-2">
                     <dt className="text-neutral-500 dark:text-neutral-400">Max file size</dt>
-                    <dd className="font-mono font-semibold text-neutral-900 dark:text-white">150 MB</dd>
+                    <dd className="font-mono font-semibold text-neutral-900 dark:text-white">4 MB direct · configured URL</dd>
                   </div>
                   <div className="flex justify-between gap-2">
                     <dt className="text-neutral-500 dark:text-neutral-400">Artifact retention</dt>
@@ -1813,7 +1822,7 @@ export function PricingPage({ onNavigate, title, lead }: PageNavProps) {
                 <dl className="pt-4 border-t border-neutral-200 dark:border-white/[0.06] space-y-2 text-xs">
                   <div className="flex justify-between gap-2">
                     <dt className="text-neutral-500 dark:text-neutral-400">Max file size</dt>
-                    <dd className="font-mono font-semibold text-neutral-900 dark:text-white">150 MB</dd>
+                    <dd className="font-mono font-semibold text-neutral-900 dark:text-white">4 MB direct · configured URL</dd>
                   </div>
                   <div className="flex justify-between gap-2">
                     <dt className="text-neutral-500 dark:text-neutral-400">Availability</dt>
@@ -1872,7 +1881,7 @@ export function SecurityPage({ onNavigate, title, lead }: PageNavProps) {
     {
       icon: FileCheck2,
       title: 'Zero Data Mining or Profiling',
-      desc: 'We never analyze document text, train models on uploaded assets, or sell user metadata. Only real numeric workspace file and byte totals are tracked.',
+      desc: 'Uploaded files are not analyzed for advertising or used to train models. Optional first-party analytics require consent and may retain pseudonymous visit and site-search details; raw IPs and uploaded file contents are not written to those analytics records.',
     },
   ];
 
@@ -1941,7 +1950,7 @@ export function SecurityPage({ onNavigate, title, lead }: PageNavProps) {
               enforce per-job isolation, SSRF checks, ZipSlip validation, Bearer session tokens for
               Dashboard endpoints, and 15-minute file expiry in code, this workspace has <strong>not</strong> undergone an external ISO 27001 audit and
               does <strong>not</strong> offer a commercial Data Processing Agreement (DPA) or SLA. Use
-              it for everyday, non-sensitive, or testing files up to 150 MB.
+              it for everyday, non-sensitive, or testing files. On Vercel, direct server uploads are limited to 4 MB; browser-only conversions depend on the format and device, and URL imports follow the configured limit.
             </p>
           </div>
         </div>
@@ -1982,7 +1991,7 @@ export function AboutPage({ onNavigate, title, lead }: PageNavProps) {
               ],
               [`${FORMAT_CATEGORIES.length} Categories`, 'Dedicated landing routes and quick category filtering'],
               ['15 Minutes', 'Maximum temporary retention for finished download artifacts'],
-              ['150 MB Max', 'Per-file upload cap across browser queue and REST API'],
+              ['4 MB on Vercel', 'Direct server upload cap; browser-only conversions and public URL imports have separate limits'],
             ].map(([stat, desc]) => (
               <div
                 key={stat}
@@ -2035,7 +2044,7 @@ export function AboutPage({ onNavigate, title, lead }: PageNavProps) {
           </p>
           <ul className="list-disc pl-5 space-y-1 text-[13.5px] text-neutral-600 dark:text-neutral-400">
             <li>Platform Name: Convert Bytes (https://www.convertb.com)</li>
-            <li>Support Email: support@convertb.com (or tracked form at /contact)</li>
+            <li>Support Email: support@convertb.com (or email-enabled form at /contact)</li>
             <li>Service Model: Free best-effort browser &amp; REST conversion platform (no SLA / DPA)</li>
           </ul>
           <div className="pt-2 flex flex-wrap gap-4 text-xs font-medium">
@@ -2101,7 +2110,7 @@ export function ContactPage({ onNavigate, title, lead }: PageNavProps) {
       if (!resp.ok) {
         setStatus({ ok: false, text: data.error || 'Failed to submit inquiry.' });
       } else {
-        setStatus({ ok: true, text: `Inquiry received (${data.referenceId}).` });
+        setStatus({ ok: true, text: data.message || 'Your message was sent to support.' });
         setName('');
         setEmail('');
         setMessage('');

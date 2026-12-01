@@ -12,7 +12,7 @@ interface HealthResponse {
   timestamp: string;
   uptimeSeconds: number;
   activeJobsInRetention: number;
-  engines: Record<string, { available: boolean; version: string }>;
+  engines: Record<string, { available: boolean; version: string; checkMode?: 'runtime' | 'configured' }>;
 }
 
 export function InfoModal({ type, onClose }: InfoModalProps) {
@@ -46,7 +46,7 @@ export function InfoModal({ type, onClose }: InfoModalProps) {
       if (!resp.ok) {
         setContactStatus({ ok: false, text: data.error || 'Failed to submit inquiry.' });
       } else {
-        setContactStatus({ ok: true, text: `Inquiry received (${data.referenceId}).` });
+        setContactStatus({ ok: true, text: data.message || 'Your message was sent to support.' });
         setContactName('');
         setContactEmail('');
         setContactMsg('');
@@ -117,7 +117,8 @@ export function InfoModal({ type, onClose }: InfoModalProps) {
                     Free · No Signup
                   </p>
                   <ul className="mt-2.5 text-xs text-neutral-600 dark:text-neutral-400 space-y-1">
-                    <li>Up to 150 MB per uploaded file</li>
+                    <li>Browser-only conversions: supported formats, limited by device memory</li>
+                    <li>Direct server upload on Vercel: up to 4 MB; URL-import limit varies by configuration</li>
                     <li>Batch queue &amp; ZIP download</li>
                     <li>15-minute automatic artifact purge</li>
                   </ul>
@@ -167,10 +168,10 @@ export function InfoModal({ type, onClose }: InfoModalProps) {
               {healthError && <p className="text-red-600">{healthError}</p>}
               {health && (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900">
-                    <span className="inline-flex items-center gap-2 font-semibold text-emerald-800 dark:text-emerald-300">
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>All Core Engines Operational</span>
+                  <div className={`flex items-center justify-between p-3 rounded-lg ${health.status === 'operational' ? 'bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900' : 'bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900'}`}>
+                    <span className={`inline-flex items-center gap-2 font-semibold ${health.status === 'operational' ? 'text-emerald-800 dark:text-emerald-300' : 'text-amber-800 dark:text-amber-300'}`}>
+                      {health.status === 'operational' ? <CheckCircle2 className="w-4 h-4" /> : <Activity className="w-4 h-4" />}
+                      <span>{health.status === 'operational' ? 'API available · runtime probes passed' : 'API available · a runtime probe failed'}</span>
                     </span>
                     <span className="text-xs font-mono text-emerald-700 dark:text-emerald-400 tabular-nums">
                       Uptime: {health.uptimeSeconds}s · Active jobs: {health.activeJobsInRetention}
@@ -190,10 +191,14 @@ export function InfoModal({ type, onClose }: InfoModalProps) {
                         </div>
                         <span
                           className={`text-xs font-semibold ${
-                            info.available ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600'
+                            info.checkMode === 'configured'
+                              ? 'text-amber-600 dark:text-amber-400'
+                              : info.available
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : 'text-red-600 dark:text-red-400'
                           }`}
                         >
-                          {info.available ? 'Online' : 'Unavailable'}
+                          {info.checkMode === 'configured' ? 'Configured · not runtime-tested' : info.available ? 'Online' : 'Unavailable'}
                         </span>
                       </div>
                     ))}
@@ -249,8 +254,9 @@ export function InfoModal({ type, onClose }: InfoModalProps) {
                 immediately when deleted by you.
               </p>
               <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                No advertising trackers are used. Optional signed-in accounts store email, hashed
-                credentials, API keys, and job history locally on the server.
+                Personal conversion history, filenames, and file contents are not stored in account
+                records. Account sign-in is handled by the configured authentication provider; API
+                keys and webhook URLs are processed only when you use those account features.
               </p>
             </div>
           )}
@@ -258,7 +264,7 @@ export function InfoModal({ type, onClose }: InfoModalProps) {
           {type === 'terms' && (
             <p>
               This free conversion workspace is provided on a best-effort basis for lawful document,
-              media, and archive processing up to 150 MB per uploaded file. Automated abuse or
+              media, and archive processing. Browser-only conversions depend on format and device memory; on Vercel, direct server uploads are limited to 4 MB and URL imports use the configured limit. Automated abuse or
               private-network URL probing is prohibited.
             </p>
           )}
