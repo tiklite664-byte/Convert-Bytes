@@ -511,10 +511,13 @@ export const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://iieskronemynwi
 export const SUPABASE_PUBLIC_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_9D6cigBXh7EqhcypfuMU3A_7x0atjrE';
 
 export async function supabaseAuthRequest(
-  endpoint: string, body?: Record<string, unknown>, accessToken?: string
+  endpoint: string,
+  body?: Record<string, unknown>,
+  accessToken?: string,
+  method?: 'GET' | 'POST' | 'PUT'
 ): Promise<any> {
   const response = await fetch(SUPABASE_URL + '/auth/v1/' + endpoint, {
-    method: body === undefined ? 'GET' : 'POST',
+    method: method || (body === undefined ? 'GET' : 'POST'),
     headers: {
       apikey: SUPABASE_PUBLIC_KEY,
       'Content-Type': 'application/json',

@@ -84,7 +84,7 @@ interface HealthResponse {
   status: string;
   uptimeSeconds: number;
   activeJobsInRetention: number;
-  engines: Record<string, { available: boolean; version: string }>;
+  engines: Record<string, { available: boolean; version: string; checkMode?: 'runtime' | 'configured' }>;
 }
 
 type DashboardTab = 'dashboard' | 'presets' | 'account' | 'authorization' | 'webhooks' | 'status';
@@ -163,7 +163,6 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
   const [editUsername, setEditUsername] = useState(() =>
     readLocalDisplayName(currentUser?.email || '', currentUser?.username || '')
   );
-  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [savingAccount, setSavingAccount] = useState(false);
 
@@ -332,7 +331,7 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
       }
       setWebhooks((prev) => [data.webhook, ...prev]);
       setNewWebhookUrl('');
-      showNotification('Webhook endpoint registered.');
+      showNotification('Webhook added for the current server runtime.');
     } catch (err) {
       showNotification((err as Error).message, false);
     } finally {
@@ -402,7 +401,7 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
             'Content-Type': 'application/json',
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
-          body: JSON.stringify({ currentPassword, newPassword }),
+          body: JSON.stringify({ newPassword }),
         });
         const data = await resp.json();
         if (!resp.ok) {
@@ -428,7 +427,6 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
         showNotification('No changes to save.');
         return;
       }
-      setCurrentPassword('');
       setNewPassword('');
       showNotification(
         usernameChanged && newPassword
@@ -944,29 +942,13 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
               </div>
 
               {provider === 'local' ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-white/[0.06]">
-                  <div>
-                    <label
-                      htmlFor="dash-current-pass"
-                      className="block text-[13px] font-medium text-neutral-300 mb-1"
-                    >
-                      Current Password (optional)
-                    </label>
-                    <input
-                      id="dash-current-pass"
-                      type="password"
-                      value={currentPassword}
-                      onChange={(e) => setCurrentPassword(e.target.value)}
-                      placeholder="Required only when changing password"
-                      className="w-full bg-[#141414] border border-white/15 focus:border-[#e53e3e] rounded px-3.5 py-2.5 text-white text-[14px] outline-none"
-                    />
-                  </div>
-                  <div>
+                <div className="pt-2 border-t border-white/[0.06]">
+                  <div className="max-w-md">
                     <label
                       htmlFor="dash-new-pass"
                       className="block text-[13px] font-medium text-neutral-300 mb-1"
                     >
-                      New Password (optional)
+                      New Password
                     </label>
                     <input
                       id="dash-new-pass"
@@ -974,10 +956,13 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
                       minLength={6}
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="Minimum 6 characters"
+                      placeholder="At least 6 characters"
                       className="w-full bg-[#141414] border border-white/15 focus:border-[#e53e3e] rounded px-3.5 py-2.5 text-white text-[14px] outline-none"
                     />
                   </div>
+                  <p className="text-[11px] text-neutral-500 mt-1">
+                    Password changes are sent to the sign-in service over your authenticated session. They are not saved in this dashboard.
+                  </p>
                 </div>
               ) : (
                 <p className="text-xs text-neutral-400 pt-1">
@@ -1025,15 +1010,12 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
 
             <div className="bg-[#1a1a1a] border border-white/[0.08] rounded-lg p-6 space-y-5">
               <p className="text-[13.5px] text-neutral-300 leading-relaxed">
-                Pass this secret key as <code className="text-[#f0716e] bg-white/[0.06] px-1.5 py-0.5 rounded">Authorization: Bearer &lt;API_KEY&gt;</code> or{' '}
-                <code className="text-[#f0716e] bg-white/[0.06] px-1.5 py-0.5 rounded">X-API-Key</code> when calling{' '}
-                <code className="text-[#f0716e] bg-white/[0.06] px-1.5 py-0.5 rounded">/api/convert</code> or{' '}
-                <code className="text-[#f0716e] bg-white/[0.06] px-1.5 py-0.5 rounded">/api/v2/jobs</code> to authenticate server-side API requests and trigger configured webhooks. Personal conversion history is not saved.
+                The public conversion API works without an account key. This optional key associates API requests with the current account runtime for webhook delivery; it is not access control and may stop working after a serverless runtime restarts. Personal conversion history is not saved.
               </p>
 
               <div>
                 <label className="block text-[13px] font-medium text-neutral-300 mb-1">
-                  Live Secret API Key
+                  Optional Runtime API Key
                 </label>
                 <div className="flex gap-2">
                   <input
@@ -1095,7 +1077,7 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
                 </button>
               </form>
               <p className="text-[11px] leading-relaxed text-neutral-500">
-                Registering a webhook sends its URL to the service for server-side delivery. Webhook settings are separate from device-only presets and are not part of conversion history.
+                Webhook URLs are sent to the service for server-side delivery. For signed-in accounts, this list is held in the active server runtime and can disappear after a runtime restart; do not rely on it for critical notifications. For a one-off callback, pass <code className="font-mono">webhook_url</code> with the API job itself.
               </p>
 
               <div className="space-y-2.5 pt-2">
@@ -1122,7 +1104,7 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs text-emerald-400 font-medium">Active</span>
+                        <span className="text-xs text-emerald-400 font-medium">Active in runtime</span>
                         <button
                           type="button"
                           disabled={testingWebhookId === wh.id}
@@ -1203,7 +1185,9 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
                           eng.available ? 'text-emerald-400' : 'text-red-400'
                         }`}
                       >
-                        {eng.available ? 'Operational' : 'Unavailable'}
+                        {eng.checkMode === 'configured'
+                          ? 'Configured · not live-tested'
+                          : eng.available ? 'Live probe passed' : 'Unavailable'}
                       </span>
                     </div>
                   ))}

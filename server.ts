@@ -368,16 +368,17 @@ export async function createApp(): Promise<express.Express> {
       uptimeSeconds: Math.round(process.uptime()),
       activeJobsInRetention: jobs.size,
       engines: {
-        ffmpeg,
+        ffmpeg: { ...ffmpeg, checkMode: 'runtime' },
         sharpImageEngine: {
           available: Boolean(sharp.versions?.vips),
           version: `Sharp ${sharp.versions?.sharp || 'bundled'} (libvips ${sharp.versions?.vips || 'bundled'})`,
+          checkMode: 'runtime',
         },
-        pdfRenderer: { available: true, version: 'PDF-Parse + PDF.js + @napi-rs/canvas' },
-        postscriptEngine: { available: true, version: 'PostScript Level 2 / EPS 3.0' },
-        documentEngine: { available: true, version: 'PDF-Lib + Mammoth + DOCX' },
-        spreadsheetEngine: { available: true, version: 'SheetJS + js-yaml' },
-        archiveEngine: { available: true, version: 'Archiver + AdmZip + Tar + seek-bzip' },
+        pdfRenderer: { available: true, version: 'PDF-Parse + PDF.js + @napi-rs/canvas', checkMode: 'configured' },
+        postscriptEngine: { available: true, version: 'PostScript Level 2 / EPS 3.0', checkMode: 'configured' },
+        documentEngine: { available: true, version: 'PDF-Lib + Mammoth + DOCX', checkMode: 'configured' },
+        spreadsheetEngine: { available: true, version: 'SheetJS + js-yaml', checkMode: 'configured' },
+        archiveEngine: { available: true, version: 'Archiver + AdmZip + Tar + seek-bzip', checkMode: 'configured' },
       },
     });
   });
@@ -1440,12 +1441,26 @@ export async function createApp(): Promise<express.Express> {
     });
   });
 
-  app.patch('/api/user/account', (req, res) => {
+  app.patch('/api/user/account', async (req, res) => {
     const user = getAuthUser(req);
     if (!user) {
       return res.status(401).json({ error: 'Authentication required.' });
     }
     try {
+      const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
+      if (newPassword && user.id.startsWith('supa_')) {
+        if (user.provider !== 'local') {
+          return res.status(400).json({ error: 'This account manages its password through Google.' });
+        }
+        if (newPassword.length < 6 || newPassword.length > 256) {
+          return res.status(400).json({ error: 'Password must be between 6 and 256 characters.' });
+        }
+        const token = req.headers.authorization?.startsWith('Bearer ')
+          ? req.headers.authorization.slice(7).trim()
+          : '';
+        await supabaseAuthRequest('user', { password: newPassword }, token, 'PUT');
+        return res.json({ success: true });
+      }
       const updated = updateUserAccount(user.id, {
         username: req.body?.username,
         currentPassword: req.body?.currentPassword,

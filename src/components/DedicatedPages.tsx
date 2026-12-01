@@ -2252,12 +2252,14 @@ interface HealthPayload {
   timestamp: string;
   uptimeSeconds: number;
   activeJobsInRetention: number;
-  engines: Record<string, { available: boolean; version: string }>;
+  engines: Record<string, { available: boolean; version: string; checkMode?: 'runtime' | 'configured' }>;
 }
 
 export function StatusPage({ title, lead }: { title?: string; lead?: string } = {}) {
   const [health, setHealth] = useState<HealthPayload | null>(null);
   const [error, setError] = useState('');
+  const runtimeChecks = Object.values(health?.engines || {}).filter((engine) => engine.checkMode === 'runtime');
+  const runtimeChecksPassed = runtimeChecks.length > 0 && runtimeChecks.every((engine) => engine.available);
 
   const loadHealth = () => {
     setError('');
@@ -2308,13 +2310,13 @@ export function StatusPage({ title, lead }: { title?: string; lead?: string } = 
 
         {health && (
           <div className="space-y-6">
-            <div className="p-5 rounded-xl bg-emerald-50 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-900/60 flex flex-wrap items-center justify-between gap-4">
-              <div className="inline-flex items-center gap-2.5 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+            <div className={`p-5 rounded-xl border flex flex-wrap items-center justify-between gap-4 ${runtimeChecksPassed ? 'bg-emerald-50 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-900/60' : 'bg-amber-50 dark:bg-amber-950/25 border-amber-200 dark:border-amber-900/60'}`}>
+              <div className={`inline-flex items-center gap-2.5 text-sm font-semibold ${runtimeChecksPassed ? 'text-emerald-800 dark:text-emerald-300' : 'text-amber-800 dark:text-amber-300'}`}>
                 <CheckCircle2 className="w-5 h-5" />
-                <span>All Core Conversion Engines Operational</span>
+                <span>{runtimeChecksPassed ? 'Health endpoint responding · live probes passed' : 'Health endpoint responding · a live probe is unavailable'}</span>
               </div>
-              <div className="text-xs font-mono text-emerald-700 dark:text-emerald-400 tabular-nums">
-                Uptime: {health.uptimeSeconds}s · Retention Jobs: {health.activeJobsInRetention}
+              <div className={`text-xs font-mono tabular-nums ${runtimeChecksPassed ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
+                Uptime: {health.uptimeSeconds}s · Runtime probes: {runtimeChecks.filter((engine) => engine.available).length}/{runtimeChecks.length} · Retention Jobs: {health.activeJobsInRetention}
               </div>
             </div>
 
@@ -2329,15 +2331,9 @@ export function StatusPage({ title, lead }: { title?: string; lead?: string } = 
                       {info.version}
                     </p>
                   </div>
-                  <span
-                    className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
-                      info.available
-                        ? 'text-emerald-700 dark:text-emerald-400'
-                        : 'text-amber-700 dark:text-amber-400'
-                    }`}
-                  >
+                  <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${info.available ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>{info.available ? 'Online' : 'Unavailable'}</span>
+                    <span>{info.checkMode === 'configured' ? 'Configured · not live-tested' : info.available ? 'Live probe passed' : 'Unavailable'}</span>
                   </span>
                 </div>
               ))}
