@@ -587,10 +587,10 @@ export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
   status: {
     title: 'Conversion Engine Status | Convert Bytes',
     description:
-      'Real-time live health telemetry and queue metrics for bundled FFmpeg, Sharp/libvips, PDF.js, SheetJS, and archive conversion workers.',
+      'Check the live API health endpoint and runtime probes for FFmpeg and Sharp, plus configuration status for other conversion dependencies.',
     h1: 'Conversion Engine Status',
     heroLead:
-      'Live server readiness, bundled worker engine checks, memory telemetry, and queue diagnostics across Convert Bytes.',
+      'See live runtime checks separately from configured libraries. Verify support for a specific file pair with a conversion test.',
   },
   login: {
     title: 'Sign In to Account | Convert Bytes',

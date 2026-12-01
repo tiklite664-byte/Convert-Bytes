@@ -1004,7 +1004,7 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
                 onClick={() => void handleRegenerateApiKey()}
                 className="px-3.5 py-1.5 bg-white/10 hover:bg-white/20 text-neutral-200 text-xs font-medium rounded transition-colors cursor-pointer disabled:opacity-50"
               >
-                {regeneratingKey ? 'Rotating...' : 'Regenerate Key'}
+                {regeneratingKey ? 'Generating...' : 'Generate Runtime Key'}
               </button>
             </div>
 
