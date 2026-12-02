@@ -93,20 +93,16 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     id: 'data-processing',
     title: '2. Data Processing on Convert Bytes',
     body: [
-      'When you upload a file or provide a public URL via By URL or /api/v2/jobs, your input is written strictly into an isolated temporary job directory allocated exclusively to that request.',
-      'We process the file solely to execute your requested conversion (for example, rendering PDF pages, transcoding audio/video, converting documents, or optimizing images).',
-    ],
-    bullets: [
-      'Source files are deleted immediately after conversion finishes',
-      'Converted output artifacts expire automatically after 15 minutes',
-      'You can trigger immediate deletion at any time using the Delete button on any finished queue row or via DELETE /api/jobs/:id',
+      'Supported files are processed in your browser. If local conversion fails or is unavailable, the website asks for permission before uploading that file.',
+      'When you approve a server upload or submit a URL for server processing, the service uses a temporary workspace for the request.',
     ],
   },
   {
     id: 'storage-retention',
     title: '3. Data Deletion & Telemetry Storage',
     body: [
-      'No permanent user document repository or background content indexing exists. A background sweeper inspects temporary job workspaces every 60 seconds and purges any expired artifacts exceeding the 15-minute retention window.',
+      'For conversions delivered directly through the website, the server removes the temporary workspace after the response completes or the transfer fails.',
+      'API jobs that return download links expire according to the server retention setting, which defaults to 15 minutes. Expired links become unavailable, and temporary files are scheduled for cleanup.',
       'Convert Bytes has disabled first-party collection of visit, on-site search, and ad-event records.',
     ],
   },
@@ -136,7 +132,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     id: 'your-rights',
     title: '6. Your Rights & Support Requests',
     body: [
-      'Uploaded files cease to exist on disk within at most 15 minutes — or instantaneously upon clicking Delete. Signed-in users can log out at any time to revoke active session tokens.',
+      'Signed-in users can log out to end their session. Temporary API downloads can be removed through the job deletion endpoint.',
       'If you submit an inquiry via /contact or support@convertb.com, we use your contact details solely to respond to your technical or privacy question.',
     ],
   },
@@ -153,14 +149,14 @@ const TERMS_SECTIONS: LegalSection[] = [
     bullets: [
       'Vercel direct server uploads are limited to 4 MB; URL imports use the configured limit; browser-only conversions depend on the format and device memory',
       'Automated stress-flooding, port scanning via import/url, or probing internal network addresses is strictly prohibited',
-      'Temporary download URLs are intended for immediate retrieval within the 15-minute retention window',
+      'Temporary API download URLs expire according to the configured retention window (15 minutes by default)',
     ],
   },
   {
     id: 'retention-sla',
     title: '2. Ephemeral Processing & Best-Effort Availability',
     body: [
-      'Files are converted on a best-effort, stateless per-job basis without a commercial SLA. Because output artifacts auto-expire after 15 minutes, Convert Bytes must not be used as persistent cloud file hosting or backup storage.',
+      'Files are converted on a best-effort, stateless per-job basis without a commercial SLA. Temporary API downloads expire according to the configured retention window. Convert Bytes is not intended for persistent file hosting or backups.',
     ],
   },
   {
@@ -227,7 +223,7 @@ const DMCA_SECTIONS: LegalSection[] = [
     title: '1. Ephemeral Automated Processing Notice',
     body: [
       'Convert Bytes operates strictly as an automated, user-directed file format conversion utility. We do not host public file libraries, searchable user uploads, or permanent user media galleries.',
-      'All source uploads are deleted immediately upon conversion completion, and temporary converted output links expire automatically within 15 minutes (or immediately upon user deletion).',
+      'Server conversions delivered directly through the website clean up their temporary workspace after delivery. Temporary API download links expire according to the configured retention window.',
     ],
   },
   {
@@ -1805,7 +1801,7 @@ export function SecurityPage({ onNavigate, title, lead }: PageNavProps) {
     {
       icon: Trash2,
       title: 'Automatic 15-Minute Deletion',
-      desc: 'Source uploads are unlinked immediately once conversion finishes. Converted download artifacts auto-expire within 15 minutes or immediately on Delete click.',
+      desc: 'Supported files convert in your browser. Website server conversions remove temporary files after delivery. Temporary API links expire after the configured retention period.',
     },
     {
       icon: ShieldCheck,
@@ -1934,7 +1930,7 @@ export function AboutPage({ onNavigate, title, lead }: PageNavProps) {
                 `${summary.totalCatalogedFormats} entries across ${FORMAT_CATEGORIES.length} categories · ${summary.convertibleSourceFormatsCount} live engines`,
               ],
               [`${FORMAT_CATEGORIES.length} Categories`, 'Dedicated landing routes and quick category filtering'],
-              ['15 Minutes', 'Maximum temporary retention for finished download artifacts'],
+              ['15 Minutes', 'Default expiration for temporary API downloads'],
               ['4 MB on Vercel', 'Direct server upload cap; browser-only conversions and public URL imports have separate limits'],
             ].map(([stat, desc]) => (
               <div

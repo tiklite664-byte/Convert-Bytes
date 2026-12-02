@@ -1,6 +1,6 @@
 import type { ConversionOptions } from '../utils/conversionLogic';
 
-export type QueueItemStatus = 'ready' | 'converting' | 'finished' | 'error';
+export type QueueItemStatus = 'ready' | 'awaiting-consent' | 'converting' | 'finished' | 'error';
 
 export interface QueueItemFeedback {
   rating: number;

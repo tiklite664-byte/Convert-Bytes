@@ -1482,7 +1482,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     },
     {
       question: 'How long are uploaded and converted files kept?',
-      answer: 'Every job runs in an isolated temporary folder. Source files are purged right after processing and finished downloads expire automatically after 15 minutes.',
+      answer: 'Supported files convert in your browser. Server uploads require approval, and the website removes temporary files after delivery. API download links expire after the configured retention period.',
     },
     {
       question: 'Which file formats and engines are supported?',
@@ -2325,7 +2325,7 @@ export function buildLlmsTxt(origin: string): string {
     '',
     '## Core Capabilities',
     '- **Price**: Free with no subscriptions or watermarks. Browser-only conversion depends on format and device memory; direct server uploads on Vercel are limited to 4 MB and URL imports follow the configured limit.',
-    '- **Privacy & Retention**: Every job executes in an isolated server directory with automatic deletion within 15 minutes.',
+    '- **Privacy & Retention**: Supported files convert locally. Website server conversions clean up temporary files after delivery. API download links expire after the configured retention period (15 minutes by default).',
     '- **Engines**: FFmpeg (video & audio), Sharp / libvips (images), PDF.js / PDF-Lib / @napi-rs/canvas (PDF), Mammoth / DOCX (documents), SheetJS / js-yaml (spreadsheets & data), Archiver / AdmZip / Tar (archives).',
     '- **REST v2 API**: Submit automated `import/url`, `convert`, and `export/url` pipelines via `POST /api/v2/jobs`.',
     '',
@@ -2382,7 +2382,7 @@ export function buildLlmsFullTxt(origin: string): string {
     `- RSS Feed: ${cleanOrigin}/feed.xml`,
     `- Cost: 100% Free, No Registration Required, Zero Watermarks`,
     `- File size: browser-only conversion depends on format and device memory; Vercel direct uploads are limited to 4 MB; public URL imports use the configured limit`,
-    `- Auto-Purge Retention: Source inputs deleted immediately; output files purged automatically after 15 minutes.`,
+    `- File retention: website server conversions clean up after delivery. Temporary API download links expire after the configured retention period.`,
     '',
     '## Category Converters',
     categoryLines,

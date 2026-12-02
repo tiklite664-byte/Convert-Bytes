@@ -60,8 +60,9 @@ interface HeroConverterProps {
   onCaptureUrl?: (url: string, toFormat: string, options: { captureDevice: 'desktop' | 'tablet' | 'mobile'; captureMode: 'viewport' | 'full-page'; captureWaitMs: number }) => Promise<void>;
   onMergePdfs?: () => Promise<void>;
   onSubmitFeedback?: (id: string, rating: number, comment: string) => Promise<void>;
-  localModeEnabled?: boolean;
-  onToggleLocalMode?: () => void;
+  serverUploadMaxMb: number | undefined;
+  onRefreshUploadLimit: () => void;
+  onUploadConfirmed: (id: string) => void;
   globalBatchProgress?: number;
 }
 
@@ -139,8 +140,9 @@ export function HeroConverter({
   onCaptureUrl,
   onMergePdfs,
   onSubmitFeedback,
-  localModeEnabled = true,
-  onToggleLocalMode,
+  serverUploadMaxMb,
+  onRefreshUploadLimit,
+  onUploadConfirmed,
   globalBatchProgress,
 }: HeroConverterProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -595,6 +597,17 @@ export function HeroConverter({
           </div>
         </div>
 
+        <p className="mb-3 text-sm text-neutral-600 dark:text-neutral-300">
+          Supported files convert on your device, subject to browser and device limits.
+          {serverUploadMaxMb === undefined ? ' Server uploads are unavailable until the upload limit can be checked.' :
+            ` Server conversion requires approval before upload and accepts up to ${serverUploadMaxMb} MB.`}
+          {serverUploadMaxMb === undefined && (
+            <button type="button" onClick={onRefreshUploadLimit} className="ml-2 underline">
+              Refresh upload limit
+            </button>
+          )}
+        </p>
+
         {/* Full-Width Dropzone / Active Queue Card */}
         <div
           onDragOver={(e) => {
@@ -894,23 +907,7 @@ export function HeroConverter({
                   <span className="text-xs text-neutral-500 dark:text-neutral-400 tabular-nums">
                     {queue.length} {queue.length === 1 ? 'file' : 'files'}
                   </span>
-                  {onToggleLocalMode && (
-                    <button
-                      type="button"
-                      data-testid="local-mode-toggle"
-                      aria-pressed={localModeEnabled}
-                      onClick={onToggleLocalMode}
-                      title="Convert compatible images and text files directly on your device without uploading"
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
-                        localModeEnabled
-                          ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                          : 'border-neutral-300 dark:border-white/10 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-white/10'
-                      }`}
-                    >
-                      <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                      <span>{localModeEnabled ? 'Zero-Upload Local Mode: On' : 'Zero-Upload Local Mode: Off'}</span>
-                    </button>
-                  )}
+
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <label
@@ -977,7 +974,7 @@ export function HeroConverter({
                   const targets = getSupportedTargets(item.fromFormat);
                   const hasCustomOpts = Object.keys(item.options).length > 0;
                   const isLocalEligible =
-                    localModeEnabled && canConvertLocally(item.fromFormat, item.toFormat, item.options);
+                    canConvertLocally(item.fromFormat, item.toFormat, item.options);
 
                   return (
                     <div
@@ -1008,8 +1005,8 @@ export function HeroConverter({
                                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                                 <span>
                                   {item.processedLocally
-                                    ? '100% Private · Processed locally on your device'
-                                    : 'Zero-Upload Ready · Runs locally on your device'}
+                                    ? 'Processed on your device'
+                                    : 'Browser conversion available'}
                                 </span>
                               </p>
                             )}
@@ -1126,6 +1123,30 @@ export function HeroConverter({
                           </button>
                         </div>
                       </div>
+
+                      {item.status === 'awaiting-consent' && (
+                        <div className="mt-3 space-y-2 text-sm">
+                          <p role="status">
+                            {serverUploadMaxMb === undefined
+                              ? 'Server uploads are unavailable until the upload limit can be checked.'
+                              : item.file.size > serverUploadMaxMb * 1024 * 1024
+                              ? `This file could not be converted locally and exceeds the ${serverUploadMaxMb} MB server upload limit.`
+                              : 'This file could not be converted locally. Upload it to the server to continue. Temporary files are removed after delivery.'}
+                          </p>
+                          <div className="flex flex-wrap gap-3">
+                            <button type="button" onClick={() => onUploadConfirmed(item.id)}
+                              disabled={serverUploadMaxMb === undefined || item.file.size > serverUploadMaxMb * 1024 * 1024}
+                              className="rounded bg-[#b5302d] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">
+                              Upload file and convert on server
+                            </button>
+                            <button type="button"
+                              onClick={() => onUpdateItem(item.id, { status: 'ready', error: undefined })}
+                              className="px-2 py-1.5 text-xs font-semibold underline">
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      )}
 
                       {item.status === 'finished' && onSubmitFeedback && (
                         <div
@@ -1339,9 +1360,9 @@ export function HeroConverter({
               <div className="px-5 py-3.5 bg-neutral-50 dark:bg-[#1e1e1e] border-t border-neutral-200 dark:border-white/[0.08] rounded-b-lg flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3 text-xs text-neutral-500 dark:text-neutral-400">
                   <span>
-                    {queue.length > 0 && queue.every((q) => q.processedLocally || (localModeEnabled && canConvertLocally(q.fromFormat, q.toFormat, q.options)))
-                      ? 'Processed locally on your device — zero upload'
-                      : 'Auto-deleted after 15m'}
+                    {queue.length > 0 && queue.every((q) => q.processedLocally)
+                      ? 'Processed on your device'
+                      : 'Server uploads require approval'}
                   </span>
                   {finishedCount > 0 && (
                     <>
@@ -1361,7 +1382,7 @@ export function HeroConverter({
                     <button
                       type="button"
                       onClick={handleMergeClick}
-                      disabled={mergingPdfs}
+                      disabled={mergingPdfs || serverUploadMaxMb === undefined}
                       className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-md bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 hover:opacity-90 disabled:opacity-60"
                     >
                       {mergingPdfs && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
