@@ -2163,6 +2163,18 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
   ].join('');
 }
 
+export function resolveSiteOrigin(configuredOrigin?: string): string {
+  try {
+    const url = new URL(configuredOrigin || '');
+    if ((url.protocol === 'https:' || url.protocol === 'http:') && !url.username && !url.password) {
+      return url.origin;
+    }
+  } catch {
+    // Use the public domain when the deployment has no valid site URL.
+  }
+  return 'https://www.convertb.com';
+}
+
 export function injectSeoIntoHtml(html: string, route: ResolvedAppRoute, origin: string, noindexDeployment = false): string {
   const cleanOrigin = origin.replace(/\/+$/, '');
   const seo = buildSeoMetadata(route, cleanOrigin);
@@ -2234,11 +2246,11 @@ export function injectSeoIntoHtml(html: string, route: ResolvedAppRoute, origin:
   const headAdditions = headAdditionsList.join('\n');
 
   out = out.replace(/<\/head>/i, `${headAdditions}\n  </head>`);
-  const wrappedShell = `<!--SSR_SHELL_START-->${buildCrawlableSsrShell(seo, route)}<!--SSR_SHELL_END-->`;
+  const wrappedShell = `<!--SSR_SHELL_START--><noscript>${buildCrawlableSsrShell(seo, route)}</noscript><!--SSR_SHELL_END-->`;
   if (/<!--SSR_SHELL_START-->[\s\S]*?<!--SSR_SHELL_END-->/.test(out)) {
     out = out.replace(/<!--SSR_SHELL_START-->[\s\S]*?<!--SSR_SHELL_END-->/, wrappedShell);
   } else if (out.includes('<div id="root"></div>')) {
-    out = out.replace('<div id="root"></div>', `<div id="root">${wrappedShell}</div>`);
+    out = out.replace('<div id="root"></div>', `<div id="root"></div>${wrappedShell}`);
   }
   return out;
 }

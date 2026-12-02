@@ -6,5 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
-.data/cc-auth-*.json
+.data/*
+!.data/cc-indexnow-key.txt
 server.js

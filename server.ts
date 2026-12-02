@@ -16,7 +16,6 @@ import { getOrCreateSampleFile, SAMPLE_CATALOG } from './src/server/samples';
 import { readStats, recordConversionStat } from './src/server/stats';
 import { getPlatformSettings, updatePlatformSettings } from './src/server/settings';
 import {
-  recordConversionEvent,
   recordActiveConversionStart,
   recordActiveConversionEnd,
   getActiveConversions,
@@ -30,13 +29,9 @@ import {
 import { checkEngineHealth } from './src/server/engineHealth';
 import { EmailDeliveryNotConfiguredError, sendContactEmail } from './src/server/mailer';
 import { captureWebsiteToFile } from './src/server/websiteScreenshot';
-import { recordAdEvent, getAdMetricsSummary } from './src/server/adsTracker';
+import { getAdMetricsSummary } from './src/server/adsTracker';
 import {
-  detectSearchCrawler,
   getVisitorTelemetryPayload,
-  recordCrawlerHit,
-  recordOnSiteSearchKeyword,
-  recordVisitorHit,
 } from './src/server/visitorAnalytics';
 import {
   getIndexNowKey,
@@ -100,6 +95,7 @@ import {
   buildWebManifest,
   injectSeoIntoHtml,
   resolveAppRoute,
+  resolveSiteOrigin,
 } from './src/utils/seo';
 
 
@@ -190,6 +186,51 @@ function buildInlineDataBase64(filePath: string, sizeBytes: number): string | un
   } catch {
     return undefined;
   }
+}
+
+function sendBrowserConversionResult(
+  res: express.Response,
+  next: express.NextFunction,
+  job: JobRecord,
+  inputSizeBytes: number
+) {
+  const isServerless = process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME;
+  if (isServerless && job.sizeBytes > 4_500_000) {
+    fs.rmSync(job.workDir, { recursive: true, force: true });
+    return res.status(413).json({
+      error: 'The converted file exceeds the server response limit. Try smaller inputs or a browser-supported format.',
+    });
+  }
+
+  const metadata = {
+    inputFilename: job.inputFilename,
+    inputFormat: job.inputFormat,
+    inputSizeBytes,
+    outputFilename: job.outputFilename,
+    outputFormat: job.outputFormat,
+    mimeType: job.mimeType,
+    sizeBytes: job.sizeBytes,
+    engineUsed: job.engineUsed,
+    durationMs: job.durationMs,
+  };
+  res.set({
+    'Cache-Control': 'private, no-store',
+    'Content-Type': job.mimeType,
+    'Content-Disposition': formatContentDisposition('attachment', job.outputFilename),
+    'X-Conversion-Result': encodeURIComponent(JSON.stringify(metadata)),
+  });
+  const cleanup = () => fs.rmSync(job.workDir, { recursive: true, force: true });
+  res.sendFile(job.outputPath, { acceptRanges: false, lastModified: false, cacheControl: false }, (error) => {
+    cleanup();
+    if (!error || res.destroyed) return;
+    if (!res.headersSent) {
+      res.removeHeader('X-Conversion-Result');
+      res.removeHeader('Content-Disposition');
+      next(error);
+      return;
+    }
+    res.destroy(error);
+  });
 }
 
 function getRetentionMs(): number {
@@ -384,7 +425,7 @@ export async function createApp(): Promise<express.Express> {
   const verifiedUsers = new WeakMap<express.Request, Awaited<ReturnType<typeof getVerifiedSupabaseUser>>>();
   app.use(async (req, _res, next) => {
     const token = req.headers.authorization?.startsWith('Bearer ') ? req.headers.authorization.slice(7).trim() : '';
-    if (req.path.startsWith('/api/') && !req.path.startsWith('/api/admin/') &&
+    if (req.path.startsWith('/api/') &&
         token && token.split('.').length === 3 && req.path !== '/api/auth/logout') {
       try { verifiedUsers.set(req, await getVerifiedSupabaseUser(token)); } catch { /* Fail closed. */ }
     }
@@ -503,7 +544,7 @@ export async function createApp(): Promise<express.Express> {
   });
 
   // Main interactive upload + conversion endpoint
-  app.post('/api/convert', upload.single('file'), async (req, res) => {
+  app.post('/api/convert', upload.single('file'), async (req, res, next) => {
     const jobId = uuidv4();
     const workDir = path.join(JOB_ROOT, jobId);
     fs.mkdirSync(workDir, { recursive: true });
@@ -561,16 +602,6 @@ export async function createApp(): Promise<express.Express> {
       const durationMs = result.durationMs || (Date.now() - startTime);
       const stats = recordConversionStat(file.size);
       const authUser = getAuthUser(req);
-      recordConversionEvent({
-        fromFormat: fromExt,
-        toFormat: toExt,
-        sizeBytes: file.size,
-        success: true,
-        durationMs,
-        engineUsed: result.engineUsed,
-        isGuest: !authUser,
-        userId: authUser?.id,
-      });
       if (authUser) {
         try {
           recordUserConversion(authUser.id, {
@@ -603,7 +634,8 @@ export async function createApp(): Promise<express.Express> {
         createdAt: now,
         expiresAt: now + getRetentionMs(),
       };
-      saveJobRecord(job);
+      const returnFile = req.get('X-Conversion-Response') === 'file';
+      if (!returnFile) saveJobRecord(job);
 
       if (authUser) {
         dispatchUserWebhooks(authUser.id, 'job.finished', {
@@ -615,6 +647,7 @@ export async function createApp(): Promise<express.Express> {
         });
       }
 
+      if (returnFile) return sendBrowserConversionResult(res, next, job, file.size);
       const inlineDataBase64 = buildInlineDataBase64(job.outputPath, job.sizeBytes);
       return res.json({
         jobId: job.id,
@@ -643,17 +676,6 @@ export async function createApp(): Promise<express.Express> {
       const toExt = normalizeExtension(
         String(req.body?.toFormat || req.body?.to || req.body?.output_format || '')
       );
-      recordConversionEvent({
-        fromFormat: fromExt || 'UNKNOWN',
-        toFormat: toExt || 'UNKNOWN',
-        sizeBytes: req.file?.size || 0,
-        success: false,
-        durationMs: 150,
-        engineUsed: 'converter',
-        errorReason: (err as Error).message,
-        isGuest: !authUser,
-        userId: authUser?.id,
-      });
       if (authUser) {
         try {
           const originalName = req.file
@@ -691,7 +713,7 @@ export async function createApp(): Promise<express.Express> {
   });
 
   // Merge 2+ PDF files into a single PDF document
-  app.post('/api/merge-pdf', upload.array('files', 20), async (req, res) => {
+  app.post('/api/merge-pdf', upload.array('files', 20), async (req, res, next) => {
     const jobId = uuidv4();
     const workDir = path.join(JOB_ROOT, jobId);
     fs.mkdirSync(workDir, { recursive: true });
@@ -742,16 +764,6 @@ export async function createApp(): Promise<express.Express> {
 
       const stat = fs.statSync(outputPath);
       const stats = recordConversionStat(totalInputBytes);
-      recordConversionEvent({
-        fromFormat: 'PDF',
-        toFormat: 'PDF',
-        sizeBytes: stat.size,
-        success: true,
-        durationMs: Date.now() - start,
-        engineUsed: 'pdf-lib',
-        isGuest: !getAuthUser(req),
-        userId: getAuthUser(req)?.id,
-      });
       const now = Date.now();
       const job: JobRecord = {
         id: jobId,
@@ -769,7 +781,9 @@ export async function createApp(): Promise<express.Express> {
         createdAt: now,
         expiresAt: now + getRetentionMs(),
       };
-      saveJobRecord(job);
+      const returnFile = req.get('X-Conversion-Response') === 'file';
+      if (!returnFile) saveJobRecord(job);
+      if (returnFile) return sendBrowserConversionResult(res, next, job, totalInputBytes);
       const inlineDataBase64 = buildInlineDataBase64(job.outputPath, job.sizeBytes);
 
       return res.json({
@@ -790,17 +804,6 @@ export async function createApp(): Promise<express.Express> {
         stats,
       });
     } catch (err) {
-      recordConversionEvent({
-        fromFormat: 'PDF',
-        toFormat: 'PDF',
-        sizeBytes: 0,
-        success: false,
-        durationMs: 100,
-        engineUsed: 'pdf-lib',
-        errorReason: (err as Error).message,
-        isGuest: !getAuthUser(req),
-        userId: getAuthUser(req)?.id,
-      });
       for (const f of uploadedFiles) {
         if (f.path) fs.rmSync(f.path, { force: true });
       }
@@ -810,7 +813,7 @@ export async function createApp(): Promise<express.Express> {
   });
 
   // Convert directly from URL
-  app.post(['/api/convert/url', '/api/convert-url'], async (req, res) => {
+  app.post(['/api/convert/url', '/api/convert-url'], async (req, res, next) => {
     const jobId = uuidv4();
     const workDir = path.join(JOB_ROOT, jobId);
     fs.mkdirSync(workDir, { recursive: true });
@@ -848,16 +851,6 @@ export async function createApp(): Promise<express.Express> {
 
       const authUser = getAuthUser(req);
       const stats = recordConversionStat(inputSize);
-      recordConversionEvent({
-        fromFormat: fromExt,
-        toFormat: toExt,
-        sizeBytes: inputSize,
-        success: true,
-        durationMs: result.durationMs,
-        engineUsed: result.engineUsed,
-        isGuest: !authUser,
-        userId: authUser?.id,
-      });
       if (authUser) {
         try {
           recordUserConversion(authUser.id, {
@@ -897,7 +890,9 @@ export async function createApp(): Promise<express.Express> {
         createdAt: now,
         expiresAt: now + getRetentionMs(),
       };
-      saveJobRecord(job);
+      const returnFile = req.get('X-Conversion-Response') === 'file';
+      if (!returnFile) saveJobRecord(job);
+      if (returnFile) return sendBrowserConversionResult(res, next, job, inputSize);
       const inlineDataBase64 = buildInlineDataBase64(job.outputPath, job.sizeBytes);
 
       return res.json({
@@ -919,17 +914,6 @@ export async function createApp(): Promise<express.Express> {
       });
     } catch (err) {
       recordActiveConversionEnd(jobId);
-      recordConversionEvent({
-        fromFormat: 'URL',
-        toFormat: normalizeExtension(String(req.body?.toFormat || 'UNKNOWN')) || 'UNKNOWN',
-        sizeBytes: 0,
-        success: false,
-        durationMs: 200,
-        engineUsed: 'converter',
-        errorReason: (err as Error).message,
-        isGuest: !getAuthUser(req),
-        userId: getAuthUser(req)?.id,
-      });
       fs.rmSync(workDir, { recursive: true, force: true });
       return res.status(422).json({ error: (err as Error).message || 'URL import/conversion failed.' });
     }
@@ -1008,16 +992,6 @@ export async function createApp(): Promise<express.Express> {
 
       const authUser = getAuthUser(req);
       recordConversionStat(inputSize);
-      recordConversionEvent({
-        fromFormat: fromExt,
-        toFormat: outputFormat,
-        sizeBytes: inputSize,
-        success: true,
-        durationMs: result.durationMs,
-        engineUsed: result.engineUsed,
-        isGuest: !authUser,
-        userId: authUser?.id,
-      });
       if (authUser) {
         try {
           recordUserConversion(authUser.id, {
@@ -1136,17 +1110,6 @@ export async function createApp(): Promise<express.Express> {
     } catch (err) {
       recordActiveConversionEnd(jobId);
       const authUser = getAuthUser(req);
-      recordConversionEvent({
-        fromFormat: 'URL',
-        toFormat: 'JOB',
-        sizeBytes: 0,
-        success: false,
-        durationMs: 200,
-        engineUsed: 'v2-pipeline',
-        errorReason: (err as Error).message,
-        isGuest: !authUser,
-        userId: authUser?.id,
-      });
       if (authUser) {
         try {
           recordUserConversion(authUser.id, {
@@ -1297,24 +1260,7 @@ export async function createApp(): Promise<express.Express> {
     }
   });
 
-  function getRequestOrigin(req: express.Request): string {
-    const proto = req.get('x-forwarded-proto')?.split(',')[0]?.trim() || req.protocol || 'https';
-    const host = req.get('x-forwarded-host')?.split(',')[0]?.trim() || req.get('host');
-    const envOrigin = process.env.SITE_URL || process.env.APP_URL;
-    if (host) {
-      const hostOnly = host.split(':')[0]?.toLowerCase() || '';
-      const isInternalHost =
-        hostOnly === '0.0.0.0' || hostOnly === '127.0.0.1' || hostOnly === 'localhost';
-      if (isInternalHost && envOrigin && envOrigin !== 'MY_APP_URL' && !envOrigin.includes('localhost')) {
-        return envOrigin.replace(/\/+$/, '');
-      }
-      return `${proto}://${host}`;
-    }
-    if (envOrigin && envOrigin !== 'MY_APP_URL') {
-      return envOrigin.replace(/\/+$/, '');
-    }
-    return 'https://www.convertb.com';
-  }
+  const siteOrigin = resolveSiteOrigin(process.env.SITE_URL || process.env.APP_URL);
 
   function getAuthUser(req: express.Request) {
     const user = verifiedUsers.get(req);
@@ -1684,7 +1630,17 @@ export async function createApp(): Promise<express.Express> {
     return '';
   }
 
-  function getAdminSessionFromReq(req: express.Request): AdminSessionRecord | null {
+  const adminSupabaseIds = new Set(
+    (process.env.ADMIN_SUPABASE_USER_IDS || '').split(',').map((id) => id.trim()).filter(Boolean)
+  );
+  type AdminIdentity = AdminSessionRecord | { username: string; mode: 'supabase' };
+
+  function getAdminSessionFromReq(req: express.Request): AdminIdentity | null {
+    const verifiedUser = verifiedUsers.get(req);
+    if (verifiedUser && verifiedUser.id.startsWith('supa_') &&
+        adminSupabaseIds.has(verifiedUser.id.slice('supa_'.length))) {
+      return { username: verifiedUser.username, mode: 'supabase' };
+    }
     const token = extractAdminTokenFromReq(req);
     return getAdminSession(token);
   }
@@ -1698,15 +1654,23 @@ export async function createApp(): Promise<express.Express> {
     if (!session) {
       return res.status(401).json({ error: 'Administrator sign-in required.' });
     }
-    (req as express.Request & { adminSession?: AdminSessionRecord }).adminSession = session;
+    (req as express.Request & { adminSession?: AdminIdentity }).adminSession = session;
     return next();
   }
 
+  const allowLocalAdminSetup = process.env.NODE_ENV === 'development' &&
+    !process.env.VERCEL && !process.env.AWS_LAMBDA_FUNCTION_NAME;
+  app.use('/api/admin', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
+
   app.get('/api/admin/auth/status', (req, res) => {
     const session = getAdminSessionFromReq(req);
-    const mode = getAdminAuthMode();
+    const mode = session?.mode ?? getAdminAuthMode();
     return res.json({
       mode,
+      setupAllowed: allowLocalAdminSetup && mode === 'unclaimed',
       authenticated: Boolean(session),
       username: session?.username || null,
       defaultUsername: mode === 'unclaimed' ? getAdminDefaultUsernameHint() : 'admin',
@@ -1714,6 +1678,9 @@ export async function createApp(): Promise<express.Express> {
   });
 
   app.post('/api/admin/auth/setup', (req, res) => {
+    if (!allowLocalAdminSetup) {
+      return res.status(403).json({ error: 'Administrator setup is disabled on this deployment.' });
+    }
     try {
       const { username, password } = req.body as { username?: string; password?: string };
       const result = claimAdminCredentials(username, password);
@@ -1763,6 +1730,9 @@ export async function createApp(): Promise<express.Express> {
   });
 
   app.post('/api/admin/auth/password', requireAdmin, (req, res) => {
+    if (getAdminSessionFromReq(req)?.mode === 'supabase') {
+      return res.status(403).json({ error: 'Manage your password through your account provider.' });
+    }
     try {
       const { currentPassword, newPassword, newUsername } = req.body as {
         currentPassword?: string;
@@ -1777,68 +1747,9 @@ export async function createApp(): Promise<express.Express> {
     }
   });
 
-  // Public 1st-party ad impression & click tracking endpoint
-  app.post('/api/ads/event', (req, res) => {
-    const { slot, type } = req.body as { slot?: 'header' | 'footer' | 'sidebar'; type?: 'impression' | 'click' };
-    if (slot && (slot === 'header' || slot === 'footer' || slot === 'sidebar') && (type === 'impression' || type === 'click')) {
-      const record = recordAdEvent(slot, type);
-      return res.json({ success: true, eventId: record.id });
-    }
-    return res.status(400).json({ error: 'Valid slot and type required.' });
-  });
-
-  // Public Google-compliant privacy-first 1st-party visitor analytics endpoint (no raw IP saved, honors DNT/GPC)
-  app.post('/api/analytics/visit', (req, res) => {
-    const body = (req.body || {}) as {
-      path?: string;
-      entryPath?: string;
-      referrer?: string;
-      acceptLanguage?: string;
-      timezoneRegion?: string;
-      viewportClass?: 'desktop' | 'tablet' | 'mobile';
-      utmSource?: string;
-      utmMedium?: string;
-      utmCampaign?: string;
-      utmTerm?: string;
-      urlQuery?: string;
-      optedOut?: boolean;
-    };
-    const pathVal = typeof body.path === 'string' ? body.path : '/';
-    if (pathVal.startsWith('/admin')) {
-      return res.json({ recorded: false, ignored: 'admin-route' });
-    }
-    const viewport =
-      body.viewportClass === 'desktop' || body.viewportClass === 'tablet' || body.viewportClass === 'mobile'
-        ? body.viewportClass
-        : undefined;
-    const outcome = recordVisitorHit({
-      path: pathVal,
-      entryPath: typeof body.entryPath === 'string' ? body.entryPath : undefined,
-      referrer: typeof body.referrer === 'string' ? body.referrer : undefined,
-      selfHost: req.get('host') || undefined,
-      headers: req.headers,
-      userAgent: req.get('user-agent') || undefined,
-      clientIp: req.ip || req.socket.remoteAddress || undefined,
-      acceptLanguage: typeof body.acceptLanguage === 'string' ? body.acceptLanguage : undefined,
-      timezoneRegion: typeof body.timezoneRegion === 'string' ? body.timezoneRegion : undefined,
-      viewportClass: viewport,
-      utmSource: typeof body.utmSource === 'string' ? body.utmSource : undefined,
-      utmMedium: typeof body.utmMedium === 'string' ? body.utmMedium : undefined,
-      utmCampaign: typeof body.utmCampaign === 'string' ? body.utmCampaign : undefined,
-      utmTerm: typeof body.utmTerm === 'string' ? body.utmTerm : undefined,
-      urlQuery: typeof body.urlQuery === 'string' ? body.urlQuery : undefined,
-      optedOut: Boolean(body.optedOut),
-    });
-    return res.json({ success: true, ...outcome });
-  });
-
-  app.post('/api/analytics/search', (req, res) => {
-    const body = (req.body || {}) as { query?: string; optedOut?: boolean };
-    if (typeof body.query !== 'string') {
-      return res.status(400).json({ error: 'Search query string required.' });
-    }
-    const recorded = recordOnSiteSearchKeyword(body.query, req.headers, Boolean(body.optedOut));
-    return res.json({ success: true, recorded });
+  // Accept stale client requests without retaining telemetry.
+  app.post(['/api/ads/event', '/api/analytics/visit', '/api/analytics/search'], (_req, res) => {
+    return res.json({ success: true, recorded: false });
   });
 
   app.get('/api/admin/engines/health', requireAdmin, async (_req, res) => {
@@ -1942,9 +1853,9 @@ export async function createApp(): Promise<express.Express> {
     }
 
     const visitorTelemetry = getVisitorTelemetryPayload();
-    const origin = getRequestOrigin(req);
+    const origin = siteOrigin;
     const sitemapXml = buildSitemapXml(origin);
-    const indexedUrlCount = (sitemapXml.match(/<loc>/g) || []).length;
+    const sitemapUrlCount = (sitemapXml.match(/<loc>/g) || []).length;
     const indexHtmlRaw = fs.existsSync(path.resolve(process.cwd(), 'index.html'))
       ? fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8')
       : '';
@@ -1976,7 +1887,7 @@ export async function createApp(): Promise<express.Express> {
       feedbackSummary: getFeedbackSummary(),
       seoAudit: {
         origin,
-        indexedUrlCount,
+        sitemapUrlCount,
         hasGoogleVerification,
         hasOgImage,
         hasRobotsTxt: true,
@@ -1993,7 +1904,7 @@ export async function createApp(): Promise<express.Express> {
 
   app.post('/api/admin/seo/push-crawlers', requireAdmin, async (req, res) => {
     try {
-      const origin = getRequestOrigin(req);
+      const origin = siteOrigin;
       const report = await pushCrawlersNow(origin);
       return res.json({ success: true, report });
     } catch (err) {
@@ -2006,7 +1917,7 @@ export async function createApp(): Promise<express.Express> {
   });
 
   app.patch('/api/admin/users/:id', requireAdmin, (req, res) => {
-    const session = (req as express.Request & { adminSession?: AdminSessionRecord }).adminSession!;
+    const session = (req as express.Request & { adminSession?: AdminIdentity }).adminSession!;
     const actorId = `admin:${session.username}`;
     const targetId = req.params.id;
     try {
@@ -2031,7 +1942,7 @@ export async function createApp(): Promise<express.Express> {
   });
 
   app.delete('/api/admin/users/:id', requireAdmin, (req, res) => {
-    const session = (req as express.Request & { adminSession?: AdminSessionRecord }).adminSession!;
+    const session = (req as express.Request & { adminSession?: AdminIdentity }).adminSession!;
     try {
       deleteUserByAdmin(`admin:${session.username}`, req.params.id);
       return res.json({ success: true });
@@ -2106,7 +2017,7 @@ export async function createApp(): Promise<express.Express> {
   });
 
   app.patch('/api/admin/settings', requireAdmin, (req, res) => {
-    const session = (req as express.Request & { adminSession?: AdminSessionRecord }).adminSession!;
+    const session = (req as express.Request & { adminSession?: AdminIdentity }).adminSession!;
     const settings = updatePlatformSettings(
       {
         ...(req.body?.maxUploadMb !== undefined ? { maxUploadMb: req.body.maxUploadMb } : {}),
@@ -2130,20 +2041,16 @@ export async function createApp(): Promise<express.Express> {
   });
 
   app.get(['/robots.txt', '/robots.txt/'], (req, res) => {
-    const bot = detectSearchCrawler(req.get('user-agent'));
-    if (bot) recordCrawlerHit(bot, '/robots.txt', 200);
     res
       .status(200)
       .set({
         'Content-Type': 'text/plain; charset=utf-8',
         'Cache-Control': 'public, max-age=3600',
       })
-      .send(buildRobotsTxt(getRequestOrigin(req)));
+      .send(buildRobotsTxt(siteOrigin));
   });
 
   app.get(['/llms.txt', '/llms.txt/', '/.well-known/llms.txt'], (req, res) => {
-    const bot = detectSearchCrawler(req.get('user-agent'));
-    if (bot) recordCrawlerHit(bot, req.path, 200);
     res
       .status(200)
       .set({
@@ -2151,12 +2058,10 @@ export async function createApp(): Promise<express.Express> {
         'X-Robots-Tag': 'all',
         'Cache-Control': 'public, max-age=3600',
       })
-      .send(buildLlmsTxt(getRequestOrigin(req)));
+      .send(buildLlmsTxt(siteOrigin));
   });
 
   app.get(['/llms-full.txt', '/llms-full.txt/'], (req, res) => {
-    const bot = detectSearchCrawler(req.get('user-agent'));
-    if (bot) recordCrawlerHit(bot, '/llms-full.txt', 200);
     res
       .status(200)
       .set({
@@ -2164,12 +2069,10 @@ export async function createApp(): Promise<express.Express> {
         'X-Robots-Tag': 'all',
         'Cache-Control': 'public, max-age=3600',
       })
-      .send(buildLlmsFullTxt(getRequestOrigin(req)));
+      .send(buildLlmsFullTxt(siteOrigin));
   });
 
   app.get(['/feed.xml', '/rss.xml', '/feed.xml/'], (req, res) => {
-    const bot = detectSearchCrawler(req.get('user-agent'));
-    if (bot) recordCrawlerHit(bot, req.path, 200);
     res
       .status(200)
       .set({
@@ -2177,14 +2080,12 @@ export async function createApp(): Promise<express.Express> {
         'X-Robots-Tag': 'all',
         'Cache-Control': 'public, max-age=3600',
       })
-      .send(buildRssFeedXml(getRequestOrigin(req)));
+      .send(buildRssFeedXml(siteOrigin));
   });
 
   app.get('/:key.txt', (req, res, next) => {
     const expectedKey = getIndexNowKey();
     if (req.params.key === expectedKey) {
-      const bot = detectSearchCrawler(req.get('user-agent'));
-      if (bot) recordCrawlerHit(bot, req.path, 200);
       return res
         .status(200)
         .set({ 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' })
@@ -2200,7 +2101,7 @@ export async function createApp(): Promise<express.Express> {
         'Content-Type': 'application/manifest+json; charset=utf-8',
         'Cache-Control': 'public, max-age=3600',
       })
-      .send(buildWebManifest(getRequestOrigin(req)));
+      .send(buildWebManifest(siteOrigin));
   });
 
   app.get(['/sitemap', '/sitemap/'], (_req, res) => {
@@ -2208,8 +2109,6 @@ export async function createApp(): Promise<express.Express> {
   });
 
   app.get(['/sitemap.xml', '/sitemap.xml/', '/sitemap_index.xml'], (req, res) => {
-    const bot = detectSearchCrawler(req.get('user-agent'));
-    if (bot) recordCrawlerHit(bot, '/sitemap.xml', 200);
     res
       .status(200)
       .set({
@@ -2219,7 +2118,7 @@ export async function createApp(): Promise<express.Express> {
         'Cache-Control': 'public, max-age=3600',
       })
       // Do not emit a fresh lastmod for every URL on every request; content-level edit dates are not tracked.
-      .send(buildSitemapXml(getRequestOrigin(req), { includeLastmod: false }));
+      .send(buildSitemapXml(siteOrigin, { includeLastmod: false }));
   });
 
   app.get(/^\/blog-cover\/([a-z0-9._-]+)\.png$/i, (req, res) => {
@@ -2270,7 +2169,7 @@ export async function createApp(): Promise<express.Express> {
         const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
         const searchIndex = req.originalUrl.indexOf('?');
         const search = searchIndex !== -1 ? req.originalUrl.slice(searchIndex) : '';
-        const origin = getRequestOrigin(req);
+        const origin = siteOrigin;
         const route = resolveAppRoute(req.path, search);
         const seo = buildSeoMetadata(route, origin);
         const previewDeployment = process.env.VERCEL_ENV === 'preview';
@@ -2289,8 +2188,6 @@ export async function createApp(): Promise<express.Express> {
           ].join(', ');
         }
         const statusCode = route.kind === 'home' && route.isFallback ? 404 : 200;
-        const bot = detectSearchCrawler(req.get('user-agent'));
-        if (bot) recordCrawlerHit(bot, req.path, statusCode);
         return res.status(statusCode).set(headers).end(html);
       } catch (err) {
         return next(err);
@@ -2329,7 +2226,7 @@ export async function createApp(): Promise<express.Express> {
         const rawHtml = readProdHtmlTemplate();
         const searchIndex = req.originalUrl.indexOf('?');
         const search = searchIndex !== -1 ? req.originalUrl.slice(searchIndex) : '';
-        const origin = getRequestOrigin(req);
+        const origin = siteOrigin;
         const route = resolveAppRoute(req.path, search);
         const seo = buildSeoMetadata(route, origin);
         const previewDeployment = process.env.VERCEL_ENV === 'preview';
@@ -2351,8 +2248,6 @@ export async function createApp(): Promise<express.Express> {
           ].join(', ');
         }
         const statusCode = route.kind === 'home' && route.isFallback ? 404 : 200;
-        const bot = detectSearchCrawler(req.get('user-agent'));
-        if (bot) recordCrawlerHit(bot, req.path, statusCode);
         return res.status(statusCode).set(headers).end(html);
       } catch (err) {
         return next(err);

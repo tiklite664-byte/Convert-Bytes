@@ -322,7 +322,7 @@ test('home SERP metadata emits WebSite, SiteNavigationElement sitelinks, og:imag
   assert.equal(rendered.includes('<meta property="og:image:height" content="630" />'), true);
   assert.equal(rendered.includes('<a href="/jfif-to-jpg">JFIF to JPG Converter</a>'), true);
   assert.equal(rendered.includes('<a href="/mp4-to-mp3">MP4 to MP3 Converter</a>'), true);
-  assert.equal(rendered.includes('<h1>Convert Any File</h1>'), true);
+  assert.match(rendered, /<div id="root"><\/div><!--SSR_SHELL_START--><noscript>[\s\S]+<h1>Convert Any File<\/h1>[\s\S]+<\/noscript>/);
   assert.equal(rendered.includes('Frequently Asked Questions'), true);
 
   const cadMeta = buildSeoMetadata(resolveAppRoute('/cad-converter'), 'https://example.com');

@@ -12,6 +12,7 @@ import {
   buildWebManifest,
   injectSeoIntoHtml,
   resolveAppRoute,
+  resolveSiteOrigin,
 } from './src/utils/seo';
 
 function emitSeoFilesPlugin(): Plugin {
@@ -21,7 +22,7 @@ function emitSeoFilesPlugin(): Plugin {
     closeBundle() {
       const distDir = path.resolve(__dirname, 'dist');
       if (!fs.existsSync(distDir)) return;
-      const origin = process.env.SITE_URL || 'https://www.convertb.com';
+      const origin = resolveSiteOrigin(process.env.SITE_URL || process.env.APP_URL);
       const distIndexPath = path.join(distDir, 'index.html');
       if (fs.existsSync(distIndexPath)) {
         const rawBuiltHtml = fs.readFileSync(distIndexPath, 'utf8');

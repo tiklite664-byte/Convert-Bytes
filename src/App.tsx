@@ -1,3 +1,4 @@
+import { readConversionResponse, type ConversionResponse } from './utils/conversionResponse';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiExplorerModal } from './components/ApiExplorerModal';
 import type { StandaloneAdminSession } from './components/AdminDashboard';
@@ -147,13 +148,6 @@ export default function App() {
     }
   });
   const [authNotice, setAuthNotice] = useState<string>(initialState.notice);
-  const [privacyNoticeDone, setPrivacyNoticeDone] = useState<boolean>(() => {
-    try {
-      return typeof window !== 'undefined' && Boolean(localStorage.getItem('cc_privacy_notice'));
-    } catch {
-      return true;
-    }
-  });
   const [publicConfig, setPublicConfig] = useState<{
     maxUploadMb: number;
     serverUploadMaxMb?: number;
@@ -291,9 +285,38 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleAdminLogout = useCallback(async () => {
+  useEffect(() => {
+    if (!currentUser) {
+      setAdminSession((session) => session?.mode === 'supabase' ? null : session);
+      return;
+    }
+    if (route.kind !== 'info' || route.page !== 'admin') return;
+    const token = localStorage.getItem('cc_token');
+    if (!token) return;
+    const controller = new AbortController();
+    fetch('/api/admin/auth/status', {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
+    }).then(async (response) => {
+      if (!response.ok) return;
+      const status = await response.json();
+      if (!controller.signal.aborted && status.authenticated && status.mode === 'supabase') {
+        setAdminSession((session) => session && session.mode !== 'supabase'
+          ? session : { token, username: status.username, mode: 'supabase' });
+      } else if (!controller.signal.aborted) {
+        setAdminSession((session) => session?.mode === 'supabase' ? null : session);
+      }
+    }).catch(() => {});
+    return () => controller.abort();
+  }, [route.path, currentUser]);
+
+  const handleAdminLogout = async () => {
     const tok = adminSession?.token;
     setAdminSession(null);
+    if (adminSession?.mode === 'supabase') {
+      await handleLogout();
+      return;
+    }
     if (tok) {
       try {
         await fetch('/api/admin/auth/logout', {
@@ -304,13 +327,11 @@ export default function App() {
         // non-fatal
       }
     }
-  }, [adminSession]);
+  };
 
   const seo = useMemo(() => {
-    let origin = typeof window !== 'undefined' ? window.location.origin : 'https://www.convertb.com';
-    if (typeof window !== 'undefined' && window.location.hostname.toLowerCase() === 'convertb.com') {
-      origin = 'https://www.convertb.com';
-    }
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    const origin = canonical ? new URL(canonical.href).origin : window.location.origin;
     return buildSeoMetadata(route, origin);
   }, [route]);
 
@@ -344,32 +365,6 @@ export default function App() {
   }, [refreshStats, refreshPublicConfig]);
 
   useEffect(() => {
-    if (publicConfig?.adsEnabled) {
-      if (publicConfig.headerAdHtml) {
-        void fetch('/api/ads/event', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ slot: 'header', type: 'impression' }),
-        }).catch(() => {});
-      }
-      if (publicConfig.footerAdHtml) {
-        void fetch('/api/ads/event', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ slot: 'footer', type: 'impression' }),
-        }).catch(() => {});
-      }
-      if (publicConfig.sidebarAdHtml) {
-        void fetch('/api/ads/event', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ slot: 'sidebar', type: 'impression' }),
-        }).catch(() => {});
-      }
-    }
-  }, [publicConfig?.adsEnabled, publicConfig?.headerAdHtml, publicConfig?.footerAdHtml, publicConfig?.sidebarAdHtml]);
-
-  useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
     try {
       localStorage.setItem('cc_theme_preference', darkMode ? 'dark' : 'light');
@@ -387,65 +382,6 @@ export default function App() {
   }, [localModeEnabled]);
 
   // Google-compliant, zero-fingerprinting 1st-party page visit analytics (respects DNT, GPC, and opt-out)
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (route.kind === 'info' && (route.page === 'admin' || route.page === 'dashboard')) return;
-    const currentPath = window.location.pathname || '/';
-    let entryPath = currentPath;
-    try {
-      const savedEntry = sessionStorage.getItem('cc_entry_path');
-      if (savedEntry) {
-        entryPath = savedEntry;
-      } else {
-        sessionStorage.setItem('cc_entry_path', currentPath);
-      }
-    } catch {
-      // ignore storage errors
-    }
-
-    const params = new URLSearchParams(window.location.search);
-    const width = window.innerWidth;
-    const viewportClass: 'desktop' | 'tablet' | 'mobile' =
-      width >= 1024 ? 'desktop' : width >= 640 ? 'tablet' : 'mobile';
-
-    // Analytics is opt-in: no visit data is recorded until the visitor accepts.
-    let optedOut = true;
-    try {
-      optedOut = localStorage.getItem('cc_privacy_notice') !== 'accepted' ||
-        localStorage.getItem('cc_analytics_optout') === '1' ||
-        navigator.doNotTrack === '1' ||
-        Boolean((navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl);
-    } catch {
-      optedOut = true;
-    }
-
-    let timezoneRegion: string | undefined;
-    try {
-      timezoneRegion = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    } catch {
-      timezoneRegion = undefined;
-    }
-
-    void fetch('/api/analytics/visit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        path: currentPath,
-        entryPath,
-        referrer: document.referrer || undefined,
-        acceptLanguage: navigator.language || undefined,
-        timezoneRegion,
-        viewportClass,
-        utmSource: params.get('utm_source') || undefined,
-        utmMedium: params.get('utm_medium') || undefined,
-        utmCampaign: params.get('utm_campaign') || undefined,
-        utmTerm: params.get('utm_term') || undefined,
-        urlQuery: params.get('q') || params.get('query') || undefined,
-        optedOut,
-      }),
-    }).catch(() => {});
-  }, [route.path, route.kind]);
-
   // Keep document <head> SEO tags, canonical link, and Schema.org JSON-LD synchronized on SPA navigation
   useEffect(() => {
     document.title = seo.title;
@@ -699,18 +635,15 @@ export default function App() {
       const token = typeof window !== 'undefined' ? localStorage.getItem('cc_token') : null;
       const resp = await fetch('/api/convert', {
         method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        headers: { 'X-Conversion-Response': 'file', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: formData,
       });
-      const data = await resp.json();
-      if (!resp.ok) {
-        throw new Error(data.error || 'Conversion failed.');
-      }
+      const data = await readConversionResponse(resp, 'Conversion failed.');
 
       if (item.inlineBlobUrl) {
         URL.revokeObjectURL(item.inlineBlobUrl);
       }
-      const blobUrl = createBlobUrlFromBase64(data.inlineDataBase64, data.mimeType);
+      const blobUrl = data.blobUrl || createBlobUrlFromBase64(data.inlineDataBase64, data.mimeType);
       handleUpdateItem(item.id, {
         status: 'finished',
         progress: 100,
@@ -727,11 +660,7 @@ export default function App() {
         inlineBlobUrl: blobUrl,
       });
 
-      if (data.stats) {
-        setStats(data.stats);
-      } else {
-        refreshStats();
-      }
+      refreshStats();
     } catch (err) {
       handleUpdateItem(item.id, {
         status: 'error',
@@ -893,23 +822,9 @@ export default function App() {
     }
   };
 
-  const handleUrlConverted = (result: {
-    jobId: string;
-    inputFilename: string;
-    inputFormat: string;
-    inputSizeBytes: number;
-    outputFilename: string;
-    outputFormat: string;
-    sizeBytes: number;
-    mimeType: string;
-    engineUsed: string;
-    durationMs: number;
-    downloadUrl: string;
-    previewUrl: string;
-    inlineDataBase64?: string;
-  }) => {
+  const handleUrlConverted = (result: ConversionResponse) => {
     const dummyFile = new File([], result.inputFilename);
-    const blobUrl = createBlobUrlFromBase64(result.inlineDataBase64, result.mimeType);
+    const blobUrl = result.blobUrl || createBlobUrlFromBase64(result.inlineDataBase64, result.mimeType);
     const newItem: QueueItem = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       file: dummyFile,
@@ -941,20 +856,22 @@ export default function App() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'X-Conversion-Response': 'file',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify({ url, toFormat, options }),
     });
-    const data = await resp.json();
-    if (!resp.ok) {
-      throw new Error(data.error || 'Website capture failed.');
-    }
+    const data = await readConversionResponse(resp, 'Website capture failed.');
     handleUrlConverted(data);
   };
 
   const handleMergePdfs = async () => {
     const pdfItems = queue.filter((q) => q.fromFormat === 'PDF' && q.file.size > 0);
     if (pdfItems.length < 2) return;
+    const maxUploadBytes = (publicConfig?.serverUploadMaxMb ?? publicConfig?.maxUploadMb ?? 150) * 1024 * 1024;
+    if (pdfItems.reduce((total, item) => total + item.file.size, 0) > maxUploadBytes) {
+      throw new Error('The combined PDF size exceeds the upload limit. Select smaller files.');
+    }
     const formData = new FormData();
     for (const item of pdfItems) {
       formData.append('files', item.file);
@@ -962,13 +879,10 @@ export default function App() {
     const token = typeof window !== 'undefined' ? localStorage.getItem('cc_token') : null;
     const resp = await fetch('/api/merge-pdf', {
       method: 'POST',
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      headers: { 'X-Conversion-Response': 'file', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: formData,
     });
-    const data = await resp.json();
-    if (!resp.ok) {
-      throw new Error(data.error || 'PDF merge failed.');
-    }
+    const data = await readConversionResponse(resp, 'PDF merge failed.');
     handleUrlConverted(data);
   };
 
@@ -1028,13 +942,6 @@ export default function App() {
 
       {publicConfig?.adsEnabled && publicConfig?.headerAdHtml && (
         <div
-          onClick={() => {
-            void fetch('/api/ads/event', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ slot: 'header', type: 'click' }),
-            }).catch(() => {});
-          }}
           className="w-full bg-neutral-100 dark:bg-[#1a1a1a] border-b border-neutral-200 dark:border-white/10 py-3 px-4 text-center overflow-x-auto cursor-pointer"
           dangerouslySetInnerHTML={{ __html: publicConfig.headerAdHtml }}
         />
@@ -1149,13 +1056,6 @@ export default function App() {
             {publicConfig?.adsEnabled && publicConfig?.sidebarAdHtml && (
               <div className="max-w-[1140px] mx-auto px-5 sm:px-8 pt-6">
                 <div
-                  onClick={() => {
-                    void fetch('/api/ads/event', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ slot: 'sidebar', type: 'click' }),
-                    }).catch(() => {});
-                  }}
                   className="w-full rounded-xl bg-neutral-100 dark:bg-[#1a1a1a] border border-neutral-200 dark:border-white/10 p-4 text-center overflow-x-auto cursor-pointer"
                   dangerouslySetInnerHTML={{ __html: publicConfig.sidebarAdHtml }}
                 />
@@ -1193,13 +1093,6 @@ export default function App() {
 
       {publicConfig?.adsEnabled && publicConfig?.footerAdHtml && (
         <div
-          onClick={() => {
-            void fetch('/api/ads/event', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ slot: 'footer', type: 'click' }),
-            }).catch(() => {});
-          }}
           className="w-full bg-neutral-100 dark:bg-[#1a1a1a] border-t border-neutral-200 dark:border-white/10 py-3 px-4 text-center overflow-x-auto cursor-pointer"
           dangerouslySetInnerHTML={{ __html: publicConfig.footerAdHtml }}
         />
@@ -1242,75 +1135,6 @@ export default function App() {
         <InfoModal type={activeModal} onClose={() => setActiveModal(null)} />
       )}
 
-      {!privacyNoticeDone &&
-        !(
-          route.kind === 'info' &&
-          (route.page === 'login' || route.page === 'register' || route.page === 'dashboard')
-        ) && (
-          <aside
-            aria-label="Privacy and cookie preferences"
-            className="fixed bottom-3 left-3 right-3 sm:left-auto sm:right-4 sm:max-w-md z-40 rounded-xl border border-neutral-200 dark:border-white/15 bg-white/95 dark:bg-[#191919]/95 backdrop-blur-md shadow-xl p-3.5 text-xs"
-          >
-            <div className="flex flex-col gap-2.5">
-              <p className="text-neutral-700 dark:text-neutral-300 leading-relaxed">
-                Optional analytics are off until you accept; no raw IPs or fingerprinting. Server files auto-delete in 15 min.{' '}
-                <a
-                  href="/privacy"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigateTo('/privacy');
-                  }}
-                  className="text-[#c84844] hover:underline font-medium"
-                >
-                  Privacy
-                </a>
-                {' · '}
-                <a
-                  href="/cookies"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigateTo('/cookies');
-                  }}
-                  className="text-[#c84844] hover:underline font-medium"
-                >
-                  Cookies
-                </a>
-              </p>
-              <div className="flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    try {
-                      localStorage.setItem('cc_analytics_optout', '1');
-                      localStorage.setItem('cc_privacy_notice', 'opted-out');
-                    } catch {
-                      // ignore
-                    }
-                    setPrivacyNoticeDone(true);
-                  }}
-                  className="px-3 py-1.5 rounded-md border border-neutral-300 dark:border-white/15 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-white/10 font-medium cursor-pointer"
-                >
-                  Opt Out
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    try {
-                      localStorage.setItem('cc_analytics_optout', '0');
-                      localStorage.setItem('cc_privacy_notice', 'accepted');
-                    } catch {
-                      // ignore
-                    }
-                    setPrivacyNoticeDone(true);
-                  }}
-                  className="px-3.5 py-1.5 rounded-md bg-[#b5302d] hover:bg-[#9c2724] text-white font-semibold cursor-pointer"
-                >
-                  Accept
-                </button>
-              </div>
-            </div>
-          </aside>
-        )}
     </div>
   );
 }

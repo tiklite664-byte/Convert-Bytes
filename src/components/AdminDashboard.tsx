@@ -48,7 +48,7 @@ const ADMIN_CATALOG_FALLBACK = getCatalogSummary();
 export interface StandaloneAdminSession {
   token: string;
   username: string;
-  mode: 'env' | 'claimed';
+  mode: 'env' | 'claimed' | 'supabase';
 }
 
 export interface AdminDashboardProps {
@@ -197,7 +197,7 @@ export interface CrawlerPushReport {
 
 export interface SeoAuditSummary {
   origin: string;
-  indexedUrlCount: number;
+  sitemapUrlCount: number;
   hasGoogleVerification: boolean;
   hasOgImage: boolean;
   hasRobotsTxt: boolean;
@@ -357,9 +357,10 @@ export function AdminGate({
         if (resp.ok) {
           const data = (await resp.json()) as {
             mode?: 'env' | 'claimed' | 'unclaimed';
-            defaultUsername?: string;
+            setupAllowed?: boolean;
           };
-          const resolvedMode = data.mode || 'claimed';
+          const resolvedMode = data.mode === 'unclaimed' && data.setupAllowed ? 'unclaimed' :
+            data.mode === 'env' ? 'env' : 'claimed';
           setAuthMode(resolvedMode);
           setUsername('');
           setPassword('');
@@ -541,7 +542,11 @@ export function AdminGate({
               </span>
             </button>
 
-            <div className="pt-2 text-center">
+            <div className="pt-2 flex flex-wrap justify-center gap-4">
+              <button type="button" onClick={() => onNavigate('/login')}
+                className="text-xs text-neutral-600 dark:text-neutral-300 hover:underline">
+                Sign in with Google or email
+              </button>
               <button
                 type="button"
                 onClick={() => onNavigate('/')}
@@ -2631,7 +2636,7 @@ export function AdminDashboard({
                         </p>
                       </div>
                       <span className="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold whitespace-nowrap shrink-0 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                        {overview?.seoAudit?.indexedUrlCount?.toLocaleString() || '2,000+'} Sitemap URLs
+                        {overview?.seoAudit?.sitemapUrlCount?.toLocaleString() ?? 'Unavailable'} Sitemap URLs
                       </span>
                     </div>
 
@@ -3144,14 +3149,14 @@ export function AdminDashboard({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h3 className="text-xs font-bold uppercase tracking-wider text-white">
-                          Live Ad Performance (1st-Party Telemetry)
+                          Ad Performance
                         </h3>
                         <p className="text-[11px] text-neutral-400 mt-0.5">
-                          Measured directly via /api/ads/event across active public placements
+                          Collection of ad events is disabled.
                         </p>
                       </div>
                       <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                        Tracking Active
+                        Tracking Disabled
                       </span>
                     </div>
 
@@ -3632,11 +3637,13 @@ export function AdminDashboard({
                       <span>Rotate Admin Password</span>
                     </h2>
                     <span className="text-[10px] font-mono text-neutral-500 uppercase">
-                      {adminSession.mode === 'env' ? 'Environment Managed' : 'Scrypt Hash'}
+                      {adminSession.mode === 'supabase' ? 'Supabase' : adminSession.mode === 'env' ? 'Environment Managed' : 'Scrypt Hash'}
                     </span>
                   </div>
 
-                  {adminSession.mode === 'env' ? (
+                  {adminSession.mode === 'supabase' ? (
+                    <p className="text-xs text-neutral-400">Manage your password through your account provider.</p>
+                  ) : adminSession.mode === 'env' ? (
                     <p className="text-xs text-neutral-400">
                       Credentials are configured via server environment variables (<code className="font-mono">ADMIN_USERNAME</code> / <code className="font-mono">ADMIN_PASSCODE</code>).
                     </p>

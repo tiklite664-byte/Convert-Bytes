@@ -1,3 +1,4 @@
+import { readConversionResponse, type ConversionResponse } from '../utils/conversionResponse';
 import { Globe, Loader2, X } from 'lucide-react';
 import { useState } from 'react';
 import { getFormatEntry, getSupportedTargets, normalizeExtension } from '../utils/conversionLogic';
@@ -5,21 +6,7 @@ import { getFormatEntry, getSupportedTargets, normalizeExtension } from '../util
 interface UrlImportModalProps {
   defaultTarget: string;
   onClose: () => void;
-  onConverted: (result: {
-    jobId: string;
-    inputFilename: string;
-    inputFormat: string;
-    inputSizeBytes: number;
-    outputFilename: string;
-    outputFormat: string;
-    sizeBytes: number;
-    mimeType: string;
-    engineUsed: string;
-    durationMs: number;
-    downloadUrl: string;
-    previewUrl: string;
-    inlineDataBase64?: string;
-  }) => void;
+  onConverted: (result: ConversionResponse) => void;
 }
 
 export function UrlImportModal({ defaultTarget, onClose, onConverted }: UrlImportModalProps) {
@@ -50,14 +37,12 @@ export function UrlImportModal({ defaultTarget, onClose, onConverted }: UrlImpor
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'X-Conversion-Response': 'file',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({ url: url.trim(), toFormat }),
       });
-      const data = await resp.json();
-      if (!resp.ok) {
-        throw new Error(data.error || 'URL import failed.');
-      }
+      const data = await readConversionResponse(resp, 'URL import failed.');
       onConverted(data);
       onClose();
     } catch (err) {

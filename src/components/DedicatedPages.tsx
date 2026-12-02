@@ -107,7 +107,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     title: '3. Data Deletion & Telemetry Storage',
     body: [
       'No permanent user document repository or background content indexing exists. A background sweeper inspects temporary job workspaces every 60 seconds and purges any expired artifacts exceeding the 15-minute retention window.',
-      'Optional first-party analytics are off until you accept the privacy notice. After consent, the service may retain page paths, referrer domains, approximate country, browser/device categories, language, campaign labels, and site-search terms for traffic and product reporting; raw IP addresses and uploaded file contents are not stored in those analytics. DNT, GPC, and the opt-out control disable visitor and search analytics. Because this workspace has no external security audit or commercial DPA, avoid uploading regulated or highly sensitive files.',
+      'Convert Bytes has disabled first-party collection of visit, on-site search, and ad-event records.',
     ],
   },
   {
@@ -127,7 +127,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     title: '5. Privacy-First Analytics, Advertising & Cookies',
     body: [
       'Convert Bytes strictly follows Google Search & Privacy guidelines: we do NOT run device fingerprinting (no Canvas, WebGL, or AudioContext fingerprinting), do NOT sell visitor profiles, and never store raw visitor IP addresses on disk.',
-      'Optional first-party analytics are off until you accept the privacy notice. After consent, page paths, referrer domains, approximate country, browser/device categories, language, campaign labels, and site-search terms may be retained for traffic and product reporting. A pseudonymous session hash rotates daily; raw IP addresses and uploaded file contents are not stored in visitor analytics. Browser Do Not Track (DNT: 1), Global Privacy Control (Sec-GPC: 1), and the opt-out control disable this analytics.',
+      'Convert Bytes has disabled first-party collection of visit, on-site search, and ad-event records.',
       'Advertising Disclosure: When advertising placements (such as Google AdSense) are enabled by the site administrator, third-party vendors including Google may use cookies to serve ads based on a user’s prior visits to this website or other websites. Users may opt out of personalized advertising by visiting Google Ads Settings (https://adssettings.google.com) or www.aboutads.info.',
       'Optional Accounts: You can convert files anonymously with zero signup. Your sign-in session is kept in this browser. Display name and conversion presets are saved only in this browser on this device; they are not synced, and clearing site data removes them. If you configure a webhook or use the REST API, its URL or API key is sent to our service for server-side authentication or delivery. Personal conversion history and file names are not stored in your account.',
     ],
@@ -136,7 +136,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     id: 'your-rights',
     title: '6. Your Rights & Support Requests',
     body: [
-      'Uploaded files cease to exist on disk within at most 15 minutes — or instantaneously upon clicking Delete. Signed-in users can log out at any time to revoke active session tokens, and any visitor can disable 1st-party analytics in one click at /cookies.',
+      'Uploaded files cease to exist on disk within at most 15 minutes — or instantaneously upon clicking Delete. Signed-in users can log out at any time to revoke active session tokens.',
       'If you submit an inquiry via /contact or support@convertb.com, we use your contact details solely to respond to your technical or privacy question.',
     ],
   },
@@ -192,15 +192,14 @@ const COOKIES_SECTIONS: LegalSection[] = [
     id: 'essential-storage',
     title: '1. Essential Functional Storage',
     body: [
-      'Convert Bytes keeps browser storage minimal and functional. We store your light/dark theme choice (cc_theme), optional signed-in account session (cc_token), and your privacy notice preference (cc_privacy_notice) locally in your browser so the interface works reliably.',
+      'Convert Bytes keeps browser storage minimal and functional. We store your light/dark theme choice (cc_theme), optional signed-in account session (cc_token) locally in your browser so the interface works reliably.',
     ],
   },
   {
     id: 'privacy-analytics',
     title: '2. Privacy-First Analytics (Zero Fingerprinting)',
     body: [
-      'First-party analytics are off until you accept the privacy notice. After consent, they do not use third-party tracking cookies, canvas/WebGL/font fingerprints, or persisted raw IP addresses. They may retain page paths, referrer domains, approximate country, browser/device categories, language, campaign labels, and site-search terms for traffic reports.',
-      'The pseudonymous session hash rotates every 24 UTC hours. Browser Do Not Track (DNT), Global Privacy Control (Sec-GPC), and your opt-out choice disable visit and search analytics.',
+      'First-party visit, on-site search, and ad-event collection is disabled.',
     ],
     bullets: [
       'No cross-site tracking or behavioral profiling',
@@ -272,33 +271,6 @@ export function LegalDocumentPage({
           : DMCA_SECTIONS;
   const [activeId, setActiveId] = useState(sections[0].id);
   const [showAllUpdates, setShowAllUpdates] = useState(false);
-  const [analyticsOptOut, setAnalyticsOptOut] = useState<boolean>(() => {
-    try {
-      return typeof window === 'undefined' ||
-        localStorage.getItem('cc_privacy_notice') !== 'accepted' ||
-        localStorage.getItem('cc_analytics_optout') === '1' ||
-        navigator.doNotTrack === '1' ||
-        Boolean((navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl);
-    } catch {
-      return true;
-    }
-  });
-
-  const handleToggleOptOut = (nextOptOut: boolean) => {
-    const browserOptOut = typeof navigator !== 'undefined' && (
-      navigator.doNotTrack === '1' ||
-      Boolean((navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl)
-    );
-    const effectiveOptOut = nextOptOut || browserOptOut;
-    setAnalyticsOptOut(effectiveOptOut);
-    try {
-      localStorage.setItem('cc_analytics_optout', effectiveOptOut ? '1' : '0');
-      localStorage.setItem('cc_privacy_notice', nextOptOut ? 'opted-out' : 'accepted');
-    } catch {
-      // ignore storage errors
-    }
-  };
-
   useEffect(() => {
     setActiveId(sections[0].id);
     setShowAllUpdates(false);
@@ -358,34 +330,6 @@ export function LegalDocumentPage({
             {showAllUpdates ? 'Hide update history' : 'Show all updates...'}
           </button>
         </div>
-
-        {(isCookies || isPrivacy) && (
-          <div className="mt-5 p-4 rounded-lg border border-neutral-200 dark:border-white/[0.08] bg-white dark:bg-[#1a1a1a] flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <div className="text-sm font-semibold text-neutral-900 dark:text-white">
-                Privacy-First Aggregate Analytics Preference
-              </div>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                {analyticsOptOut
-                  ? 'Analytics are off until you accept the privacy notice or if you opted out / enabled DNT or GPC.'
-                  : 'Currently active (uses 24h rotating anonymous hash, zero raw IPs, zero fingerprinting).'}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => handleToggleOptOut(!analyticsOptOut)}
-                className={`px-3.5 py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                  analyticsOptOut
-                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                    : 'border border-neutral-300 dark:border-white/15 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-white/10'
-                }`}
-              >
-                {analyticsOptOut ? 'Accept Optional Analytics' : 'Opt Out of Analytics'}
-              </button>
-            </div>
-          </div>
-        )}
 
         <hr className="my-8 border-neutral-200 dark:border-white/[0.08]" />
 
