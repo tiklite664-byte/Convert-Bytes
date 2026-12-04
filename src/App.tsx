@@ -401,7 +401,9 @@ export default function App() {
     upsertMeta('name', 'twitter:title', seo.twitterTitle);
     upsertMeta('name', 'twitter:description', seo.twitterDescription);
     upsertMeta('name', 'twitter:image', seo.ogImageUrl || `${window.location.origin}/og-image.png`);
-    if (seo.robots) {
+    if (document.head.querySelector('meta[name="convertb-preview"][content="true"]')) {
+      upsertMeta('name', 'robots', 'noindex, nofollow');
+    } else if (seo.robots) {
       upsertMeta('name', 'robots', seo.robots);
     } else {
       const robotsEl = document.head.querySelector('meta[name="robots"]');

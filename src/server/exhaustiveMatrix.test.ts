@@ -1,3 +1,4 @@
+import { getPreferredSearchPath } from '../utils/preferredPaths';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
@@ -358,7 +359,7 @@ test('Pass A: Every declared conversion pair (1,000+ routes) and sitemap URL res
         assert.equal(pairRoute.to, target);
       }
       const meta = buildSeoMetadata(pairRoute, 'https://example.com');
-      assert.equal(meta.canonicalUrl, `https://example.com${pairPath}`);
+      assert.equal(meta.canonicalUrl, `https://example.com${getPreferredSearchPath(pairPath)}`);
       assert.ok(!meta.robots?.startsWith('noindex'), `Declared pair ${pairPath} unexpectedly marked noindex`);
       assert.ok(meta.description.length >= 90 && meta.description.length <= 165, `Bad description length for ${pairPath}: ${meta.description.length}`);
     }

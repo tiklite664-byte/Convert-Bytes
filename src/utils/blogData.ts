@@ -1,3 +1,4 @@
+import { getPreferredSearchPath } from './preferredPaths';
 import type { FormatCategoryId, FormatEntry } from '../data/formats';
 import {
   getAllConvertibleSourceFormats,
@@ -2235,7 +2236,7 @@ export function getAllPairBlogEntries(): PairBlogIndexEntry[] {
         to: target,
         slug,
         href: `/blog/${slug}`,
-        toolHref: `/${slug}`,
+        toolHref: getPreferredSearchPath(`/${slug}`),
         imageUrl: `/blog-cover/${slug}.png`,
         categoryId: src.category,
         category,

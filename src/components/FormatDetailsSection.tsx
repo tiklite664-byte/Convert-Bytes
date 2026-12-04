@@ -1,3 +1,4 @@
+import { getPreferredSearchPath } from '../utils/preferredPaths';
 import { ArrowRight, BookOpen, ChevronRight, SlidersHorizontal } from 'lucide-react';
 import { FORMAT_CATALOG } from '../data/formats';
 import {
@@ -93,7 +94,10 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
     const optionGroup = getOptionGroupForTarget(route.from, route.to);
     const supportedOpts = OPTIONS_BY_GROUP[optionGroup];
     const fromTargets = getSupportedTargets(route.from)
-      .filter((t) => t !== route.to)
+      .filter((t) => {
+        const path = getPairPath(route.from, t);
+        return t !== route.to && path === getPreferredSearchPath(path);
+      })
       .slice(0, 8);
     const toSources = FORMAT_CATALOG.filter(
       (f) => f.ext !== route.from && f.targets.includes(route.to)
@@ -451,7 +455,10 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
 
   // route.kind === 'format' (e.g. /pdf-converter)
   const categoryMeta = getCategoryRouteMeta(route.entry.category);
-  const convertFromList = getSupportedTargets(route.ext).slice(0, 18);
+  const convertFromList = getSupportedTargets(route.ext).filter((target) => {
+    const path = getPairPath(route.ext, target);
+    return path === getPreferredSearchPath(path);
+  }).slice(0, 18);
   const convertToList = FORMAT_CATALOG.filter(
     (f) => f.ext !== route.ext && f.targets.includes(route.ext)
   )

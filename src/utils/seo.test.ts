@@ -183,7 +183,7 @@ test('AI to PDF and unsupported catalog pair routes never leak homepage metadata
   assert.equal(xml.includes('https://example.com/ai-to-pdf</loc>'), true);
   assert.equal(xml.includes('https://example.com/xml-converter</loc>'), true);
   assert.equal(xml.includes('https://example.com/xml-to-json</loc>'), true);
-  assert.match(xml, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
+  assert.ok(!xml.includes('<lastmod>'));
 
   const xmlJsonRoute = resolveAppRoute('/xml-to-json');
   assert.equal(xmlJsonRoute.kind, 'pair');
@@ -552,13 +552,11 @@ test('validateJsonLd checks schema fields and logs errors on invalid payloads', 
   }
 });
 
-test('buildSitemapXml includes optional lastmod for every URL defaulting to current date', () => {
-  const today = new Date().toISOString().slice(0, 10);
+test('buildSitemapXml omits lastmod unless an explicit date is supplied', () => {
   const defaultXml = buildSitemapXml('https://example.com');
   const urlCount = [...defaultXml.matchAll(/<url>/g)].length;
-  const todayLastmods = [...defaultXml.matchAll(new RegExp(`<lastmod>${today}</lastmod>`, 'g'))].length;
   assert.ok(urlCount > 1000);
-  assert.equal(todayLastmods, urlCount);
+  assert.equal(defaultXml.includes('<lastmod>'), false);
 
   const customXml = buildSitemapXml('https://example.com', { lastmod: '2026-12-01' });
   const customLastmods = [...customXml.matchAll(/<lastmod>2026-12-01<\/lastmod>/g)].length;
@@ -660,13 +658,13 @@ test('priority conversion pages have dedicated metadata and remain prominent in 
   const sitemap = buildSitemapXml(origin);
   for (const path of ['/pdf-to-docx', '/docx-to-pdf', '/wav-to-mp3', '/webp-to-jpg', '/webp-to-png']) {
     assert.equal(
-      sitemap.includes(`<loc>${origin}${path}</loc><lastmod>`),
+      sitemap.includes(`<loc>${origin}${path}</loc>`),
       true,
       `Expected priority URL ${path} in sitemap`
     );
     assert.equal(
-      sitemap.includes(`<loc>${origin}${path}</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod><changefreq>monthly</changefreq><priority>0.95</priority>`) ||
-      sitemap.includes(`<loc>${origin}${path}</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod><changefreq>weekly</changefreq><priority>0.95</priority>`),
+      sitemap.includes(`<loc>${origin}${path}</loc><changefreq>monthly</changefreq><priority>0.95</priority>`) ||
+      sitemap.includes(`<loc>${origin}${path}</loc><changefreq>weekly</changefreq><priority>0.95</priority>`),
       true,
       `Expected high sitemap priority for ${path}`
     );
@@ -687,4 +685,30 @@ test('priority conversion copy is specific and unsupported HEIC does not promise
   assert.ok(unsupported.robots?.startsWith('noindex'));
   assert.equal(unsupported.howToSteps.length, 0);
   assert.ok(unsupported.faqItems.some(f => f.answer.includes('not currently available')));
+});
+
+test('JPEG search aliases keep their converter route and point to one search URL per pair', () => {
+  const origin = 'https://www.convertb.com';
+  const xml = buildSitemapXml(origin);
+  const template = '<html><head><title>Test</title></head><body><div id="root"></div></body></html>';
+  for (const format of ['png', 'avif']) {
+    const alias = `/${format}-to-jpeg`;
+    const preferred = `/${format}-to-jpg`;
+    const route = resolveAppRoute(alias);
+    assert.equal(route.kind, 'pair');
+    if (route.kind !== 'pair') throw Error('Expected a real conversion tool');
+    assert.equal(route.to, 'JPEG');
+    assert.equal(route.path, alias);
+    assert.equal(buildSeoMetadata(route, origin).canonicalUrl, origin + preferred);
+    assert.equal(buildSeoMetadata(resolveAppRoute(preferred), origin).canonicalUrl, origin + preferred);
+    assert.ok(xml.includes(`<loc>${origin}${preferred}</loc>`));
+    assert.ok(!xml.includes(`<loc>${origin}${alias}</loc>`));
+    assert.ok(xml.includes(`<loc>${origin}/blog${alias}</loc>`));
+    const html = injectSeoIntoHtml(template, route, origin, true);
+    assert.ok(html.includes(`rel="canonical" href="${origin}${preferred}"`));
+    assert.ok(html.includes('name="convertb-preview" content="true"'));
+    const productionHtml = injectSeoIntoHtml(html, route, origin);
+    assert.ok(!productionHtml.includes('name="convertb-preview"'));
+  }
+  assert.ok(xml.includes(`<loc>${origin}/jfif-to-jpeg</loc>`));
 });

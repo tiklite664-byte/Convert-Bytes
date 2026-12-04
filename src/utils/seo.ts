@@ -1,3 +1,4 @@
+import { getPreferredSearchPath } from './preferredPaths';
 import {
   FORMAT_CATALOG,
   type FormatCategoryId,
@@ -1061,7 +1062,7 @@ function clampDescription(text: string): string {
 
 export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_URL): SeoMetadata {
   const cleanOrigin = origin.replace(/\/+$/, '');
-  const canonicalPath = route.path.split('#')[0] || '/';
+  const canonicalPath = getPreferredSearchPath(route.path.split('#')[0] || '/');
   const canonicalUrl = `${cleanOrigin}${canonicalPath}`;
 
   const catalogStats = getCatalogSummary();
@@ -1542,7 +1543,8 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       ],
       'PNG->JPG': [
         { question: 'Does PNG to JPG keep transparency?', answer: 'No. JPG has no alpha channel. Transparent areas are flattened onto a white background during conversion.' },
-        { question: 'Can I adjust JPG quality?', answer: 'Yes. Set the JPEG quality in the output options. Lower quality can reduce file size but may add visible compression artifacts.' },
+        { question: 'Can I adjust JPG quality?', answer: 'Yes. Start around 85 for a photo, then compare the preview and file size. If there is a strict upload limit, reducing dimensions can help more than repeatedly lowering quality.' },
+        { question: 'Are JPG and JPEG different formats?', answer: 'No. Both extensions contain the same JPEG image format. Choose .jpeg only if the app or upload form requires that exact filename extension.' },
       ],
       'MKV->MP4': [
         { question: 'Which codecs are used for MKV to MP4?', answer: 'The MP4 output uses H.264 video and AAC audio by default for broad playback support.' },
@@ -1585,7 +1587,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
         { question: 'Can I choose the MP3 bitrate?', answer: 'Yes. Use the audio output options to choose an available bitrate and sample rate for the MP3 file.' },
       ],
     };
-    const pairSpecificFaqs: Record<string, SeoFaqItem[]> = {"AVIF->JPG":[{"question":"Will AVIF to JPG preserve transparency?","answer":"No. JPEG has no alpha channel. Use PNG if transparency is important."},{"question":"What JPEG quality should I choose?","answer":"Try 85–95 for photos where detail matters, or a lower setting for smaller files. JPEG re-encoding is lossy."}],"AVIF->PNG":[{"question":"Is AVIF to PNG lossless?","answer":"PNG stores decoded pixels losslessly, but cannot restore details lost during the original AVIF encoding."},{"question":"Why is the PNG file larger?","answer":"AVIF is designed for efficient compression, while PNG uses lossless compression. Photos may become substantially larger."}],"M4A->MP3":[{"question":"Which MP3 bitrate should I choose?","answer":"For speech, 96–128 kbps may be enough. For music, try 192–320 kbps depending on the source and size requirements."},{"question":"Does conversion improve audio quality?","answer":"No. Converting an already compressed recording to MP3 cannot restore lost audio detail."}],"WEBM->MP4":[{"question":"Which video codec should I choose?","answer":"H.264 is a practical choice for broad playback compatibility. Other codecs can have different device support."},{"question":"How do I reduce MP4 file size?","answer":"Lower resolution or increase compression. Preview the result because smaller files can lose detail."}],"OPUS->MP3":[{"question":"Can I convert a voice note to MP3?","answer":"If the recording is an unencrypted supported Opus file, choose MP3 as the output format."},{"question":"Does a higher MP3 bitrate restore quality?","answer":"No. A higher bitrate may reduce additional encoding losses, but cannot recover details lost in the source."}],"FLAC->WAV":[{"question":"Is FLAC to WAV always bit-perfect?","answer":"Not necessarily. The WAV encoder uses 16-bit PCM, and changing sample rate or channels can alter the audio."},{"question":"Why is WAV larger than FLAC?","answer":"FLAC compresses audio losslessly, whereas PCM WAV typically stores samples without compression."}],"JSON->CSV":[{"question":"What JSON works best for CSV?","answer":"A list of objects with consistent keys is a good starting point. Each record becomes a row and keys become columns."},{"question":"Can CSV represent nested JSON?","answer":"CSV does not preserve the JSON tree structure. Flatten complex records first or review how nested fields are represented in the result."}],"ICO->PNG":[{"question":"Can an ICO contain more than one image?","answer":"Yes. An ICO can contain several icon sizes and bit depths. A single PNG does not automatically preserve every embedded icon."},{"question":"Can PNG support transparent icons?","answer":"Yes, PNG supports alpha transparency. Inspect the output to confirm that the source transparency was decoded correctly."}],"TIFF->PNG":[{"question":"Does PNG support multiple TIFF pages?","answer":"A normal PNG is a single image. Check the output for multipage TIFFs rather than assuming every page is exported."},{"question":"Is PNG compression lossless?","answer":"Yes for the stored decoded pixels, but changing bit depth, color space or dimensions can still alter the original data."}],"MD->PDF":[{"question":"Can I convert a .md file to PDF?","answer":"Yes. Select your Markdown file and PDF as the output format."},{"question":"Will complex Markdown styling look identical?","answer":"Not necessarily. Custom CSS, diagrams, math and advanced extensions may require a dedicated renderer; check the exported PDF."}],"EPUB->PDF":[{"question":"Can I convert DRM-protected EPUB books?","answer":"No. Protected books are not supported; use an unencrypted file you are authorized to convert."},{"question":"Will the PDF layout match the EPUB?","answer":"Not necessarily. Reflowable text, fonts and pagination may change when exported to fixed PDF pages."}]};
+    const pairSpecificFaqs: Record<string, SeoFaqItem[]> = {"AVIF->JPG":[{"question":"Will AVIF to JPG preserve transparency?","answer":"No. JPEG has no alpha channel. Use PNG if transparency is important."},{"question":"What JPEG quality should I choose?","answer":"Start around 85–95 for photos, then compare the exported image and file size. A JPG can be larger than its AVIF source, and raising quality cannot recover detail lost in the original."}],"AVIF->PNG":[{"question":"Is AVIF to PNG lossless?","answer":"PNG stores decoded pixels losslessly, but cannot restore details lost during the original AVIF encoding."},{"question":"Why is the PNG file larger?","answer":"AVIF is designed for efficient compression, while PNG uses lossless compression. Photos may become substantially larger."}],"M4A->MP3":[{"question":"Which MP3 bitrate should I choose?","answer":"For speech, 96–128 kbps may be enough. For music, try 192–320 kbps depending on the source and size requirements."},{"question":"Does conversion improve audio quality?","answer":"No. Converting an already compressed recording to MP3 cannot restore lost audio detail."}],"WEBM->MP4":[{"question":"Which video codec should I choose?","answer":"H.264 is a practical choice for broad playback compatibility. Other codecs can have different device support."},{"question":"How do I reduce MP4 file size?","answer":"Lower resolution or increase compression. Preview the result because smaller files can lose detail."}],"OPUS->MP3":[{"question":"Can I convert a voice note to MP3?","answer":"If the recording is an unencrypted supported Opus file, choose MP3 as the output format."},{"question":"Does a higher MP3 bitrate restore quality?","answer":"No. A higher bitrate may reduce additional encoding losses, but cannot recover details lost in the source."}],"FLAC->WAV":[{"question":"Is FLAC to WAV always bit-perfect?","answer":"Not necessarily. The WAV encoder uses 16-bit PCM, and changing sample rate or channels can alter the audio."},{"question":"Why is WAV larger than FLAC?","answer":"FLAC compresses audio losslessly, whereas PCM WAV typically stores samples without compression."}],"JSON->CSV":[{"question":"What JSON works best for CSV?","answer":"A list of objects with consistent keys is a good starting point. Each record becomes a row and keys become columns."},{"question":"Can CSV represent nested JSON?","answer":"CSV does not preserve the JSON tree structure. Flatten complex records first or review how nested fields are represented in the result."}],"ICO->PNG":[{"question":"Can an ICO contain more than one image?","answer":"Yes. An ICO can contain several icon sizes and bit depths. A single PNG does not automatically preserve every embedded icon."},{"question":"Can PNG support transparent icons?","answer":"Yes, PNG supports alpha transparency. Inspect the output to confirm that the source transparency was decoded correctly."}],"TIFF->PNG":[{"question":"Does PNG support multiple TIFF pages?","answer":"A normal PNG is a single image. Check the output for multipage TIFFs rather than assuming every page is exported."},{"question":"Is PNG compression lossless?","answer":"Yes for the stored decoded pixels, but changing bit depth, color space or dimensions can still alter the original data."}],"MD->PDF":[{"question":"Can I convert a .md file to PDF?","answer":"Yes. Select your Markdown file and PDF as the output format."},{"question":"Will complex Markdown styling look identical?","answer":"Not necessarily. Custom CSS, diagrams, math and advanced extensions may require a dedicated renderer; check the exported PDF."}],"EPUB->PDF":[{"question":"Can I convert DRM-protected EPUB books?","answer":"No. Protected books are not supported; use an unencrypted file you are authorized to convert."},{"question":"Will the PDF layout match the EPUB?","answer":"Not necessarily. Reflowable text, fonts and pagination may change when exported to fixed PDF pages."}]};
     if (route.directSupported === false) {
       howToTitle = `${route.from} to ${route.to} Compatibility`;
       howToSteps = [];
@@ -2103,7 +2105,10 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
     contextualLinksHtml = `<section><h2>${escapeHtmlText(route.from)} to ${escapeHtmlText(route.to)} Resources</h2><ul><li><a href="${escapeHtmlAttr(guideHref)}">Read the ${escapeHtmlText(route.from)} vs ${escapeHtmlText(route.to)} Format Guide</a></li><li><a href="${escapeHtmlAttr(getFormatPath(route.from))}">${escapeHtmlText(route.from)} Converter Hub</a></li>${cat ? `<li><a href="/${escapeHtmlAttr(cat.slug)}">${escapeHtmlText(cat.title)}</a></li>` : ''}</ul></section>`;
   } else if (route.kind === 'format') {
     const cat = getCategoryRouteMeta(route.entry.category);
-    const pairTargets = route.entry.targets.filter((t) => t !== route.ext).slice(0, 6);
+    const pairTargets = route.entry.targets.filter((t) => {
+      const path = getPairPath(route.ext, t);
+      return t !== route.ext && path === getPreferredSearchPath(path);
+    }).slice(0, 6);
     const guideItems = pairTargets
       .map(
         (t) =>
@@ -2210,9 +2215,11 @@ export function injectSeoIntoHtml(html: string, route: ResolvedAppRoute, origin:
     validJsonLd.length > 0
       ? JSON.stringify(validJsonLd.length === 1 ? validJsonLd[0] : validJsonLd).replace(/</g, '\\u003c')
       : '';
+  out = out.replace(/\s*<meta\s+name=["']convertb-preview["'][^>]*>/gi, '');
   const effectiveRobots = noindexDeployment ? 'noindex, nofollow' : seo.robots;
   const isIndexable = Boolean(effectiveRobots && !effectiveRobots.startsWith('noindex'));
   const headAdditionsList = [
+    ...(noindexDeployment ? ['    <meta name="convertb-preview" content="true" />'] : []),
     ...(effectiveRobots ? [`    <meta name="robots" content="${escapeHtmlAttr(effectiveRobots)}" />`] : []),
     ...(seo.keywords && seo.keywords.length > 0
       ? [`    <meta name="keywords" content="${escapeHtmlAttr(seo.keywords.join(', '))}" />`]
@@ -2567,9 +2574,8 @@ export function buildSitemapXml(
 ): string {
   const cleanOrigin = origin.replace(/\/+$/, '');
   const includeLastmod = options.includeLastmod !== false;
-  const currentDate = new Date().toISOString().slice(0, 10);
   const customLastmod = typeof options.lastmod === 'string' ? options.lastmod.trim() : '';
-  const resolvedLastmod = includeLastmod ? customLastmod || currentDate : undefined;
+  const resolvedLastmod = includeLastmod ? customLastmod || undefined : undefined;
 
   const urls: Array<{ loc: string; priority: string; changefreq: string; lastmod?: string }> = [
     { loc: `${cleanOrigin}/`, priority: '1.0', changefreq: 'weekly', lastmod: resolvedLastmod },
@@ -2631,6 +2637,7 @@ export function buildSitemapXml(
     for (const target of getSupportedTargets(src.ext)) {
       if (src.ext === target) continue;
       const p = getPairPath(src.ext, target);
+      if (p !== getPreferredSearchPath(p)) continue;
       urls.push({
         loc: `${cleanOrigin}${p}`,
         priority: HIGH_PRIORITY_SITELINK_PATHS.has(p) ? '0.95' : '0.7',
