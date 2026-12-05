@@ -269,8 +269,8 @@ export function convertTextOrTabularLocally(
       (item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object' && !Array.isArray(item)
     );
     const delim = toExt === 'TSV' ? '\t' : ',';
-    if (objectRows.length === 0) {
-      return { content: '', mimeType: MIME_MAP[toExt] };
+    if (objectRows.length === 0 || objectRows.length !== arr.length) {
+      throw new Error('Use a JSON object or a non-empty array of JSON objects.');
     }
     const headers = Array.from(new Set(objectRows.flatMap((r) => Object.keys(r))));
     const matrix: string[][] = [

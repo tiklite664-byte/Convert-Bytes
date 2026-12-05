@@ -18,6 +18,7 @@ import {
   getFormatPath,
   getPairPath,
   getResolvedFormatEntry,
+  getRelatedImageConverters,
   type ResolvedAppRoute,
 } from '../utils/seo';
 
@@ -54,7 +55,7 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
               Popular Online File Converters
             </h2>
             <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              Direct landing pages with tailored codec, DPI, and quality presets
+              Open a converter with the input and output formats already selected.
             </p>
           </div>
           <nav aria-label="Popular conversion shortcuts" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -87,6 +88,7 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
   }
 
   if (route.kind === 'pair') {
+    const relatedImages = getRelatedImageConverters(route.path);
     const fromEntry = route.fromEntry ?? getResolvedFormatEntry(route.from);
     const toEntry = route.toEntry ?? getResolvedFormatEntry(route.to);
     const categoryMeta = fromEntry ? getCategoryRouteMeta(fromEntry.category) : null;
@@ -252,6 +254,23 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
                 )}
               </div>
             </div>
+          )}
+
+          {relatedImages.length > 0 && (
+            <nav aria-label="Related image converters" className="mt-8">
+              <h3 className="text-sm font-semibold">Related image converters</h3>
+              <ul className="mt-2 grid gap-2 text-sm">
+                {relatedImages.map((link) => (
+                  <li key={link.href}>
+                    <a href={link.href} onClick={(event) => handleLinkClick(event, link.href)}
+                      className="font-semibold text-[#b5302d] underline dark:text-[#e05b57]">
+                      {link.label}
+                    </a>
+                    <span className="ml-2 text-neutral-600 dark:text-neutral-300">{link.detail}</span>
+                  </li>
+                ))}
+              </ul>
+            </nav>
           )}
 
           {/* Related Pairs Internal Linking */}

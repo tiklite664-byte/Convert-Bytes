@@ -241,7 +241,7 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
     title: 'File Conversion REST API (/v2/jobs) | Convert Bytes',
     h1: 'File Conversion API',
     description:
-      'Automate import/url, convert, and export/url pipelines across 99 live engines and 218 cataloged entries using POST /api/v2/jobs.',
+      'Automate file conversion with POST /api/v2/jobs. Import from a public URL, choose a supported output format, and download the result from a temporary link.',
     heroLead:
       'Run automated import, convert, and export tasks programmatically via our live REST v2 jobs endpoint.',
     defaultFrom: 'DOCX',
@@ -517,16 +517,16 @@ export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
   },
   api: {
     title: 'File Conversion REST API (/v2/jobs) | Convert Bytes',
-    description: `Automate import/url, convert, and export/url pipelines across ${CATALOG_SUMMARY_SNAPSHOT.convertibleSourceFormatsCount} live conversion engines (${CATALOG_SUMMARY_SNAPSHOT.totalCatalogedFormats} cataloged entries) via POST /api/v2/jobs.`,
+    description: `Automate import/url, convert, and export/url pipelines across ${CATALOG_SUMMARY_SNAPSHOT.convertibleSourceFormatsCount} supported source formats (${CATALOG_SUMMARY_SNAPSHOT.totalCatalogedFormats} cataloged entries) via POST /api/v2/jobs.`,
     h1: 'File Conversion API',
-    heroLead: `Automate import, convert, and export pipelines across ${CATALOG_SUMMARY_SNAPSHOT.convertibleSourceFormatsCount} live conversion engines via REST v2 POST /api/v2/jobs.`,
+    heroLead: `Automate import, convert, and export pipelines across ${CATALOG_SUMMARY_SNAPSHOT.convertibleSourceFormatsCount} supported source formats via REST v2 POST /api/v2/jobs.`,
   },
   about: {
     title: 'About Convert Bytes | Convert Bytes',
     description:
       'Independent open-engine conversion platform running bundled Sharp, PDF.js, PDF-Lib, SheetJS, Mammoth, Archiver and static FFmpeg engines.',
     h1: 'About Convert Bytes',
-    heroLead: `Independent open-engine conversion workspace supporting ${CATALOG_SUMMARY_SNAPSHOT.uniqueFormatsCount} unique formats (${CATALOG_SUMMARY_SNAPSHOT.convertibleSourceFormatsCount} live engines across 11 categories).`,
+    heroLead: `Independent open-engine conversion workspace supporting ${CATALOG_SUMMARY_SNAPSHOT.uniqueFormatsCount} unique formats (${CATALOG_SUMMARY_SNAPSHOT.convertibleSourceFormatsCount} supported source formats across 11 categories).`,
   },
   blog: {
     title: 'Format Conversion Guides & Technical Blog | Convert Bytes',
@@ -1068,10 +1068,10 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
 
   let title = 'Convert Bytes — Free Online File Converter';
   let description =
-    'Convert files online free with 99 engines across 211 cataloged formats. No sign-up or watermarks; files run in isolated jobs and are automatically cleaned up.';
+    'Convert images, documents, audio and video online for free. Supported files convert in your browser. No sign-up or watermarks for website conversions.';
   let h1 = 'Convert Any File';
   let heroLead =
-    `Upload a file, choose an output format, and convert online with ${catalogStats.convertibleSourceFormatsCount} conversion engines across ${catalogStats.uniqueFormatsCount} formats in 11 categories. Files are processed in isolated jobs.`;
+    `Choose a file and see the output formats available for it. Supported files convert in your browser. If browser conversion is unavailable, the website asks before uploading your file.`;
   let ogType: 'website' | 'article' = 'website';
   let ogImageUrl = `${cleanOrigin}/og-image.png`;
   let keywords: string[] | undefined;
@@ -1146,6 +1146,18 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       h1: 'AAC to MP3 Converter',
       description: 'Convert AAC audio to MP3 for compatibility with more players. Choose bitrate and sample rate; converting between lossy formats can reduce quality.',
       heroLead: 'Export AAC recordings as MP3 for broader player support. Re-encoding can add quality loss and cannot recover details already removed from the source.',
+    },
+    'CAF->MP3': {
+      title: 'CAF to MP3 Converter for Apple Audio | Convert Bytes',
+      h1: 'CAF to MP3 Converter',
+      description: 'Convert a CAF recording from Apple software to MP3 for playback on Windows or Android. Set the MP3 bitrate and download a copy without signing up.',
+      heroLead: 'Make a CAF recording easier to play and share outside Apple apps. Choose an MP3 bitrate and keep the CAF file if you need the original audio.',
+    },
+    'M4A->WAV': {
+      title: 'M4A to WAV Converter for Audio Editing | Convert Bytes',
+      h1: 'M4A to WAV Converter',
+      description: 'Convert M4A recordings to WAV for audio editing. Set the sample rate and choose mono or stereo output, then download without creating an account.',
+      heroLead: 'Export your M4A recording as a WAV file for editing in an app that expects PCM audio. WAV can take more space and cannot restore detail lost in the source.',
     },
     'AVIF->JPG': {"title":"AVIF to JPG Converter Online Free | Convert Bytes","h1":"AVIF to JPG Converter","description":"Convert AVIF images to JPG for easier sharing and compatibility. Adjust JPEG quality and dimensions, then download without a watermark.","heroLead":"Turn AVIF images into widely compatible JPEG photos. Choose the output quality and size before converting; JPG uses lossy compression and does not support transparency."},
     'AVIF->PNG': {"title":"AVIF to PNG Converter Online Free | Convert Bytes","h1":"AVIF to PNG Converter","description":"Convert AVIF images to PNG for editing and sharing. Create lossless PNG output from decoded images with optional resizing and rotation.","heroLead":"Convert AVIF images into PNG for editing, graphics and wider compatibility. PNG uses lossless compression of the decoded pixels, although the output file may be larger than the AVIF original."},
@@ -1467,7 +1479,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     },
     {
       name: 'Choose your output format and options',
-      text: 'Pick from 99 live conversion engines and tune per-job quality, DPI, bitrate, resolution, or codec settings.',
+      text: 'Choose an output supported by your input format. Available settings can include quality, DPI, bitrate, resolution, or codecs.',
     },
     {
       name: 'Convert and download cleanly',
@@ -1478,11 +1490,11 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
   let faqItems: SeoFaqItem[] = [
     {
       question: 'Is Convert Bytes completely free to use?',
-      answer: `Yes. All ${catalogStats.convertibleSourceFormatsCount} live conversion engines, batch downloads, and workspace API keys are 100% free with no paywalls, watermarks, or daily credit limits.`,
+      answer: `Yes. Website conversions and batch downloads are free, with no sign-up or watermarks. API access uses an account key.`,
     },
     {
       question: 'How long are uploaded and converted files kept?',
-      answer: 'Every job runs in an isolated temporary folder. Source files are purged right after processing and finished downloads expire automatically after 15 minutes.',
+      answer: 'Supported files convert in your browser. Server uploads require approval, and the website removes temporary files after delivery. API download links expire after the configured retention period.',
     },
     {
       question: 'Which file formats and engines are supported?',
@@ -1524,7 +1536,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       },
       {
         question: `Are my ${route.from} files private during ${route.from} to ${route.to} conversion?`,
-        answer: `Every ${route.from} to ${route.to} job executes in an isolated per-job directory with SSRF and ZipSlip checks, and output files follow the configured retention window (15 minutes by default).`,
+        answer: `If your browser supports this conversion, the file stays on your device. If server processing is needed, the website asks before uploading. Temporary API downloads use the configured retention period.`,
       },
       {
         question: `Can I convert multiple ${route.from} files to ${route.to} at once?`,
@@ -1532,6 +1544,18 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       },
     ];
     const highIntentPairFaqs: Record<string, SeoFaqItem[]> = {
+      'JSON->CSV': [
+        { question: 'What JSON structure works for browser conversion?', answer: 'Use one object or an array of objects, such as [{"name":"Ada","count":2},{"name":"Lin"}]. Each object becomes a row. The converter includes the keys from all rows and leaves missing values blank.' },
+        { question: 'What happens to nested objects and arrays?', answer: 'Browser conversion writes each nested object or array as JSON inside one CSV cell. Flatten the input first if you need a separate column for each nested field.' },
+      ],
+      'CAF->MP3': [
+        { question: 'Can I open the resulting MP3 on Windows or Android?', answer: 'Yes, MP3 plays in most current Windows and Android media players.' },
+        { question: 'Does the MP3 preserve the original CAF audio exactly?', answer: 'MP3 re-encodes the audio with lossy compression. Keep the CAF file if you need the original recording.' },
+      ],
+      'M4A->WAV': [
+        { question: 'Why is the WAV larger than my M4A?', answer: 'WAV typically stores uncompressed PCM samples. Compressed AAC recordings in an M4A container usually take less space.' },
+        { question: 'Does WAV restore audio detail lost in an AAC recording?', answer: 'No. WAV preserves the decoded audio, but cannot recover information removed in earlier encoding.' },
+      ],
       'PDF->DOCX': [
         { question: 'Can this convert a scanned PDF to editable Word text?', answer: 'This route extracts existing selectable PDF text. Image-only scans need OCR first; use the PDF OCR tool before converting.' },
         { question: 'Will the Word file keep the exact PDF layout?', answer: 'No. Text is exported into editable paragraphs, so columns, tables, fonts, and page layout may need manual adjustment.' },
@@ -1637,7 +1661,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       },
       {
         question: `How secure is ${route.ext} file processing?`,
-        answer: 'Uploaded files never remain permanently on disk: processing uses isolated temporary job sandboxes purged within 15 minutes.',
+        answer: 'Website conversions that need a server use temporary files and clean up after delivery. API download links expire after the configured retention period.',
       },
     ];
   } else if (route.kind === 'category') {
@@ -1672,7 +1696,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       },
       {
         question: 'When are converted files deleted?',
-        answer: 'Source uploads are deleted right after job completion and finished outputs are automatically purged after 15 minutes.',
+        answer: 'Website server conversions clean up temporary files after delivery. API download links expire after the configured retention period.',
       },
     ];
   } else if (route.kind === 'tool') {
@@ -1688,7 +1712,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       },
       {
         name: `Download clean ${route.defaultTo} output`,
-        text: 'Run the job in seconds and save your finished output with automatic 15-minute file cleanup.',
+        text: 'Save your result once conversion finishes. Website server conversions clean up their temporary workspace after delivery.',
       },
     ];
     faqTitle = `${route.tool.h1} FAQ`;
@@ -1707,7 +1731,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       },
       {
         question: 'How is my privacy protected?',
-        answer: 'Each conversion runs in an isolated temporary directory with strict SSRF/ZipSlip checks and expires automatically within 15 minutes.',
+        answer: 'Supported conversions run in your browser. Approved website uploads use a temporary server workspace that is cleaned up after delivery.',
       },
     ];
   }
@@ -1732,7 +1756,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
         },
         {
           name: `Download clean ${fullArticle.to || 'converted'} output`,
-          text: 'Run the conversion in an isolated sandbox, preview output, and download cleanly with automatic 15-minute purge.',
+          text: 'Convert the file, preview the result where supported, and download a copy.',
         },
       ];
     } else {
@@ -1761,7 +1785,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       `Free online conversion across 200+ formats (${catalogStats.convertibleSourceFormatsCount} live source engines, ${catalogStats.uniqueFormatsCount} unique cataloged formats)`,
       'Documents, images, video, audio, spreadsheets, presentations, e-books, archives, vector, CAD, and fonts',
       'Zero-upload local browser image conversion plus FFmpeg video/audio trim and custom quality, DPI, codec, CRF, bitrate options',
-      'Browser conversion plus REST v2 Jobs API (/api/v2/jobs) with automatic 15-minute file deletion',
+      'Browser conversion and REST v2 Jobs API (/api/v2/jobs) with expiring download links',
     ],
     offers: {
       '@type': 'Offer',
@@ -1813,16 +1837,12 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       '@context': 'https://schema.org',
       '@type': 'ItemList',
       name: 'Popular File Converters',
-      itemListElement: [
-        { '@type': 'SiteNavigationElement', position: 1, name: 'JFIF to JPG Converter', url: `${cleanOrigin}/jfif-to-jpg` },
-        { '@type': 'SiteNavigationElement', position: 2, name: 'MP4 to MP3 Converter', url: `${cleanOrigin}/mp4-to-mp3` },
-        { '@type': 'SiteNavigationElement', position: 3, name: 'Image Converter', url: `${cleanOrigin}/image-converter` },
-        { '@type': 'SiteNavigationElement', position: 4, name: 'MOV to MP4 Converter', url: `${cleanOrigin}/mov-to-mp4` },
-        { '@type': 'SiteNavigationElement', position: 5, name: 'PDF Converter', url: `${cleanOrigin}/pdf-converter` },
-        { '@type': 'SiteNavigationElement', position: 6, name: 'PDF to JPG Converter', url: `${cleanOrigin}/pdf-to-jpg` },
-        { '@type': 'SiteNavigationElement', position: 7, name: 'Compress Video Free', url: `${cleanOrigin}/compress-video` },
-        { '@type': 'SiteNavigationElement', position: 8, name: 'Save Website as PDF', url: `${cleanOrigin}/save-website-pdf` },
-      ],
+      itemListElement: FEATURED_SITELINKS.slice(0, 12).map((item, index) => ({
+        '@type': 'SiteNavigationElement',
+        position: index + 1,
+        name: item.label,
+        url: `${cleanOrigin}${item.href}`,
+      })),
     });
   }
   if (route.kind === 'info' && !isNoindex) {
@@ -1963,6 +1983,9 @@ function escapeHtmlText(value: string): string {
 
 export const FEATURED_SITELINKS: Array<{ href: string; label: string; summary: string }> = [
   { href: '/jfif-to-jpg', label: 'JFIF to JPG Converter', summary: 'Convert JFIF images to standard JPG photos online with custom quality.' },
+  { href: '/avif-to-jpg', label: 'AVIF to JPG Converter', summary: 'Convert AVIF photos to JPEG for apps and devices that do not open AVIF.' },
+  { href: '/avif-to-png', label: 'AVIF to PNG Converter', summary: 'Convert AVIF to PNG when you need to keep a transparent background.' },
+  { href: '/webp-to-png', label: 'WEBP to PNG Converter', summary: 'Open WebP graphics in PNG-only editors and keep supported transparency.' },
   { href: '/mp4-to-mp3', label: 'MP4 to MP3 Converter', summary: 'Extract crisp MP3 audio from MP4 video files via bundled FFmpeg.' },
   { href: '/image-converter', label: 'Image Converter', summary: 'Convert PNG, JPG, WEBP, GIF, AVIF, TIFF, SVG, and JFIF images online.' },
   { href: '/mov-to-mp4', label: 'MOV to MP4 Converter', summary: 'Convert QuickTime MOV videos to universal H.264 MP4 free.' },
@@ -1972,12 +1995,21 @@ export const FEATURED_SITELINKS: Array<{ href: string; label: string; summary: s
   { href: '/save-website-pdf', label: 'Save Website as PDF', summary: 'Turn public web pages and HTML markup into printable PDF documents.' },
   { href: '/compress-png', label: 'Compress PNG', summary: 'Reduce PNG size using lossless optimization or WEBP encoding.' },
   { href: '/compress-jpg', label: 'Compress JPG', summary: 'Optimize JPG photos with quality tuning and EXIF metadata stripping.' },
-  { href: '/webp-to-png', label: 'WEBP to PNG Converter', summary: 'Convert WEBP graphics to lossless transparent PNG files.' },
   { href: '/video-converter', label: 'Video Converter', summary: 'Transcode MP4, MOV, MKV, WEBM, AVI, and animated GIF clips.' },
   { href: '/audio-converter', label: 'Audio Converter', summary: 'Convert MP3, WAV, FLAC, AAC, OGG, and M4A tracks with custom bitrate.' },
   { href: '/document-converter', label: 'Document Converter', summary: 'Convert PDF, DOCX, HTML, Markdown, TXT, RTF, and ODT documents.' },
   { href: '/apis/file-conversion', label: 'File Conversion API', summary: 'Automate conversion workflows using POST /api/v2/jobs.' },
 ];
+
+export function getRelatedImageConverters(path: string) {
+  const links = [
+    { href: '/jfif-to-jpg', label: 'JFIF to JPG', detail: 'Save JFIF photos with the widely recognized .jpg extension.' },
+    { href: '/avif-to-jpg', label: 'AVIF to JPG', detail: 'Choose JPEG for easier photo sharing across apps.' },
+    { href: '/avif-to-png', label: 'AVIF to PNG', detail: 'Choose PNG when an AVIF image has a transparent background.' },
+    { href: '/webp-to-png', label: 'WebP to PNG', detail: 'Open WebP graphics in editors that accept PNG.' },
+  ];
+  return links.some((link) => link.href === path) ? links.filter((link) => link.href !== path) : [];
+}
 
 export const POPULAR_CONVERSION_LINKS: ReadonlyArray<{ href: string; label: string }> = [
   { href: '/pdf-to-docx', label: 'PDF to Word (DOCX)' },
@@ -2081,10 +2113,14 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
     ].join('');
   }
 
-  const navLinks = FEATURED_SITELINKS.map(
+  const navLinks = FEATURED_SITELINKS.slice(0, 12).map(
     (item) =>
       `<li><a href="${escapeHtmlAttr(item.href)}">${escapeHtmlText(item.label)}</a> — ${escapeHtmlText(item.summary)}</li>`
   ).join('');
+
+  const relatedImageLinks = getRelatedImageConverters(route.path)
+    .map((link) => `<li><a href="${escapeHtmlAttr(link.href)}">${escapeHtmlText(link.label)}</a> — ${escapeHtmlText(link.detail)}</li>`)
+    .join('');
 
   const blogDirectoryLinks =
     route.kind === 'info' && route.page === 'blog'
@@ -2153,6 +2189,7 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
     `<p style="color:#9ca3af;margin:0 0 24px">${escapeHtmlText(seo.description)}</p>`,
     blogDirectoryLinks,
     contextualLinksHtml,
+    relatedImageLinks ? `<nav aria-label="Related image converters"><ul>${relatedImageLinks}</ul></nav>` : '',
     howToList,
     faqList,
     `<nav aria-label="Popular File Converters" style="margin-top:28px"><h2>Popular Converters</h2><ul>${navLinks}</ul></nav>`,
@@ -2325,7 +2362,7 @@ export function buildLlmsTxt(origin: string): string {
     '',
     '## Core Capabilities',
     '- **Price**: Free with no subscriptions or watermarks. Browser-only conversion depends on format and device memory; direct server uploads on Vercel are limited to 4 MB and URL imports follow the configured limit.',
-    '- **Privacy & Retention**: Every job executes in an isolated server directory with automatic deletion within 15 minutes.',
+    '- **Privacy & Retention**: Supported files convert locally. Website server conversions clean up temporary files after delivery. API download links expire after the configured retention period (15 minutes by default).',
     '- **Engines**: FFmpeg (video & audio), Sharp / libvips (images), PDF.js / PDF-Lib / @napi-rs/canvas (PDF), Mammoth / DOCX (documents), SheetJS / js-yaml (spreadsheets & data), Archiver / AdmZip / Tar (archives).',
     '- **REST v2 API**: Submit automated `import/url`, `convert`, and `export/url` pipelines via `POST /api/v2/jobs`.',
     '',
@@ -2382,7 +2419,7 @@ export function buildLlmsFullTxt(origin: string): string {
     `- RSS Feed: ${cleanOrigin}/feed.xml`,
     `- Cost: 100% Free, No Registration Required, Zero Watermarks`,
     `- File size: browser-only conversion depends on format and device memory; Vercel direct uploads are limited to 4 MB; public URL imports use the configured limit`,
-    `- Auto-Purge Retention: Source inputs deleted immediately; output files purged automatically after 15 minutes.`,
+    `- File retention: website server conversions clean up after delivery. Temporary API download links expire after the configured retention period.`,
     '',
     '## Category Converters',
     categoryLines,
@@ -2448,7 +2485,7 @@ export function buildRssFeedXml(origin: string): string {
     {
       title: `Convert Bytes — Free Online File Converter (${summary.uniqueFormatsCount} Unique Formats)`,
       link: `${cleanOrigin}/`,
-      description: `Convert documents, images, videos, audio tracks, spreadsheets, ebooks, fonts, and archives across ${summary.convertibleSourceFormatsCount} live engines with 15-minute auto-purge.`,
+      description: `Convert documents, images, videos, audio tracks, spreadsheets, ebooks, fonts, and archives across ${summary.convertibleSourceFormatsCount} live engines with temporary server processing where needed.`,
       pubDate: defaultPubDate,
       category: 'File Converters',
     },
@@ -2507,7 +2544,7 @@ export function buildWebManifest(origin: string): string {
     {
       name: 'Convert Bytes: File Converter',
       short_name: 'Convert Bytes',
-      description: 'Convert files online free with 99 engines across 211 cataloged formats.',
+      description: 'Convert supported files for free. Browser conversion is available for compatible formats.',
       start_url: '/',
       scope: '/',
       display: 'standalone',

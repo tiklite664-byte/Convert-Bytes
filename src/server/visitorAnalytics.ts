@@ -2,7 +2,6 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
-import geoip from 'geoip-country';
 import { resolveWritableDataDir } from './dataDir';
 
 export type TrafficChannel = 'Organic Search' | 'Direct' | 'Social' | 'Referral' | 'Campaign';
@@ -323,8 +322,7 @@ export function extractClientIpFromRequest(
   return firstPublic || candidates[0];
 }
 
-function resolveCountryName(code: string, geoName?: string): string {
-  if (geoName && geoName.trim()) return geoName.trim();
+function resolveCountryName(code: string): string {
   if (COUNTRY_NAMES[code]) return COUNTRY_NAMES[code];
   try {
     const display = new Intl.DisplayNames(['en'], { type: 'region' }).of(code);
@@ -363,18 +361,9 @@ export function resolveCountryFromRequest(
     }
   }
 
-  // 2. Offline in-memory IP geolocation (raw IP is NEVER persisted to disk)
+  // A public IP without a trusted country header has no country attribution.
   const resolvedIp = extractClientIpFromRequest(headers, clientIp);
   if (resolvedIp && !isPrivateOrLoopbackIp(resolvedIp)) {
-    const geo = geoip.lookup(resolvedIp);
-    if (geo?.country) {
-      const code = geo.country.trim().toUpperCase();
-      return {
-        countryCode: code,
-        countryName: resolveCountryName(code, geo.name),
-        countrySource: 'ip-lookup',
-      };
-    }
     return {
       countryCode: 'UNKNOWN',
       countryName: 'Unresolved Public IP',

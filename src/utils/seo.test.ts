@@ -321,6 +321,11 @@ test('home SERP metadata emits WebSite, SiteNavigationElement sitelinks, og:imag
   assert.equal(rendered.includes('<meta property="og:image:width" content="1200" />'), true);
   assert.equal(rendered.includes('<meta property="og:image:height" content="630" />'), true);
   assert.equal(rendered.includes('<a href="/jfif-to-jpg">JFIF to JPG Converter</a>'), true);
+  for (const path of ['/avif-to-jpg', '/avif-to-png', '/webp-to-png']) {
+    assert.ok(rendered.includes(`<a href="${path}">`));
+    assert.ok(sitelinksList.itemListElement.some((entry) => entry.url === `https://example.com${path}`));
+    assert.ok(buildSitemapXml('https://example.com').includes(`<loc>https://example.com${path}</loc>`));
+  }
   assert.equal(rendered.includes('<a href="/mp4-to-mp3">MP4 to MP3 Converter</a>'), true);
   assert.match(rendered, /<div id="root"><\/div><!--SSR_SHELL_START--><noscript>[\s\S]+<h1>Convert Any File<\/h1>[\s\S]+<\/noscript>/);
   assert.equal(rendered.includes('Frequently Asked Questions'), true);
@@ -651,7 +656,7 @@ test('priority conversion pages have dedicated metadata and remain prominent in 
   assert.equal(POPULAR_CONVERSION_LINKS.length, 32);
 
   const homeMeta = buildSeoMetadata(resolveAppRoute('/'), origin);
-  assert.equal(homeMeta.description.includes('in your browser'), false);
+  assert.match(homeMeta.description, /Supported files convert in your browser/);
   assert.equal(homeMeta.heroLead.includes('straight from your browser'), false);
   const privacyMeta = buildSeoMetadata(resolveAppRoute('/privacy'), origin);
   assert.equal(privacyMeta.description.includes('at most 15 minutes'), false);

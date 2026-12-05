@@ -43,24 +43,24 @@ test('parseUserAgent classifies desktop/mobile browsers and OS cleanly', () => {
   assert.equal(androidEdge.deviceType, 'Mobile');
 });
 
-test('resolveCountryFromRequest resolves country strictly from CDN headers or real IP, never browser language', () => {
+test('resolveCountryFromRequest resolves country from CDN headers without inferring country from IP or browser language', () => {
   const fromCf = resolveCountryFromRequest({ 'cf-ipcountry': 'ma', 'accept-language': 'en-US' });
   assert.equal(fromCf.countryCode, 'MA');
   assert.equal(fromCf.countryName, 'Morocco');
   assert.equal(fromCf.countrySource, 'geo-header');
 
-  // Visitor in Morocco using an English (en-US) browser via reverse proxy x-forwarded-for
+  // A public IP and browser language alone do not attribute a country.
   const fromForwardedIp = resolveCountryFromRequest({
     'x-forwarded-for': '41.140.22.18, 10.0.0.5',
     'accept-language': 'en-US,en;q=0.9',
   });
-  assert.equal(fromForwardedIp.countryCode, 'MA');
-  assert.equal(fromForwardedIp.countryName, 'Morocco');
-  assert.equal(fromForwardedIp.countrySource, 'ip-lookup');
+  assert.equal(fromForwardedIp.countryCode, 'UNKNOWN');
+  assert.equal(fromForwardedIp.countryName, 'Unresolved Public IP');
+  assert.equal(fromForwardedIp.countrySource, 'unknown');
 
   const fromDirectPublicIp = resolveCountryFromRequest({ 'accept-language': 'ar-MA' }, '8.8.8.8');
-  assert.equal(fromDirectPublicIp.countryCode, 'US');
-  assert.equal(fromDirectPublicIp.countrySource, 'ip-lookup');
+  assert.equal(fromDirectPublicIp.countryCode, 'UNKNOWN');
+  assert.equal(fromDirectPublicIp.countrySource, 'unknown');
 
   // Local/private IP never falls back to browser Accept-Language
   const localPrivate = resolveCountryFromRequest({ 'accept-language': 'fr-MA,en-US;q=0.8' }, '127.0.0.1');

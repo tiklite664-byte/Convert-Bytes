@@ -1,5 +1,5 @@
 import { readConversionResponse, type ConversionResponse } from './utils/conversionResponse';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiExplorerModal } from './components/ApiExplorerModal';
 import type { StandaloneAdminSession } from './components/AdminDashboard';
 import { AuthPages, postAuth, storeSupabaseSession } from './components/AuthPages';
@@ -135,18 +135,12 @@ export default function App() {
   const [targetFormat, setTargetFormat] = useState(initialFormats.to);
   const [userPickedFormats, setUserPickedFormats] = useState(false);
   const [queue, setQueue] = useState<QueueItem[]>([]);
+  const activeUploads = useRef(new Set<string>());
   const [stats, setStats] = useState<StatsData>(INITIAL_STATS);
   const [activeModal, setActiveModal] = useState<ActiveModalType>(null);
   const [editingOptionsItem, setEditingOptionsItem] = useState<QueueItem | null>(null);
   const [previewItem, setPreviewItem] = useState<QueueItem | null>(null);
   const [urlImportOpen, setUrlImportOpen] = useState(false);
-  const [localModeEnabled, setLocalModeEnabled] = useState(() => {
-    try {
-      return typeof window === 'undefined' || localStorage.getItem('cc_local_conversion_preference') !== 'off';
-    } catch {
-      return true;
-    }
-  });
   const [authNotice, setAuthNotice] = useState<string>(initialState.notice);
   const [publicConfig, setPublicConfig] = useState<{
     maxUploadMb: number;
@@ -349,14 +343,16 @@ export default function App() {
 
   const refreshPublicConfig = useCallback(async () => {
     try {
-      const resp = await fetch('/api/config');
+      const resp = await fetch('/api/config', { cache: 'no-store' });
       if (resp.ok) {
         const data = await resp.json();
         setPublicConfig(data);
+        return;
       }
     } catch {
-      // non-fatal
+      // Keep local conversion available when the server cannot be reached.
     }
+    setPublicConfig((previous) => previous && { ...previous, serverUploadMaxMb: undefined });
   }, []);
 
   useEffect(() => {
@@ -373,13 +369,6 @@ export default function App() {
     }
   }, [darkMode]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('cc_local_conversion_preference', localModeEnabled ? 'on' : 'off');
-    } catch {
-      // Preferences stay optional when browser storage is unavailable.
-    }
-  }, [localModeEnabled]);
 
   // Google-compliant, zero-fingerprinting 1st-party page visit analytics (respects DNT, GPC, and opt-out)
   // Keep document <head> SEO tags, canonical link, and Schema.org JSON-LD synchronized on SPA navigation
@@ -590,10 +579,15 @@ export default function App() {
     }
   };
 
+  const configuredUploadLimit = publicConfig?.serverUploadMaxMb;
+  const serverUploadMaxMb = typeof configuredUploadLimit === 'number' &&
+    Number.isFinite(configuredUploadLimit) && configuredUploadLimit > 0
+    ? configuredUploadLimit : undefined;
+
   const convertItem = async (item: QueueItem) => {
     handleUpdateItem(item.id, { status: 'converting', progress: 35, error: undefined });
 
-    if (localModeEnabled && canConvertLocally(item.fromFormat, item.toFormat, item.options)) {
+    if (canConvertLocally(item.fromFormat, item.toFormat, item.options)) {
       try {
         const localRes = await convertLocally(item.file, item.fromFormat, item.toFormat, item.options);
         if (item.inlineBlobUrl) {
@@ -617,21 +611,26 @@ export default function App() {
 
         return;
       } catch {
-        // Fall through seamlessly to server engine if browser decoder cannot handle this specific file
+        // A failed local conversion requires a separate upload decision.
       }
     }
 
-    const formData = new FormData();
-    formData.append('file', item.file);
-    formData.append('fromFormat', item.fromFormat);
-    formData.append('toFormat', item.toFormat);
-    formData.append('options', JSON.stringify(item.options));
+    handleUpdateItem(item.id, { status: 'awaiting-consent', progress: 0 });
+  };
+
+  const handleUploadConfirmed = async (id: string) => {
+    const item = queue.find((entry) => entry.id === id);
+    if (!item || item.status !== 'awaiting-consent' || activeUploads.current.has(id) ||
+        serverUploadMaxMb === undefined || item.file.size > serverUploadMaxMb * 1024 * 1024) return;
+    activeUploads.current.add(id);
+    handleUpdateItem(id, { status: 'converting', progress: 35, error: undefined });
 
     try {
-      const serverUploadMaxMb = publicConfig?.serverUploadMaxMb ?? publicConfig?.maxUploadMb ?? 150;
-      if (item.file.size > serverUploadMaxMb * 1024 * 1024) {
-        throw new Error(`This conversion needs the server, which accepts files up to ${serverUploadMaxMb} MB on this deployment. This file may still work with a browser-only conversion if you choose a supported format pair.`);
-      }
+      const formData = new FormData();
+      formData.append('file', item.file);
+      formData.append('fromFormat', item.fromFormat);
+      formData.append('toFormat', item.toFormat);
+      formData.append('options', JSON.stringify(item.options));
       const token = typeof window !== 'undefined' ? localStorage.getItem('cc_token') : null;
       const resp = await fetch('/api/convert', {
         method: 'POST',
@@ -667,6 +666,8 @@ export default function App() {
         progress: 0,
         error: (err as Error).message,
       });
+    } finally {
+      activeUploads.current.delete(id);
     }
   };
 
@@ -868,10 +869,14 @@ export default function App() {
   const handleMergePdfs = async () => {
     const pdfItems = queue.filter((q) => q.fromFormat === 'PDF' && q.file.size > 0);
     if (pdfItems.length < 2) return;
-    const maxUploadBytes = (publicConfig?.serverUploadMaxMb ?? publicConfig?.maxUploadMb ?? 150) * 1024 * 1024;
+    if (serverUploadMaxMb === undefined) {
+      throw new Error('The server upload limit is unavailable. Refresh the upload limit first.');
+    }
+    const maxUploadBytes = serverUploadMaxMb * 1024 * 1024;
     if (pdfItems.reduce((total, item) => total + item.file.size, 0) > maxUploadBytes) {
       throw new Error('The combined PDF size exceeds the upload limit. Select smaller files.');
     }
+    if (!window.confirm('Upload the selected PDFs to the server and merge them?')) return;
     const formData = new FormData();
     for (const item of pdfItems) {
       formData.append('files', item.file);
@@ -1047,8 +1052,9 @@ export default function App() {
               onCaptureUrl={handleCaptureUrl}
               onMergePdfs={handleMergePdfs}
               onSubmitFeedback={handleSubmitFeedback}
-              localModeEnabled={localModeEnabled}
-              onToggleLocalMode={() => setLocalModeEnabled((prev) => !prev)}
+              serverUploadMaxMb={serverUploadMaxMb}
+              onRefreshUploadLimit={refreshPublicConfig}
+              onUploadConfirmed={handleUploadConfirmed}
             />
 
             <FormatDetailsSection route={route} onNavigate={navigateTo} />
