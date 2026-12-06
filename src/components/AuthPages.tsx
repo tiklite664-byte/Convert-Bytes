@@ -136,7 +136,7 @@ export function AuthPages({ mode, notice, onNavigate, onLoginSuccess }: AuthPage
     <div className="bg-[#141414] min-h-[80vh] py-12 px-4 flex items-center justify-center">
       <div className="w-full max-w-[500px] rounded-lg bg-[#1a1a1a] border border-white/10 shadow-xl p-8">
         <h1 className="text-center text-3xl font-bold text-white mb-3">
-          {pending || mode === 'verify' ? 'Verify Your Email' : isLogin ? 'Login' : 'Sign Up — 100% Free'}
+          {pending || mode === 'verify' ? 'Verify Your Email' : isLogin ? 'Sign In' : 'Create Account'}
         </h1>
         {notice && <p className="mb-4 text-neutral-300">{notice}</p>}
         {error && <div role="alert" className="mb-4 flex gap-2 text-red-300"><AlertCircle className="w-5 h-5 shrink-0" />{error}</div>}

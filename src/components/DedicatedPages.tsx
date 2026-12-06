@@ -53,7 +53,7 @@ import {
 } from '../utils/blogData';
 import type { ApiPageRouteMeta, ResolvedAppRoute } from '../utils/seo';
 import { API_PAGE_ROUTES, CATEGORY_CONVERTER_ROUTES, INFO_PAGE_META } from '../utils/seo';
-import { FORMAT_CATALOG, FORMAT_CATEGORIES, type FormatCategoryId } from '../data/formats';
+import { FORMAT_CATEGORIES, type FormatCategoryId } from '../data/formats';
 import { getCatalogSummary } from '../utils/conversionLogic';
 import { buildApiJobPayload, formatBytes } from '../utils/conversionLogic';
 
@@ -103,7 +103,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     body: [
       'For conversions delivered directly through the website, the server removes the temporary workspace after the response completes or the transfer fails.',
       'API jobs that return download links expire according to the server retention setting, which defaults to 15 minutes. Expired links become unavailable, and temporary files are scheduled for cleanup.',
-      'Convert Bytes has disabled first-party collection of visit, on-site search, and ad-event records.',
+      'The website analytics and ad-event endpoints currently acknowledge requests without retaining page-view, search, or ad-event records.',
     ],
   },
   {
@@ -120,10 +120,10 @@ const PRIVACY_SECTIONS: LegalSection[] = [
   },
   {
     id: 'cookies-storage',
-    title: '5. Privacy-First Analytics, Advertising & Cookies',
+    title: '5. Analytics, Advertising & Cookies',
     body: [
-      'Convert Bytes strictly follows Google Search & Privacy guidelines: we do NOT run device fingerprinting (no Canvas, WebGL, or AudioContext fingerprinting), do NOT sell visitor profiles, and never store raw visitor IP addresses on disk.',
-      'Convert Bytes has disabled first-party collection of visit, on-site search, and ad-event records.',
+      'The service does not use uploaded file contents for advertising or model training. Technical safeguards and data handling depend on whether a conversion runs locally or uses an approved server job.',
+      'The website analytics and ad-event endpoints currently acknowledge requests without retaining page-view, search, or ad-event records. Hosting providers may process separate connection logs under their own policies.',
       'Advertising Disclosure: When advertising placements (such as Google AdSense) are enabled by the site administrator, third-party vendors including Google may use cookies to serve ads based on a user’s prior visits to this website or other websites. Users may opt out of personalized advertising by visiting Google Ads Settings (https://adssettings.google.com) or www.aboutads.info.',
       'Optional Accounts: You can convert files anonymously with zero signup. Your sign-in session is kept in this browser. Display name and conversion presets are saved only in this browser on this device; they are not synced, and clearing site data removes them. If you configure a webhook or use the REST API, its URL or API key is sent to our service for server-side authentication or delivery. Personal conversion history and file names are not stored in your account.',
     ],
@@ -164,7 +164,7 @@ const TERMS_SECTIONS: LegalSection[] = [
     title: '3. REST API & Account Rules',
     body: [
       'Developers may integrate POST /api/v2/jobs (import/url, convert, export/url), POST /api/convert, and GET /api/formats into local tools or workflows.',
-      'Signed-in accounts with a verified email receive free unlimited workspace access, custom presets, webhooks, and a persistent API key (`Authorization: Bearer <token>` or `X-API-Key`) to log jobs and trigger webhooks. Requests must supply valid public URLs (HTTP/HTTPS) and supported target formats.',
+      'Signed-in accounts with a verified email can access account features such as API credentials and webhooks. Requests must supply valid public URLs (HTTP/HTTPS) and supported target formats. API access remains subject to the published endpoint and deployment limits.',
     ],
   },
   {
@@ -178,7 +178,7 @@ const TERMS_SECTIONS: LegalSection[] = [
     id: 'privacy-link',
     title: '5. Privacy & Security Safeguards',
     body: [
-      'All file handling is governed strictly by our Privacy Policy (/privacy) and Security overview (/security). We never inspect, sell, or mine uploaded file payloads.',
+      'Files are read as needed to perform the conversion you request. File contents are not used for advertising or model training. See the Privacy Policy (/privacy) and Security overview (/security) for processing and retention details.',
     ],
   },
 ];
@@ -193,14 +193,12 @@ const COOKIES_SECTIONS: LegalSection[] = [
   },
   {
     id: 'privacy-analytics',
-    title: '2. Privacy-First Analytics (Zero Fingerprinting)',
+    title: '2. First-Party Analytics and Third-Party Cookies',
     body: [
-      'First-party visit, on-site search, and ad-event collection is disabled.',
+      'The website analytics and ad-event endpoints currently acknowledge requests without retaining page-view, search, or ad-event records. When advertising is enabled, third-party providers may set their own cookies as described below.',
     ],
     bullets: [
-      'No cross-site tracking or behavioral profiling',
-      'No raw IP addresses written to database or logs',
-      'Instant 1-click opt-out available below',
+      'Essential browser storage may include theme, session, and privacy preference values',
     ],
   },
   {
@@ -254,9 +252,6 @@ export function LegalDocumentPage({
   title,
   lead,
 }: PageNavProps & { kind: 'privacy' | 'terms' | 'cookies' | 'dmca' }) {
-  const isPrivacy = kind === 'privacy';
-  const isTerms = kind === 'terms';
-  const isCookies = kind === 'cookies';
   const sections =
     kind === 'privacy'
       ? PRIVACY_SECTIONS
@@ -266,10 +261,8 @@ export function LegalDocumentPage({
           ? COOKIES_SECTIONS
           : DMCA_SECTIONS;
   const [activeId, setActiveId] = useState(sections[0].id);
-  const [showAllUpdates, setShowAllUpdates] = useState(false);
   useEffect(() => {
     setActiveId(sections[0].id);
-    setShowAllUpdates(false);
   }, [kind, sections]);
 
   const scrollToSection = (id: string) => {
@@ -285,7 +278,7 @@ export function LegalDocumentPage({
       <div className="max-w-[1140px] mx-auto">
         <div className="max-w-3xl">
           <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-            November 22, 2026
+            Last reviewed: December 6, 2026
           </p>
           <h1
             className="mt-2 font-display text-[34px] sm:text-[42px] font-bold tracking-tight text-neutral-900 dark:text-white leading-tight"
@@ -296,35 +289,6 @@ export function LegalDocumentPage({
           <p className="mt-4 text-[15.5px] text-neutral-600 dark:text-neutral-400 leading-[1.65]">
             {pageLead}
           </p>
-        </div>
-
-        {/* Update Notice Banner */}
-        <div className="mt-7 p-4 rounded-lg border border-neutral-200 dark:border-white/[0.08] bg-white dark:bg-[#1a1a1a]">
-          <div className="text-[13px] text-neutral-700 dark:text-neutral-300">
-            <strong className="font-semibold text-neutral-900 dark:text-white">
-              November 22, 2026:
-            </strong>{' '}
-            {isPrivacy
-              ? 'Added transparent disclosure for zero-fingerprinting 1st-party analytics, DNT/GPC compliance, and AdSense advertising cookies.'
-              : isTerms
-                ? 'Updated REST v2 Jobs API task limits and ZipSlip archive safety guidelines.'
-                : isCookies
-                  ? 'Added 1-click aggregate analytics opt-out toggle and Google AdSense disclosure.'
-                  : 'Published designated DMCA agent contact and 15-minute ephemeral retention confirmation.'}
-          </div>
-          {showAllUpdates && (
-            <div className="mt-2.5 pt-2.5 border-t border-neutral-200 dark:border-white/[0.06] text-xs text-neutral-500 dark:text-neutral-400 space-y-1">
-              <p>November 15, 2026: Clarified isolated per-job directory lifecycle and immediate DELETE cleanup.</p>
-              <p>October 2026: Standardized per-conversion privacy guarantees across {FORMAT_CATALOG.length} indexed formats.</p>
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={() => setShowAllUpdates((prev) => !prev)}
-            className="mt-2 text-xs font-medium text-[#e05b57] hover:underline"
-          >
-            {showAllUpdates ? 'Hide update history' : 'Show all updates...'}
-          </button>
         </div>
 
         <hr className="my-8 border-neutral-200 dark:border-white/[0.08]" />
@@ -1005,30 +969,30 @@ export function BlogPage({ onNavigate, route, title }: BlogPageProps) {
           </h1>
 
           <p className="text-[16px] sm:text-[18px] text-neutral-600 dark:text-neutral-300 leading-relaxed font-normal">
-            Authoritative format comparisons, lossy vs. lossless codec benchmarks, metadata retention analyses, and verified implementation guides for all {allPairs.length.toLocaleString('en-US')} direct conversion pairs active on Convert Bytes.
+            Practical guides to file formats, compatibility, and conversion trade-offs. Catalog counts describe available format pairings; support and output quality depend on the specific file and route.
           </p>
 
           {/* Quick Metrics Bar */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
             <div className="p-3.5 rounded-xl border border-neutral-200 dark:border-white/[0.08] bg-white dark:bg-[#1a1a1a]">
               <span className="block text-xl sm:text-2xl font-bold text-neutral-900 dark:text-white font-mono">
-                {getCatalogSummary().convertibleSourceFormatsCount}
+                {getCatalogSummary().uniqueFormatsCount}
               </span>
-              <span className="text-xs text-neutral-500 dark:text-neutral-400">Native Codec Engines</span>
+              <span className="text-xs text-neutral-500 dark:text-neutral-400">Formats in catalog</span>
             </div>
             <div className="p-3.5 rounded-xl border border-neutral-200 dark:border-white/[0.08] bg-white dark:bg-[#1a1a1a]">
               <span className="block text-xl sm:text-2xl font-bold text-[#b5302d] dark:text-[#f87171] font-mono">
                 {allPairs.length.toLocaleString('en-US')}
               </span>
-              <span className="text-xs text-neutral-500 dark:text-neutral-400">Verified Pair Guides</span>
+              <span className="text-xs text-neutral-500 dark:text-neutral-400">Listed conversion pairs</span>
             </div>
             <div className="p-3.5 rounded-xl border border-neutral-200 dark:border-white/[0.08] bg-white dark:bg-[#1a1a1a]">
-              <span className="block text-xl sm:text-2xl font-bold text-neutral-900 dark:text-white font-mono">100%</span>
-              <span className="text-xs text-neutral-500 dark:text-neutral-400">Free & Uncapped</span>
+              <span className="block text-xl sm:text-2xl font-bold text-neutral-900 dark:text-white font-mono">{FORMAT_CATEGORIES.length}</span>
+              <span className="text-xs text-neutral-500 dark:text-neutral-400">Format categories</span>
             </div>
             <div className="p-3.5 rounded-xl border border-neutral-200 dark:border-white/[0.08] bg-white dark:bg-[#1a1a1a]">
-              <span className="block text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 font-mono">0</span>
-              <span className="text-xs text-neutral-500 dark:text-neutral-400">Persistent Telemetry</span>
+              <span className="block text-xl sm:text-2xl font-bold text-neutral-900 dark:text-white font-mono">{BLOG_POSTS.length}</span>
+              <span className="text-xs text-neutral-500 dark:text-neutral-400">Editorial guides</span>
             </div>
           </div>
 
@@ -1077,7 +1041,7 @@ export function BlogPage({ onNavigate, route, title }: BlogPageProps) {
                 id="featured-guides-heading"
                 className="font-display text-[22px] sm:text-[28px] font-bold text-neutral-900 dark:text-white tracking-tight"
               >
-                Featured Flagship Comparisons
+                Featured Guides
               </h2>
               <p className="mt-1 text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">
                 In-depth editorial benchmarks exploring container architecture, fidelity tradeoffs, and codec standards.
@@ -1104,7 +1068,7 @@ export function BlogPage({ onNavigate, route, title }: BlogPageProps) {
                         <span>{flagshipHero.category}</span>
                       </span>
                       <span className="px-2 py-0.5 rounded bg-[#b5302d]/10 text-[#b5302d] dark:text-[#f87171] text-[11px] font-bold uppercase tracking-wider">
-                        Lead Editorial Feature
+                        Featured Guide
                       </span>
                       <span className="text-neutral-400 dark:text-neutral-500 tabular-nums">
                         {flagshipHero.readTime}
@@ -1128,21 +1092,6 @@ export function BlogPage({ onNavigate, route, title }: BlogPageProps) {
                       {flagshipHero.summary}
                     </p>
 
-                    {/* Key Findings Preview */}
-                    <div className="space-y-1.5 pt-1 text-xs sm:text-[13px] text-neutral-600 dark:text-neutral-400">
-                      <div className="flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                        <span>Preserves nested table borders, vector paragraph flow, and line metrics</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                        <span>Embedded font extraction and unicode normalization</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                        <span>Zero file caching with instant in-memory processing</span>
-                      </div>
-                    </div>
                   </div>
 
                   <div className="pt-4 border-t border-neutral-100 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-4">
@@ -1645,193 +1594,75 @@ export function BlogPage({ onNavigate, route, title }: BlogPageProps) {
 }
 
 /* ============================================================================
- * 3. PRICING PAGE: /pricing (100% Free Workspace Tiers + Capacity Planner)
+ * 3. PRICING PAGE: /pricing
  * ========================================================================== */
 
-const WORKLOAD_STEPS = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000];
-
 export function PricingPage({ onNavigate, title, lead }: PageNavProps) {
-  const [stepIndex, setStepIndex] = useState(2); // 50 jobs default
-  const jobsCount = WORKLOAD_STEPS[stepIndex];
-  const avgFileMb = 8;
-  const estBandwidthGb = ((jobsCount * avgFileMb) / 1024).toFixed(2);
-
   return (
-    <div className="bg-[#fafafa] dark:bg-[#141414]">
-      {/* Dark Hero with Interactive Free Capacity Planner */}
+    <div className="bg-[#fafafa] dark:bg-[#141414] min-h-[70vh]">
       <section className="hero-radial-backdrop py-12 sm:py-16 px-5 sm:px-8 border-b border-white/[0.06]">
-        <div className="max-w-[1140px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-6">
-            <h1 className="font-display text-[36px] sm:text-[44px] font-bold tracking-tight text-white leading-[1.12]">
-              {title || INFO_PAGE_META.pricing.h1}
-            </h1>
-            <p className="mt-4 text-[15.5px] text-[#a6a6a6] max-w-[500px] leading-relaxed">
-              {lead || INFO_PAGE_META.pricing.heroLead}
-            </p>
-          </div>
-
-          <div className="lg:col-span-6">
-            <div className="rounded-xl border border-white/10 bg-white/[0.04] backdrop-blur-md p-6 sm:p-7 text-center">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-400">
-                Workload &amp; Quota Planner
-              </p>
-              <div className="mt-3 flex items-baseline justify-center gap-2">
-                <span className="font-display text-[38px] sm:text-[44px] font-bold text-white tabular-nums">
-                  {jobsCount.toLocaleString('en-US')}
-                </span>
-                <span className="text-sm text-neutral-400">conversions</span>
-              </div>
-
-              <div className="mt-5 px-2">
-                <input
-                  type="range"
-                  aria-label="Planned conversion jobs"
-                  min={0}
-                  max={WORKLOAD_STEPS.length - 1}
-                  step={1}
-                  value={stepIndex}
-                  onChange={(e) => setStepIndex(Number(e.target.value))}
-                  className="w-full accent-[#b5302d] cursor-pointer"
-                />
-                <div className="mt-1.5 flex justify-between text-[11px] text-neutral-400 font-mono tabular-nums">
-                  <span>10 jobs</span>
-                  <span>5,000 jobs</span>
-                </div>
-              </div>
-
-              <p className="mt-4 text-xs sm:text-[13px] text-neutral-300 tabular-nums">
-                Total workspace cost: <strong className="text-emerald-400">$0.00 (Free)</strong>
-                <span className="mx-2 text-neutral-500">·</span>
-                Est. ephemeral throughput (@8 MB avg): <strong className="text-white">{estBandwidthGb} GB</strong>
-              </p>
-            </div>
-          </div>
+        <div className="max-w-[900px] mx-auto">
+          <h1 className="font-display text-[36px] sm:text-[44px] font-bold tracking-tight text-white leading-[1.12]">
+            {title || INFO_PAGE_META.pricing.h1}
+          </h1>
+          <p className="mt-4 text-[15.5px] text-[#c2c2c2] max-w-2xl leading-relaxed">
+            {lead || INFO_PAGE_META.pricing.heroLead}
+          </p>
         </div>
       </section>
 
-      {/* 3-Column Honest Workspace Access Tiers */}
-      <section className="py-14 px-5 sm:px-8">
-        <div className="max-w-[1140px] mx-auto space-y-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-            <div className="p-6 rounded-xl border border-neutral-200 dark:border-white/[0.08] bg-white dark:bg-[#191919] flex flex-col justify-between">
-              <div>
-                <h2 className="font-display text-lg font-bold text-neutral-900 dark:text-white">
-                  Anonymous Browser Queue
-                </h2>
-                <p className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
-                  Immediate drag-and-drop, URL import, and batch ZIP conversions without creating
-                  an account.
-                </p>
-                <p className="mt-5 text-[30px] font-bold font-display text-neutral-900 dark:text-white tabular-nums">
-                  $0 <span className="text-xs font-normal text-neutral-500 dark:text-neutral-400">· No signup</span>
-                </p>
-              </div>
-              <div className="mt-6 space-y-3">
-                <a
-                  href="/"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate('/');
-                  }}
-                  className="block w-full text-center py-2.5 px-4 text-xs font-semibold rounded-md border border-neutral-300 dark:border-white/15 text-neutral-900 dark:text-white hover:bg-neutral-100 dark:hover:bg-white/10 transition-colors"
-                >
-                  Open Converter
-                </a>
-                <dl className="pt-4 border-t border-neutral-200 dark:border-white/[0.06] space-y-2 text-xs">
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-neutral-500 dark:text-neutral-400">Max file size</dt>
-                    <dd className="font-mono font-semibold text-neutral-900 dark:text-white">4 MB direct · configured URL</dd>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-neutral-500 dark:text-neutral-400">Artifact retention</dt>
-                    <dd className="font-mono font-semibold text-neutral-900 dark:text-white">15 min</dd>
-                  </div>
-                </dl>
-              </div>
-            </div>
+      <section className="py-12 sm:py-16 px-5 sm:px-8">
+        <div className="max-w-[900px] mx-auto grid grid-cols-1 md:grid-cols-2 gap-5">
+          <article className="p-6 rounded-xl border border-neutral-200 dark:border-white/[0.08] bg-white dark:bg-[#191919]">
+            <h2 className="font-display text-lg font-semibold text-neutral-900 dark:text-white">
+              Website converter
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+              The public converter is currently available without a subscription. An account is not
+              required for the basic conversion queue. Supported formats and file-size limits vary
+              by conversion method and device.
+            </p>
+            <a
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/');
+              }}
+              className="mt-5 inline-flex items-center justify-center rounded-md bg-[#b5302d] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#9c2724] transition-colors"
+            >
+              Open converter
+            </a>
+          </article>
 
-            <div className="p-6 rounded-xl border border-[#b5302d]/50 bg-white dark:bg-[#1c1a1a] flex flex-col justify-between">
-              <div>
-                <h2 className="font-display text-lg font-bold text-neutral-900 dark:text-white">
-                  Signed-In Workspace Account
-                </h2>
-                <p className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
-                  Includes device-only conversion presets, API key management, and server-side
-                  webhook tools. Personal conversion history is not stored.
-                </p>
-                <p className="mt-5 text-[30px] font-bold font-display text-neutral-900 dark:text-white tabular-nums">
-                  $0 <span className="text-xs font-normal text-neutral-500 dark:text-neutral-400">· Free &amp; Unlimited</span>
-                </p>
-              </div>
-              <div className="mt-6 space-y-3">
-                <a
-                  href="/register"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate('/register');
-                  }}
-                  className="block w-full text-center py-2.5 px-4 text-xs font-semibold rounded-md bg-[#b5302d] hover:bg-[#9c2724] text-white transition-colors"
-                >
-                  Create Free Account
-                </a>
-                <dl className="pt-4 border-t border-neutral-200 dark:border-white/[0.06] space-y-2 text-xs">
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-neutral-500 dark:text-neutral-400">Daily quota</dt>
-                    <dd className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">Unlimited (Free)</dd>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-neutral-500 dark:text-neutral-400">Cost per job</dt>
-                    <dd className="font-mono font-semibold text-neutral-900 dark:text-white">$0.00 (No credits)</dd>
-                  </div>
-                </dl>
-              </div>
-            </div>
+          <article className="p-6 rounded-xl border border-neutral-200 dark:border-white/[0.08] bg-white dark:bg-[#191919]">
+            <h2 className="font-display text-lg font-semibold text-neutral-900 dark:text-white">
+              API and account tools
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+              Sign in to manage API credentials and developer features. Availability, request
+              limits, and file-size constraints are described in the API documentation and may
+              depend on the active deployment.
+            </p>
+            <a
+              href="/apis/file-conversion"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/apis/file-conversion');
+              }}
+              className="mt-5 inline-flex items-center justify-center rounded-md border border-neutral-300 dark:border-white/15 px-4 py-2.5 text-sm font-semibold text-neutral-900 dark:text-white hover:bg-neutral-100 dark:hover:bg-white/10 transition-colors"
+            >
+              Read API documentation
+            </a>
+          </article>
 
-            <div className="p-6 rounded-xl border border-neutral-200 dark:border-white/[0.08] bg-white dark:bg-[#191919] flex flex-col justify-between">
-              <div>
-                <h2 className="font-display text-lg font-bold text-neutral-900 dark:text-white">
-                  REST v2 API &amp; Job Builder
-                </h2>
-                <p className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
-                  Test POST /api/v2/jobs (import/url, convert, export/url) and multipart uploads
-                  directly against the running server.
-                </p>
-                <p className="mt-5 text-[30px] font-bold font-display text-neutral-900 dark:text-white tabular-nums">
-                  $0 <span className="text-xs font-normal text-neutral-500 dark:text-neutral-400">· Open API</span>
-                </p>
-              </div>
-              <div className="mt-6 space-y-3">
-                <a
-                  href="/job-builder"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate('/job-builder');
-                  }}
-                  className="block w-full text-center py-2.5 px-4 text-xs font-semibold rounded-md bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 hover:opacity-90 transition-opacity"
-                >
-                  Open Job Builder
-                </a>
-                <dl className="pt-4 border-t border-neutral-200 dark:border-white/[0.06] space-y-2 text-xs">
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-neutral-500 dark:text-neutral-400">Max file size</dt>
-                    <dd className="font-mono font-semibold text-neutral-900 dark:text-white">4 MB direct · configured URL</dd>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-neutral-500 dark:text-neutral-400">Availability</dt>
-                    <dd className="font-mono font-semibold text-neutral-900 dark:text-white">Best-Effort (No SLA)</dd>
-                  </div>
-                </dl>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-5 rounded-xl border border-neutral-200 dark:border-white/[0.08] bg-white dark:bg-[#191919] text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
-            <strong className="font-semibold text-neutral-900 dark:text-white">
-              Independent Free Workspace Disclosure:
-            </strong>{' '}
-            Convert Bytes is an independent open-engine platform (www.convertb.com). No paid
-            billing, credit card collection, commercial SLA, or third-party Data Processing Agreement
-            (DPA) is sold or offered here.
+          <div className="md:col-span-2 p-5 rounded-xl border border-neutral-200 dark:border-white/[0.08] bg-neutral-50 dark:bg-[#191919] text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
+            <strong className="font-semibold text-neutral-900 dark:text-white">Processing and limits</strong>
+            <p className="mt-1.5">
+              Supported conversions run in your browser when a local engine is available. Server
+              processing is offered only after you approve an upload. Direct upload limits and API
+              retention settings depend on the deployed route; see the Security and Privacy pages
+              for details.
+            </p>
           </div>
         </div>
       </section>
@@ -1852,8 +1683,8 @@ export function SecurityPage({ onNavigate, title, lead }: PageNavProps) {
     },
     {
       icon: Trash2,
-      title: 'Automatic 15-Minute Deletion',
-      desc: 'Supported files convert in your browser. Website server conversions remove temporary files after delivery. Temporary API links expire after the configured retention period.',
+      title: 'Temporary File Cleanup',
+      desc: 'Supported files may convert in your browser. Website server conversions clean up temporary files after delivery. API download links expire according to the configured retention period.',
     },
     {
       icon: ShieldCheck,
@@ -1872,8 +1703,8 @@ export function SecurityPage({ onNavigate, title, lead }: PageNavProps) {
     },
     {
       icon: FileCheck2,
-      title: 'Zero Data Mining or Profiling',
-      desc: 'Uploaded files are not analyzed for advertising or used to train models. Optional first-party analytics require consent and may retain pseudonymous visit and site-search details; raw IPs and uploaded file contents are not written to those analytics records.',
+      title: 'File Contents and Site Analytics',
+      desc: 'Uploaded files are used to perform the requested conversion, not for advertising or model training. The website analytics and ad-event endpoints currently return without retaining those events; hosting providers may process separate connection logs.',
     },
   ];
 

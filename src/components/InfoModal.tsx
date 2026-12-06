@@ -120,7 +120,7 @@ export function InfoModal({ type, onClose }: InfoModalProps) {
                     <li>Browser-only conversions: supported formats, limited by device memory</li>
                     <li>Direct server upload on Vercel: up to 4 MB; URL-import limit varies by configuration</li>
                     <li>Batch queue &amp; ZIP download</li>
-                    <li>15-minute automatic artifact purge</li>
+                    <li>API download links expire on their configured schedule</li>
                   </ul>
                 </div>
                 <div className="p-4 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#161616]">
@@ -263,24 +263,25 @@ export function InfoModal({ type, onClose }: InfoModalProps) {
 
           {type === 'terms' && (
             <p>
-              This free conversion workspace is provided on a best-effort basis for lawful document,
-              media, and archive processing. Browser-only conversions depend on format and device memory; on Vercel, direct server uploads are limited to 4 MB and URL imports use the configured limit. Automated abuse or
-              private-network URL probing is prohibited.
+              This conversion workspace is provided on a best-effort basis for lawful document,
+              media, and archive processing. Browser-only conversions depend on format and device
+              memory; on Vercel, direct server uploads are limited to 4 MB and URL imports use the
+              configured limit. Automated abuse or private-network URL probing is prohibited.
             </p>
           )}
 
           {type === 'cookies' && (
             <p>
-              Convert Bytes does not use device fingerprinting or cross-site tracking cookies.
-              Essential storage is used only for active sessions and your analytics opt-out preference,
-              while Google AdSense may serve contextual or ad-preference cookies where enabled.
+              Convert Bytes does not implement device fingerprinting. Essential storage may support
+              theme and sign-in preferences. When advertising is enabled, third-party providers may
+              use their own cookies under their policies.
             </p>
           )}
 
           {type === 'dmca' && (
             <p>
-              All converted files are stored in isolated temporary folders and permanently deleted
-              within 15 minutes. Report any copyright or abuse concerns with exact details to
+              Server-processed files use temporary folders that are cleaned up after delivery. API
+              download links expire according to the configured retention period. Report copyright or abuse concerns with exact details to
               support@convertb.com.
             </p>
           )}

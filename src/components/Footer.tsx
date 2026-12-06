@@ -22,7 +22,7 @@ export function Footer({ darkMode, onToggleTheme, onNavigate }: FooterProps) {
             &copy; 2026 Convert Bytes
           </p>
           <p className="text-[12.5px] text-neutral-500 dark:text-neutral-400">
-            Self-contained open-engine file converter · www.convertb.com
+            Convert files across supported formats in your browser or with an approved server job.
           </p>
         </div>
 
@@ -189,7 +189,7 @@ export function Footer({ darkMode, onToggleTheme, onNavigate }: FooterProps) {
             ['/audio-converter', 'Audio Converter'],
             ['/compress-video', 'Compress Video'],
             ['/save-website-pdf', 'Save Website PDF'],
-            ['/compress-pdf', 'Compress PDF'],
+            ['/compress-pdf', 'PDF Converter'],
             ['/compress-png', 'Compress PNG'],
             ['/compress-jpg', 'Compress JPG'],
           ].map(([href, label]) => (

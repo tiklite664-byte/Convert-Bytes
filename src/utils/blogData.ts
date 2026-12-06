@@ -223,12 +223,12 @@ const CATEGORY_DEFAULT_PROFILES: Record<FormatCategoryId, FormatProfile> = {
 const FORMAT_PROFILES: Record<string, Partial<FormatProfile>> = {
   PDF: {
     compression: 'Object stream + FlateDecode / JPEG embedded images',
-    fidelity: '100% locked page geometry, fonts, margins, and print pagination',
+    fidelity: 'Fixed page geometry preserves the intended layout, though rendering can vary by viewer and font availability',
     fileSize: 'Moderate (scales with embedded DPI & images)',
     transparencyOrEditing: 'Fixed-layout archival document (limited direct reflow)',
     metadata: 'ISO 32000 document tree, bookmarks, author, and page boxes',
     browserSupport: 'Universal across all modern browsers, macOS, Windows, and mobile',
-    strength: 'Guarantees identical visual layout across every screen and printer',
+    strength: 'Keeps page layout consistent across compatible PDF viewers',
     limitation: 'Editing paragraphs, extracting tables, or reusing web assets is awkward',
     bestFor: 'Contracts, invoices, academic papers, print-ready deliverables',
   },
@@ -247,7 +247,7 @@ const FORMAT_PROFILES: Record<string, Partial<FormatProfile>> = {
     compression: 'Plain UTF-8 Markdown syntax',
     fidelity: 'Clean semantic headings, lists, links, and code blocks',
     fileSize: 'Ultra-lightweight (often < 25 KB)',
-    transparencyOrEditing: '100% human-readable in any text editor or Git repository',
+    transparencyOrEditing: 'Plain-text syntax readable in most text editors and Git repositories',
     metadata: 'Inline Markdown headings and optional frontmatter',
     browserSupport: 'GitHub, Notion, static site generators, LLM pipelines, IDEs',
     strength: 'Zero formatting bloat, diff-friendly in Git, and ideal for documentation & AI',
@@ -260,8 +260,8 @@ const FORMAT_PROFILES: Record<string, Partial<FormatProfile>> = {
     fileSize: 'Lightweight markup text',
     transparencyOrEditing: 'Editable source markup viewable natively in every browser',
     metadata: 'Meta tags, headings, links, and structured semantic elements',
-    browserSupport: 'Native standard of 100% of web browsers',
-    strength: 'Instant web publishing and flexible responsive presentation',
+    browserSupport: 'Supported by modern browsers; page behavior may depend on scripts, styles, and fonts',
+    strength: 'Flexible presentation with CSS and responsive layout',
     limitation: 'Unbundled HTML pages can depend on external fonts or print stylesheets',
     bestFor: 'Web documentation, email templates, snapshots, and CMS publishing',
   },
@@ -272,7 +272,7 @@ const FORMAT_PROFILES: Record<string, Partial<FormatProfile>> = {
     transparencyOrEditing: 'Universally editable on every computer since 1970',
     metadata: 'None (pure content stream)',
     browserSupport: 'Universal across every OS, CLI, browser, and mobile app',
-    strength: 'Zero vendor lock-in and instant ingestion into scripts or search indexes',
+    strength: 'Easy to inspect, search, and process with common scripts and tools',
     limitation: 'Strips bold styling, tables, embedded graphics, and page layouts',
     bestFor: 'Clean copy extraction, logs, LLM prompts, and universal backups',
   },
@@ -282,7 +282,7 @@ const FORMAT_PROFILES: Record<string, Partial<FormatProfile>> = {
     fileSize: 'Larger for photos; efficient for flat graphics and UI screenshots',
     transparencyOrEditing: 'Full 8-bit Alpha channel (smooth semi-transparent edges)',
     metadata: 'ICC color profiles, DPI chunks, and PNG text chunks',
-    browserSupport: '100% universal support across web, mobile, and design software',
+    browserSupport: 'Broad support across browsers, mobile devices, and image software',
     strength: 'Razor-sharp edges for UI screenshots, logos, diagrams, and transparency',
     limitation: 'Overkill file size for camera photography on performance-sensitive sites',
     bestFor: 'Transparent logos, software screenshots, crisp diagrams, lossless masters',
@@ -293,8 +293,8 @@ const FORMAT_PROFILES: Record<string, Partial<FormatProfile>> = {
     fileSize: 'Compact (typically 5x–10x smaller than PNG for real-world photos)',
     transparencyOrEditing: 'Opaque canvas (no alpha channel; flattens transparent backgrounds)',
     metadata: 'Full EXIF camera settings, GPS, orientation, and IPTC tags',
-    browserSupport: '100% universal across every browser, camera, printer, and portal',
-    strength: 'Best universal compatibility for upload portals, photos, and email attachments',
+    browserSupport: 'Broad support across browsers, cameras, printers, and upload portals',
+    strength: 'A practical choice for photos and services that request JPEG files',
     limitation: 'Lossy artifacts appear around sharp text and logos; no transparency',
     bestFor: 'Photography, web hero banners, upload portals, and email attachments',
   },
@@ -304,8 +304,8 @@ const FORMAT_PROFILES: Record<string, Partial<FormatProfile>> = {
     fileSize: 'Compact for natural photographs and scanned pages',
     transparencyOrEditing: 'Opaque 24-bit RGB color surface',
     metadata: 'EXIF, XMP, and ICC profile metadata',
-    browserSupport: '100% universal across web, mobile, and print workflows',
-    strength: 'Universal interoperability where strict .jpeg extensions are expected',
+    browserSupport: 'Broad support across web, mobile, and print workflows',
+    strength: 'Useful where an application specifically expects a .jpeg extension',
     limitation: 'No alpha transparency; repeated re-saves gradually soften fine details',
     bestFor: 'Print uploads, CMS pipelines, and cross-platform photo distribution',
   },
@@ -337,8 +337,8 @@ const FORMAT_PROFILES: Record<string, Partial<FormatProfile>> = {
     fileSize: 'Compact for short clips; larger than MP4 for long HD video',
     transparencyOrEditing: '1-bit binary transparency + looping frame delays',
     metadata: 'Frame delay intervals, loop count, and global/local color palettes',
-    browserSupport: '100% universal autoplay across emails, Slack, web, and social feeds',
-    strength: 'Instant silent autoplay everywhere without needing a video player',
+    browserSupport: 'Supported by many browsers and messaging tools; autoplay behavior varies by client',
+    strength: 'Short looping animations can play without a separate video player',
     limitation: '256-color ceiling causes banding on cinema gradients unless dithered',
     bestFor: 'Product demos, email marketing loops, tutorials, and quick reactions',
   },
@@ -370,8 +370,8 @@ const FORMAT_PROFILES: Record<string, Partial<FormatProfile>> = {
     fileSize: 'Highly efficient; supports fast web progressive download',
     transparencyOrEditing: 'Broadly editable in Premiere, DaVinci, Final Cut, CapCut',
     metadata: 'Codec atoms, duration, chapters, resolution, and frame rate',
-    browserSupport: '100% universal across HTML5, iOS, Android, Smart TVs, and Windows',
-    strength: 'The gold-standard universal video container for web and mobile playback',
+    browserSupport: 'Broad support; playback depends on the codecs inside the container',
+    strength: 'A common container for web, mobile, and desktop video',
     limitation: 'Does not support every exotic subtitle/attachment feature of MKV',
     bestFor: 'Web video players, social media uploads, course videos, mobile sharing',
   },
@@ -414,8 +414,8 @@ const FORMAT_PROFILES: Record<string, Partial<FormatProfile>> = {
     fileSize: 'Roughly 90% smaller than uncompressed 16-bit WAV audio',
     transparencyOrEditing: 'Stereo or mono channel audio stream',
     metadata: 'ID3v2 title, artist, album, and artwork metadata',
-    browserSupport: '100% universal across every browser, car stereo, phone, and player',
-    strength: 'Guaranteed playback anywhere on Earth with fast instant streaming',
+    browserSupport: 'Supported by many browsers, phones, and media players',
+    strength: 'Widely used for portable audio playback',
     limitation: 'Lossy compression discards ultrasonic frequencies during encoding',
     bestFor: 'Podcasts, audiobooks, music distribution, and extracted video audio',
   },
@@ -432,7 +432,7 @@ const FORMAT_PROFILES: Record<string, Partial<FormatProfile>> = {
   },
   FLAC: {
     compression: 'Free Lossless Audio Codec (bit-exact lossless compression)',
-    fidelity: '100% identical to original WAV master audio',
+    fidelity: 'Can preserve PCM samples when the source is compatible uncompressed audio',
     fileSize: '40%–55% smaller than WAV with zero data loss',
     transparencyOrEditing: 'Archival lossless audio stream with seek tables',
     metadata: 'Vorbis comments, replaygain, and embedded album art',
@@ -469,7 +469,7 @@ const FORMAT_PROFILES: Record<string, Partial<FormatProfile>> = {
     fileSize: 'Compact plain-text payload',
     transparencyOrEditing: 'Native data structure for REST APIs, Node.js, and Python',
     metadata: 'Self-describing key-value schema',
-    browserSupport: '100% native in JavaScript, browsers, and every modern API',
+    browserSupport: 'Commonly supported by JavaScript libraries, browsers, and modern APIs',
     strength: 'Hierarchical structure without tabular row-and-column rigidity',
     limitation: 'Verbose for non-technical business stakeholders compared to Excel/CSV',
     bestFor: 'Web APIs, configuration exports, NoSQL documents, and app datasets',
@@ -503,7 +503,7 @@ const FORMAT_PROFILES: Record<string, Partial<FormatProfile>> = {
     transparencyOrEditing: 'Directly consumable by Mapbox, Leaflet, PostGIS, and QGIS',
     metadata: 'Feature properties objects, bounding boxes, and geometry types',
     browserSupport: 'Native in JavaScript web mapping libraries and modern GIS suites',
-    strength: 'Zero XML overhead and instant rendering inside interactive web maps',
+    strength: 'Compact representation for geographic features in compatible mapping tools',
     limitation: 'Google Earth desktop users traditionally expect KML or zipped KMZ',
     bestFor: 'Web mapping apps, Turf.js spatial analysis, and OpenStreetMap tools',
   },
@@ -546,8 +546,8 @@ const FORMAT_PROFILES: Record<string, Partial<FormatProfile>> = {
     fileSize: 'Strong general compression across documents, code, and CSVs',
     transparencyOrEditing: 'Random-access individual file extraction',
     metadata: 'Per-entry CRC32 checksums, file sizes, and relative paths',
-    browserSupport: '100% built-in OS support on Windows, macOS, Linux, and mobile',
-    strength: 'Universally extractable without installing third-party archive software',
+    browserSupport: 'Archive support is built into many desktop and mobile systems',
+    strength: 'Often extractable with built-in or commonly available archive tools',
     limitation: 'Slightly less compact on uniform tar streams than gzipped tarballs',
     bestFor: 'Cross-platform batch sharing, client handoffs, and web downloads',
   },
@@ -1402,21 +1402,21 @@ function getProfile(ext: string, category: FormatCategoryId): FormatProfile {
 function getEnginePipelineExplanation(from: string, to: string, engine?: string): string {
   const optGroup = getOptionGroupForTarget(from, to);
   if (to === 'ZIP' || to === 'TAR' || to === 'TGZ' || to === 'TAR.GZ' || to === 'GZ') {
-    return `Rather than transcoding internal pixels or text, packaging ${from} into ${to} wraps your file inside a checksum-verified ${to} container using Archiver / Node Tar / Zlib inside an isolated server sandbox. Path traversal protection (ZipSlip filtering) ensures the resulting archive extracts safely on Windows, macOS, and Linux.`;
+    return `Packaging ${from} into ${to} places the original file in an archive; it does not convert the data inside the file. Test the resulting archive with the software and operating systems where you plan to extract it.`;
   }
   if (optGroup === 'image') {
-    return `Under the hood, Convert Bytes runs Sharp / libvips (and PDF.js or FFmpeg where rasterizing multi-page PDFs or vector frames) to decode ${from} into linear pixel buffers, apply optional resizing, rotation, or grayscale filters, and encode crisp ${to} output with exact color profile and quality preservation.`;
+    return `Image conversion decodes ${from}, applies the selected image options where available, and encodes the result as ${to}. Color profiles, metadata, transparency, and image quality can change, so review the output before using it.`;
   }
   if (optGroup === 'video') {
-    return `Video and motion conversions from ${from} to ${to} execute inside bundled static FFmpeg 4.4 workers. Streams are demuxed, scaled or frame-rate tuned (CRF quality, 360p–1080p presets, or two-pass GIF palette generation), and muxed cleanly into ${to} without watermarks.`;
+    return `Video and motion conversions from ${from} to ${to} use the available FFmpeg processing path. Codec, resolution, frame rate, audio tracks, and file size may change; inspect the exported file to confirm it meets your needs.`;
   }
   if (optGroup === 'audio') {
-    return `Audio pipelines from ${from} to ${to} decode source PCM waveforms via bundled FFmpeg Audio engines, normalizing sample rates (22.05 kHz, 44.1 kHz, or 48 kHz) and channel layouts before encoding cleanly into ${to} at selectable 96k–320k bitrates.`;
+    return `Audio conversion decodes ${from} and encodes the result as ${to} using the options available for this pair. Sample rate, channel layout, metadata, and audio quality may change; converting a lossy source cannot restore detail already removed.`;
   }
   if (optGroup === 'spreadsheet') {
-    return `Structured data conversions from ${from} to ${to} parse workbook cells, delimited rows, XML trees, or JSON/YAML objects into normalized tabular records using ${engine || 'SheetJS & structured parsers'}, preserving UTF-8 characters and field boundaries without manual copy-paste errors.`;
+    return `Structured-data conversion reads supported ${from} content and writes it as ${to} using ${engine || 'the available structured-data parser'}. Some formats cannot represent the same formulas, styling, nesting, or metadata, so review the exported data.`;
   }
-  return `Document and vector conversions from ${from} to ${to} leverage ${engine || 'dedicated open-source parsers and PDF-Lib / Mammoth compositors'} inside an ephemeral sandbox directory. Headings, paragraphs, tables, or vector paths are extracted cleanly and rebuilt to match ${to} structural standards.`;
+  return `Document and vector conversions from ${from} to ${to} use ${engine || 'the available format parser'}. Layout, fonts, tables, metadata, and editable structure can differ in the output, especially when the destination format represents content differently.`;
 }
 
 function getOptimizationTips(from: string, to: string): string[] {
@@ -1679,7 +1679,7 @@ export const BLOG_POSTS: BlogPost[] = [
         bullets: [
           'Paragraph reconstruction joins wrapped lines into continuous editable Word text runs.',
           'Page boundaries and section structure are mapped cleanly so long reports remain organized.',
-          'Zero watermarks, zero page limits, and automatic 15-minute file deletion after download.',
+          'Output layout and document size depend on the source file and conversion route. Review the exported document before sharing or relying on it.',
         ],
       },
       {
@@ -1691,18 +1691,18 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
     comparisonRows: [
       { label: 'Format Architecture', fromValue: 'Fixed X/Y coordinate page canvas (ISO 32000)', toValue: 'Reflowable Office Open XML (ZIP container)' },
-      { label: 'Editability', fromValue: 'Locked; hard to revise prose or reflow pages', toValue: '100% editable in Word, Docs & LibreOffice' },
+      { label: 'Editability', fromValue: 'Fixed page layout; hard to revise prose or reflow pages', toValue: 'Editable in compatible word processors; some layout changes are possible' },
       { label: 'Cross-Platform Appearance', fromValue: 'Identical rendering across all printers/OS', toValue: 'May subtly reflow if fonts are missing' },
       { label: 'Best Used For', fromValue: 'Final contracts, invoices & archival sharing', toValue: 'Drafting, redlining, editing & team review' },
     ],
     faqs: [
       {
         question: 'Will converting PDF to DOCX preserve my paragraphs?',
-        answer: 'Yes. Text runs are extracted by reading order and rebuilt into clean Microsoft Word DOCX paragraphs ready for editing in Word, Google Docs, or LibreOffice.',
+        answer: 'Text extraction and reading order depend on how the PDF was created. Scanned pages may need OCR, and complex layouts can require manual correction after export.',
       },
       {
         question: 'Is there a page limit or watermark on PDF to Word conversions?',
-        answer: 'No. Convert Bytes converts files up to 150 MB completely free with zero watermarks or registration locks.',
+        answer: 'File-size limits depend on the processing route and active deployment. Basic use of the public converter does not require an account; check the upload prompt and current usage information before starting.',
       },
       {
         question: 'How long are my PDF and DOCX files kept on the server?',
@@ -1751,7 +1751,7 @@ export const BLOG_POSTS: BlogPost[] = [
         heading: 'HEIC vs JPG: Why iPhones Use HEIC and Where It Breaks',
         paragraphs: [
           'HEIC leverages H.265 (HEVC) intra-frame compression inside an ISO Base Media File Format container, allowing 10-bit color depth, burst sequences, and depth maps in roughly 50% of the storage footprint of a traditional JPEG.',
-          'However, patent licensing and legacy software inertia mean government portals, job boards, older Windows viewers, and third-party web uploaders expect classic 8-bit JPEG (.jpg) bitmaps. Converting or exporting as JPG guarantees universal rendering across every device.',
+          'Some upload forms and older applications accept JPEG more consistently than HEIC. Compatibility still varies by software and device, so check the destination requirements before converting.',
         ],
       },
       {
@@ -1764,7 +1764,7 @@ export const BLOG_POSTS: BlogPost[] = [
     comparisonRows: [
       { label: 'Underlying Codec', fromValue: 'HEVC (H.265) 10-bit image container', toValue: 'DCT 8-bit JPEG baseline/progressive' },
       { label: 'Storage Efficiency', fromValue: '40%–50% smaller for identical clarity', toValue: 'Standard web baseline size' },
-      { label: 'Web & Portal Support', fromValue: 'Limited outside Safari / Apple devices', toValue: '100% universal everywhere' },
+      { label: 'Web & Portal Support', fromValue: 'Support varies by application', toValue: 'Widely supported, but destination requirements vary' },
       { label: 'Best Used For', fromValue: 'iPhone camera roll storage savings', toValue: 'Universal web uploads, Windows & print' },
     ],
     faqs: [
@@ -1899,7 +1899,7 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
     comparisonRows: [
       { label: 'Primary Role', fromValue: 'Authoring & collaborative word processing', toValue: 'Immutable distribution & print publishing' },
-      { label: 'Pagination Stability', fromValue: 'Can shift across Word, Docs & LibreOffice', toValue: '100% locked across all devices & printers' },
+      { label: 'Pagination Stability', fromValue: 'Can shift across Word, Docs & LibreOffice', toValue: 'Fixed page layout; rendering can vary by viewer and fonts' },
       { label: 'File Integrity', fromValue: 'Easily edited accidentally by recipients', toValue: 'Read-first archival presentation format' },
       { label: 'Best Used For', fromValue: 'Active writing and team review cycles', toValue: 'Resumes, contracts, invoices & deliverables' },
     ],
@@ -1910,7 +1910,7 @@ export const BLOG_POSTS: BlogPost[] = [
       },
       {
         question: 'Does Convert Bytes add watermarks to DOCX to PDF exports?',
-        answer: 'Never. Every PDF generated on Convert Bytes is 100% watermark-free and unrestricted.',
+        answer: 'The converter is not designed to add a watermark. Review the generated PDF and current usage details before relying on it.',
       },
     ],
     relatedPairs: [
@@ -2102,7 +2102,7 @@ export const BLOG_POSTS: BlogPost[] = [
     comparisonRows: [
       { label: 'Encoding Type', fromValue: 'Uncompressed Linear PCM', toValue: 'Perceptual lossy MPEG Layer-III' },
       { label: '5-Min Stereo File Size', fromValue: '~50 MB (at 1411 kbps)', toValue: '~4.5 MB (128k) to ~11.5 MB (320k)' },
-      { label: 'Playback Compatibility', fromValue: 'DAWs & desktop OS; heavy for web feeds', toValue: '100% universal across web, mobile & cars' },
+      { label: 'Playback Compatibility', fromValue: 'DAWs & desktop OS; heavy for web feeds', toValue: 'Broad compatibility, depending on player and encoding settings' },
       { label: 'Best Used For', fromValue: 'Studio mixing, recording & lossless masters', toValue: 'Podcasts, web players & music distribution' },
     ],
     faqs: [
@@ -2168,7 +2168,7 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
     comparisonRows: [
       { label: 'Format Type', fromValue: 'XML vector DOM & mathematical shapes', toValue: 'Lossless RGBA raster bitmap' },
-      { label: 'Social & Email Support', fromValue: 'Often blocked by email & social uploaders', toValue: '100% accepted across every portal' },
+      { label: 'Social & Email Support', fromValue: 'Often blocked by email & social uploaders', toValue: 'Accepted by many services; check each service’s upload requirements' },
       { label: 'Transparency', fromValue: 'Transparent vector canvas', toValue: 'Preserved 8-bit transparent PNG alpha' },
       { label: 'Best Used For', fromValue: 'Responsive web icons & design source files', toValue: 'Social avatars, slides, email logos & previews' },
     ],
@@ -2290,7 +2290,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: 'MKV vs MP4: Container Flexibility vs Universal Playback',
         paragraphs: [
-          'Matroska (MKV) is an extensible open container able to bundle dozens of audio languages, lossless subtitle fonts, and resilient stream headers. MP4 (MPEG-4 Part 14) enforces stricter codec standardization—typically H.264/H.265 video paired with AAC audio—in exchange for near-100% hardware decoding support across phones, browsers, and editing suites.',
+          'Matroska (MKV) is an extensible container that can hold multiple audio, subtitle, and video streams. MP4 is commonly used for H.264/H.265 video with AAC audio; playback still depends on codec support in each device and application.',
         ],
       },
       {
@@ -2303,7 +2303,7 @@ export const BLOG_POSTS: BlogPost[] = [
     comparisonRows: [
       { label: 'Primary Strength', fromValue: 'Crash-safe recording & multi-track archival', toValue: 'Universal web, mobile & NLE compatibility' },
       { label: 'Default Codecs', fromValue: 'Any stream (VP9, H.264, DTS, FLAC, ASS)', toValue: 'Standardized H.264 / H.265 + AAC audio' },
-      { label: 'iOS & Safari Native Play', fromValue: 'Not natively supported', toValue: '100% hardware-accelerated native playback' },
+      { label: 'iOS & Safari Native Play', fromValue: 'Support depends on codecs and player', toValue: 'Common codecs are supported on many current devices' },
       { label: 'Best Used For', fromValue: 'OBS capture safety & VLC home libraries', toValue: 'Social uploads, Premiere, iOS & web embed' },
     ],
     faqs: [
@@ -2423,12 +2423,12 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
     ? {
         heading: `3. Step-by-Step: How to Convert ${from} to ${to} Without Quality Loss`,
         paragraphs: [
-          `Convert Bytes processes ${from} to ${to} jobs directly in your browser without forcing account sign-ups, daily credit caps, or watermarks. Follow a clean three-step workflow to preserve structure and fidelity every time:`,
+          `The public converter does not require an account for basic use. Processing location and available options depend on the format pair. Review the upload prompt if server processing is needed, and check the output before relying on it:`,
         ],
         bullets: [
-          `Step 1 — Import Your ${from} File: Drag and drop one or multiple ${from} files up to 150 MB directly into the converter, paste raw text, or fetch via public URL.`,
+          `Step 1 — Select Your ${from} File: Add a supported ${from} file or use a public URL when that import method is available. File-size limits depend on the processing route and deployment.`,
           `Step 2 — Tune ${to} Options: Click the wrench Options icon before starting to adjust target parameters (quality, DPI, resolution, video codec, audio bitrate, or page sizing).`,
-          `Step 3 — Process, Preview & Download: Run the isolated sandbox job, inspect supported outputs right inside the browser preview modal, and download single files or a batch ZIP.`,
+          `Step 3 — Process, Preview & Download: Start the conversion, approve a server upload if requested, inspect the output when preview is available, and download the result.`,
         ],
       }
     : {
@@ -2485,7 +2485,7 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
       heading: `6. Automation with the Free REST v2 Jobs API`,
       paragraphs: [
         directPair
-          ? `Need to convert ${from} to ${to} in bulk or connect it to Zapier, Make, n8n, or your backend application? Every live converter on Convert Bytes maps 1:1 to our programmatic POST /api/v2/jobs pipeline using import/url, convert (output_format: "${to.toLowerCase()}"), and export/url tasks—complete with webhook completion callbacks and free verified API keys in your Dashboard.`
+          ? `Need to automate ${from} to ${to} conversion? Review the API documentation for supported POST /api/v2/jobs tasks, authentication requirements, and current request limits before integrating.`
           : `Query GET /api/formats anytime to inspect exact live source-to-target support programmatically before submitting tasks to POST /api/v2/jobs.`,
       ],
     },
@@ -2506,7 +2506,7 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
     ? [
         {
           question: `How can I convert ${from} to ${to} online for free?`,
-          answer: `Open the ${from} to ${to} Converter on Convert Bytes, upload your ${from} file (up to 150 MB), optionally tune ${to} settings under Options, and click Convert. Exports are 100% free with no watermarks or sign-up wall.`,
+          answer: `Open the ${from} to ${to} converter, select a supported ${from} file, and choose any available ${to} options. Processing may run in your browser or require an upload approval; limits depend on the route and current deployment.`,
         },
         {
           question: `What is the main difference between ${from} and ${to}?`,

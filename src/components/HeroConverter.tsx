@@ -117,7 +117,7 @@ const HERO_CATALOG_SUMMARY = getCatalogSummary();
 
 export function HeroConverter({
   heroTitle = 'Convert Any File',
-  heroSubtitle = `Drop a file and pick what to turn it into. ${HERO_CATALOG_SUMMARY.convertibleSourceFormatsCount} live conversion pipelines across ${HERO_CATALOG_SUMMARY.totalCatalogedFormats} cataloged entries (${HERO_CATALOG_SUMMARY.uniqueFormatsCount} unique formats) — documents, images, audio, video, XML/spreadsheets, vector, CAD, and archives straight from your browser.`,
+  heroSubtitle = `Choose a file and an output format. ${HERO_CATALOG_SUMMARY.directConversionPairsCount.toLocaleString('en-US')} listed source-to-target pairs cover ${HERO_CATALOG_SUMMARY.uniqueFormatsCount} formats across documents, images, audio, video, spreadsheets, vector graphics, CAD, and archives. Processing location depends on the format; server uploads require your approval.`,
   sourceFormat,
   targetFormat,
   onChangeFormats,

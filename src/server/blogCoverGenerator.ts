@@ -260,7 +260,7 @@ export function renderBlogCoverPng(slugRaw: string): Buffer | null {
     ctx.fillStyle = '#a3a3a3';
     ctx.font = '18px ConvertBytesSans, sans-serif';
     ctx.fillText(
-      `Format Conversion Guide  ·  Engine: ${engineName}  ·  100% Free  ·  Zero Watermarks`,
+      `Format Conversion Guide  ·  Engine: ${engineName}`,
       64,
       568
     );

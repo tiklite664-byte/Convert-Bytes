@@ -370,8 +370,7 @@ export default function App() {
   }, [darkMode]);
 
 
-  // Google-compliant, zero-fingerprinting 1st-party page visit analytics (respects DNT, GPC, and opt-out)
-  // Keep document <head> SEO tags, canonical link, and Schema.org JSON-LD synchronized on SPA navigation
+  // Keep document metadata, canonical URL, and structured data synchronized on navigation.
   useEffect(() => {
     document.title = seo.title;
     upsertMeta('name', 'description', seo.description);

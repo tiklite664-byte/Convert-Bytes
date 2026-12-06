@@ -57,9 +57,9 @@ export function SecuritySection({ onOpenModal, onNavigate }: SectionModalProps) 
         </h2>
       </div>
       <p className="mt-2.5 text-[14px] text-neutral-600 dark:text-neutral-400 leading-relaxed">
-        Files are processed strictly for the conversion job you request inside isolated server
-        workspaces, then purged automatically. Convert Bytes runs self-contained open-source engines
-        at www.convertb.com.
+        Supported formats are processed in your browser when a local engine is available. If server
+        processing is needed, the site asks before uploading. Server jobs use temporary files that
+        are cleaned up after delivery; API download links follow their configured expiry period.
       </p>
 
       <div className="mt-6 space-y-4">
@@ -69,10 +69,10 @@ export function SecuritySection({ onOpenModal, onNavigate }: SectionModalProps) 
           </span>
           <p className="text-[13.5px] text-neutral-700 dark:text-neutral-300 leading-relaxed">
             <strong className="font-semibold text-neutral-900 dark:text-white">
-              Sandboxed Execution:
+              Per-job temporary workspace:
             </strong>{' '}
-            each conversion runs in an isolated per-job directory with SSRF URL filtering and
-            ZipSlip path-traversal checks
+            server jobs use a temporary directory; remote imports and archive extraction apply
+            request and path checks
           </p>
         </div>
 
@@ -82,9 +82,10 @@ export function SecuritySection({ onOpenModal, onNavigate }: SectionModalProps) 
           </span>
           <p className="text-[13.5px] text-neutral-700 dark:text-neutral-300 leading-relaxed">
             <strong className="font-semibold text-neutral-900 dark:text-white">
-              Automatic deletion:
+              Temporary file cleanup:
             </strong>{' '}
-            source files are removed right after processing and outputs expire within 15 minutes
+            website server-job files are cleaned up after delivery. API download links expire on
+            their configured schedule (15 minutes by default).
           </p>
         </div>
 
@@ -152,8 +153,8 @@ export function ApiSection({ onOpenModal, onNavigate }: SectionModalProps) {
       </div>
       <p className="mt-2.5 text-[14px] text-neutral-600 dark:text-neutral-400 leading-relaxed">
         Build jobs from import, convert and export tasks, then connect them to your own storage and
-        application logic. Free browser &amp; sandbox REST execution is included with a 150 MB file
-        limit.{' '}
+        application logic. File-size limits depend on the processing route and deployment; direct
+        uploads are limited by the server request-size setting.{' '}
         <a
           href="/apis/file-conversion"
           onClick={(e) => {

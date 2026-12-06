@@ -103,7 +103,7 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
     title: 'Website PNG Screenshot | Convert Bytes',
     h1: 'Website PNG Screenshot',
     description:
-      'Render crisp lossless PNG captures and full-resolution images from documents, vector pages, and imported web URLs online with isolated server-side processing.',
+      'Capture a public webpage as a PNG image. The page is rendered on the server after you submit its URL; full-page captures have a maximum height.',
     heroLead:
       'Capture and export sharp transparent or full-resolution PNG output from uploaded files or web URLs.',
     defaultFrom: 'HTML',
@@ -126,24 +126,24 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
   {
     path: '/pdf-a',
     section: 'PDF Tools',
-    title: 'Convert to PDF/A | Convert Bytes',
-    h1: 'Convert to PDF/A',
+    title: 'Convert Documents to PDF | Convert Bytes',
+    h1: 'Convert Documents to PDF',
     description:
-      'Turn Word DOCX, Markdown, HTML, images, and spreadsheets into standardized archival PDF documents online with isolated server-side processing free.',
+      'Convert supported documents and images to PDF. This tool does not create or validate PDF/A archival conformance.',
     heroLead:
-      'Produce self-contained, archival-grade PDF output from DOCX, TXT, HTML, Markdown, and raster images.',
+      'Choose PDF as the output format for supported document and image files. Review the exported pages before sharing.',
     defaultFrom: 'DOCX',
     defaultTo: 'PDF',
   },
   {
     path: '/compress-pdf',
     section: 'PDF Tools',
-    title: 'Compress PDF | Convert Bytes',
-    h1: 'Compress PDF',
+    title: 'PDF Converter | Convert Bytes',
+    h1: 'Convert PDF Files',
     description:
-      'Optimize PDF file size or export high-efficiency raster and document outputs with per-job DPI, rendering, and quality settings free.',
+      'Convert PDF files to supported document and image formats. File-size optimization is not available as a dedicated PDF compression control.',
     heroLead:
-      'Optimize document output size and rendering DPI before downloading clean, self-contained files.',
+      'Choose a supported output format for your PDF and review the exported file. This page does not provide a dedicated PDF compression setting.',
     defaultFrom: 'PDF',
     defaultTo: 'DOCX',
   },
@@ -162,12 +162,12 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
   {
     path: '/pdf-ocr',
     section: 'PDF Tools',
-    title: 'PDF Text & OCR Extraction | Convert Bytes',
+    title: 'Extract Text from PDF | Convert Bytes',
     h1: 'PDF Text Extraction',
     description:
-      'Extract searchable plain text, clean Markdown, and editable DOCX content directly from uploaded PDF files in seconds online with isolated server-side processing.',
+      'Extract selectable text from supported PDF files as TXT, Markdown, or DOCX. Scanned image-only pages require OCR, which this tool does not provide.',
     heroLead:
-      'Extract text and structured content from PDF documents into clean TXT, Markdown, or DOCX output.',
+      'Export selectable PDF text to TXT, Markdown, or DOCX. Scanned pages require a separate OCR tool.',
     defaultFrom: 'PDF',
     defaultTo: 'TXT',
   },
@@ -227,11 +227,13 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
     description:
       'Reduce MP4, MOV, MKV, and AVI file sizes online with Convert Bytes compress video tool. Downscale to 720p or 480p and tune CRF bitrate free.',
     heroLead:
-      'Shrink large MP4, MOV, and MKV clips with Convert Bytes compress video — adjust CRF quality, 720p/480p/360p resolution, and FPS free without watermarks.',
+      'Reduce video file size by adjusting supported resolution, frame-rate, and encoding options. Smaller files may have lower visual quality.',
     defaultFrom: 'MP4',
     defaultTo: 'WEBM',
   },
 ];
+
+const NON_INDEXABLE_TOOL_PATHS = new Set(['/pdf-a', '/compress-pdf']);
 
 export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
   {
@@ -462,7 +464,7 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
     title: 'Interactive API Job Builder | Convert Bytes',
     h1: 'Interactive Job Builder',
     description:
-      'Build, customize, and execute multi-task /api/v2/jobs JSON payloads visually from your browser with instant live download previews.',
+      'Build and review multi-task /api/v2/jobs JSON payloads, then submit a job to inspect the response.',
     heroLead:
       'Configure conversion formats, preview generated JSON requests, and execute real jobs live.',
     defaultFrom: 'DOCX',
@@ -500,20 +502,20 @@ const CATALOG_SUMMARY_SNAPSHOT = getCatalogSummary();
 
 export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
   pricing: {
-    title: 'Free & Unlimited Access | Convert Bytes',
+    title: 'Pricing and Usage | Convert Bytes',
     description:
-      'Free file conversions with no subscriptions or paywalls. Browser-only conversion depends on format and device memory; Vercel direct server uploads are limited to 4 MB, and URL-import limits are configurable.',
-    h1: 'Free & Transparent Access',
+      'The public converter is currently available without a subscription. Browser-only conversion depends on format and device memory; server-upload limits depend on the active deployment.',
+    h1: 'Pricing and Usage',
     heroLead:
-      'Convert Bytes is 100% free with zero paid subscriptions, credit card prompts, or paywalls across browser queues and workspace API keys.',
+      'The public converter is currently available without a subscription. Processing support, file-size limits, and account features vary by conversion route.',
   },
   security: {
     title: 'Security & File Isolation | Convert Bytes',
     description:
-      'Isolated per-job server directories, SSRF/ZipSlip protection, and 15-minute auto-deletion. Independent workspace with explicit scope boundaries.',
+      'Learn when files are processed in your browser, when server upload requires approval, and how temporary server files and API download links are handled.',
     h1: 'Security & File Isolation',
     heroLead:
-      'Technical safeguards built into Convert Bytes protect temporary job artifacts, archive extractions, and remote URL imports with 15-minute auto-deletion.',
+      'See how browser processing, approved server jobs, temporary file cleanup, remote URL checks, and API link expiry work.',
   },
   api: {
     title: 'File Conversion REST API (/v2/jobs) | Convert Bytes',
@@ -531,18 +533,18 @@ export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
   blog: {
     title: 'Format Conversion Guides & Technical Blog | Convert Bytes',
     description:
-      'In-depth file format comparisons, technical specs, SEO guides, and conversion workflows covering every direct format pair on Convert Bytes.',
+      'Practical file-format guides covering compatibility, conversion trade-offs, and workflows for supported formats.',
     h1: 'Format Conversion Guides & Technical Blog',
     heroLead:
-      'Technical format comparisons, encoding tradeoffs, and step-by-step workflows covering verified direct conversion pairs across Convert Bytes.',
+      'Practical format comparisons, encoding trade-offs, and step-by-step workflows for supported conversion routes.',
   },
   privacy: {
     title: 'Privacy Policy | Convert Bytes',
     description:
-      'Files are processed in isolated job folders. Source uploads are removed after processing; output files follow the configured automatic retention period.',
+      'Learn when files are processed in your browser, when an upload requires approval, and how temporary server files and API download links are handled.',
     h1: 'Privacy Policy',
     heroLead:
-      'Learn how Convert Bytes handles uploaded documents in isolated job folders, applies automatic file cleanup, and uses privacy-conscious visitor analytics.',
+      'Learn how browser processing, approved server jobs, temporary file cleanup, and API download-link expiry work.',
   },
   terms: {
     title: 'Terms of Service | Convert Bytes',
@@ -555,10 +557,10 @@ export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
   cookies: {
     title: 'Cookie & Privacy Preferences | Convert Bytes',
     description:
-      'Zero invasive tracking cookies or device fingerprinting. Manage analytics opt-out preferences and read Google AdSense cookie disclosures.',
+      'Review essential browser storage and the cookies that third-party advertising providers may use when ads are enabled.',
     h1: 'Cookie & Privacy Preferences',
     heroLead:
-      'Manage your privacy preferences and review how Convert Bytes uses minimal functional browser storage without cross-site fingerprinting.',
+      'Review how Convert Bytes uses browser storage and what to expect from third-party advertising cookies when ads are enabled.',
   },
   dmca: {
     title: 'DMCA & Copyright Policy | Convert Bytes',
@@ -619,7 +621,7 @@ export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
   dashboard: {
     title: 'Account Dashboard | Convert Bytes',
     description:
-      'Free unlimited conversion dashboard with real job activity charts, saved format presets, live webhooks, API key rotation, and settings.',
+      'Manage account settings, API credentials, saved preferences, and available developer features from your Convert Bytes workspace.',
     h1: 'Workspace Account Dashboard',
     heroLead:
       'Inspect your recent conversion history, saved format presets, webhook endpoints, and workspace API keys.',
@@ -1074,9 +1076,9 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
 
   const catalogStats = getCatalogSummary();
 
-  let title = 'Convert Bytes — Free Online File Converter';
+  let title = 'Convert Bytes — Online File Converter';
   let description =
-    'Convert images, documents, audio and video online for free. Supported files convert in your browser. No sign-up or watermarks for website conversions.';
+    'Convert supported image, document, audio, and video formats online. Local processing is available for selected formats; server uploads require approval.';
   let h1 = 'Convert Any File';
   let heroLead =
     `Choose a file and see the output formats available for it. Supported files convert in your browser. If browser conversion is unavailable, the website asks before uploading your file.`;
@@ -1214,17 +1216,17 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       title: 'Convert Bytes MP3 to MP4 Converter — Free Audio to Video',
       h1: 'MP3 to MP4 Converter',
       description:
-        'Turn MP3 audio into shareable H.264 MP4 video online with Convert Bytes MP3 to MP4 converter. Fast AAC audio encoding, custom bitrate, no watermarks.',
+        'Convert MP3 audio to MP4 video with the available output settings. Review the resulting file before sharing.',
       heroLead:
-        'Convert MP3 audio tracks into universally playable H.264/AAC MP4 video files using Convert Bytes MP3 to MP4 converter online with isolated server-side processing.',
+        'Convert MP3 audio to MP4 video using the available processing route. Playback support depends on the output codec and device.',
     },
     'MOV->MP4': {
       title: 'Convert Bytes MOV to MP4 Converter — Free H.264 Video',
       h1: 'MOV to MP4 Converter',
       description:
-        'Convert QuickTime MOV videos to universal H.264 MP4 free with Convert Bytes MOV to MP4 converter. Customize resolution, FPS, and CRF compression.',
+        'Convert QuickTime MOV videos to MP4 using the available processing route and video options. Review the result on the target device.',
       heroLead:
-        'Convert Apple QuickTime MOV recordings into compact, stream-ready H.264 MP4 video using Convert Bytes MOV to MP4 converter without watermarks.',
+        'Convert MOV recordings to MP4 using available settings. Codecs and file size may change during conversion.',
     },
     'PDF->JPG': {
       title: 'Convert Bytes PDF to JPG Converter — Free High-DPI Export',
@@ -1262,9 +1264,9 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       title: 'WEBP to JPG Converter Online Free | Convert Bytes',
       h1: 'WEBP to JPG Converter',
       description:
-        'Convert WEBP images to universally compatible JPG online free. Tune JPEG compression quality, resize photos, and strip EXIF metadata instantly.',
+        'Convert WEBP images to JPG and choose available image options. JPG does not preserve transparency, and compatibility depends on destination software.',
       heroLead:
-        'Turn modern WEBP graphics into universal JPG photos online with adjustable quality, automatic background flattening, and optional EXIF stripping.',
+        'Convert WEBP images to JPG with available quality and image settings. Transparent areas may be flattened in the JPG output.',
     },
     'MP4->GIF': {
       title: 'MP4 to GIF Converter Online Free | Convert Bytes',
@@ -1280,7 +1282,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       description:
         'Convert JFIF image files to standard JPG photos online free. Tune quality (1–100), resize dimensions, and strip EXIF metadata fast with Sharp & libvips.',
       heroLead:
-        'Turn JFIF image downloads into universally compatible JPG photos online with lossless quality controls and automatic metadata cleanup.',
+        'Convert JFIF images to JPG using available image options. Review the output to confirm quality and metadata handling.',
     },
   };
 
@@ -1297,17 +1299,17 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       title: 'Convert Bytes to MP4 Free — Online MP4 Video Converter',
       h1: 'Convert Bytes MP4 Free Converter',
       description:
-        'Convert MOV, WEBM, MKV, AVI, or MP3 to MP4 free online. High-speed H.264/H.265 transcoding with 1080p scaling, CRF control, and no watermarks.',
+        'Convert supported video and audio formats to MP4. Available codecs and output settings depend on the selected source format.',
       heroLead:
-        'Use Convert Bytes to MP4 free online — convert MOV, MKV, WEBM, or MP3 to MP4, extract MP3 audio, or export animated GIFs without watermarks.',
+        'Choose a supported source format and convert it to MP4. Check the format directory for available source-to-target combinations.',
     },
     PDF: {
       title: 'Convert Bytes PDF Converter — Free Online PDF Tools',
       h1: 'Convert Bytes PDF Converter',
       description:
-        'Convert PDF to JPG, DOCX, TXT, PNG, or Markdown, and export Word, HTML, or Excel files to PDF online free with custom DPI and page sizing.',
+        'Convert PDF files to supported document and image formats. Available targets and options depend on the source file.',
       heroLead:
-        'Convert documents to and from PDF with Convert Bytes PDF Converter — export PDF to JPG, DOCX, PNG, or TXT with custom DPI and zero watermarks.',
+        'Choose a supported PDF conversion target and review available page or image settings before starting.',
     },
   };
 
@@ -1451,6 +1453,8 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
 
   const isNonDirectBlogPair =
     route.kind === 'blogPairArticle' && !isDirectPairConversion(route.from, route.to);
+  const isNonSpecificPdfTool =
+    route.kind === 'tool' && NON_INDEXABLE_TOOL_PATHS.has(route.tool.path);
 
   const isNoindex =
     (route.kind === 'info' &&
@@ -1462,6 +1466,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     (route.kind === 'pair' && route.directSupported === false) ||
     (route.kind === 'format' && route.entry.targets.length === 0) ||
     isNonDirectBlogPair ||
+    isNonSpecificPdfTool ||
     (route.kind === 'home' && (Boolean(route.isFallback) || Boolean(route.searchQuery)));
 
   const robots =
@@ -1475,6 +1480,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       : (route.kind === 'pair' && route.directSupported === false) ||
           (route.kind === 'format' && route.entry.targets.length === 0) ||
           isNonDirectBlogPair ||
+          isNonSpecificPdfTool ||
           (route.kind === 'home' && (Boolean(route.isFallback) || Boolean(route.searchQuery)))
         ? 'noindex, follow'
         : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
@@ -1491,14 +1497,14 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     },
     {
       name: 'Convert and download cleanly',
-      text: 'Run the conversion in isolated server sandboxes, preview output in-browser, and download single files or a batch ZIP.',
+      text: 'Run the conversion in your browser when local processing is supported. Otherwise, review the upload prompt before choosing server processing.',
     },
   ];
   let faqTitle = 'Frequently Asked Questions';
   let faqItems: SeoFaqItem[] = [
     {
       question: 'Is Convert Bytes completely free to use?',
-      answer: `Yes. Website conversions and batch downloads are free, with no sign-up or watermarks. API access uses an account key.`,
+      answer: `The public website converter is currently available without a subscription. Basic use does not require an account; API access requires an account key.`,
     },
     {
       question: 'How long are uploaded and converted files kept?',
@@ -1521,7 +1527,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     howToSteps = [
       {
         name: `Select your ${route.from} file`,
-        text: `Select or drop your ${route.from} (${fromName}) file. Browser-only conversion depends on format and device memory; on Vercel, server-side direct uploads are limited to 4 MB, so use public URL import for larger server conversions.`,
+        text: `Select or drop your ${route.from} (${fromName}) file. Browser-only conversion depends on format and device memory. If server processing is needed, the current upload limit is shown before you approve the transfer.`,
       },
       {
         name: `Adjust ${route.to} output settings`,
@@ -1539,8 +1545,8 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
         answer: `Output quality depends on the source, destination format, and selected settings. Choose the available ${route.to} options that fit your needs and preview the result. Lossy conversion cannot restore information already missing from the source.`,
       },
       {
-        question: `Is converting ${route.from} to ${route.to} free and watermark-free?`,
-        answer: `Yes. Converting ${route.from} to ${route.to} on Convert Bytes is 100% free with zero watermarks, no registration wall, and full batch ZIP support.`,
+        question: `Does ${route.from} to ${route.to} require an account?`,
+        answer: `Basic use of the public website converter does not require an account. File size, batch behavior, and processing route depend on this conversion and the active deployment.`,
       },
       {
         question: `Are my ${route.from} files private during ${route.from} to ${route.to} conversion?`,
@@ -1646,8 +1652,8 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
         text: `Choose ${route.entry.targets.slice(0, 4).join(', ') || 'ZIP, TAR, TGZ'} and tailor quality, DPI, or compression parameters.`,
       },
       {
-        name: 'Convert and export instantly',
-        text: 'Start the conversion job, preview compatible files online with isolated server-side processing, and download cleanly.',
+        name: 'Convert and download the result',
+        text: 'Start the job, review the result when a preview is available, and download the converted file.',
       },
     ];
     faqTitle = `${route.ext} Converter FAQ`;
@@ -1664,8 +1670,8 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
             : `Direct codec decoding for ${route.ext} is unavailable here, so ${route.ext} files can be safely packaged into ZIP, TAR, or TGZ archives.`,
       },
       {
-        question: `Is the ${route.ext} Converter free with no limits?`,
-        answer: `Yes. There are no paid tiers or watermarks. Browser-only conversion depends on format and device memory; server-side direct uploads on Vercel are limited to 4 MB, and URL imports follow the configured limit.`,
+        question: `How much does the ${route.ext} Converter cost?`,
+        answer: 'The public website converter is currently available without a subscription. Processing support and file-size limits vary by format and route.',
       },
       {
         question: `How secure is ${route.ext} file processing?`,
@@ -1685,7 +1691,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       },
       {
         name: 'Convert and save files',
-        text: 'Process files in parallel on our sandboxed workers and download individually or as a ZIP archive.',
+        text: 'Process the files using the available conversion route. Review the upload prompt if server processing is required, then download completed results.',
       },
     ];
     faqTitle = `${route.category.title} FAQ`;
@@ -1696,7 +1702,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       },
       {
         question: `Do I need to install software for ${route.category.label.toLowerCase()} conversions?`,
-        answer: 'No. All engines run directly on our server infrastructure so you can convert from desktop or mobile browsers with zero downloads.',
+        answer: 'No installation is needed for supported browser conversions. If a format needs server processing, the site asks before uploading the file.',
       },
       {
         question: 'Can I batch-convert and adjust encoding settings?',
@@ -1726,12 +1732,12 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     faqTitle = `${route.tool.h1} FAQ`;
     faqItems = [
       {
-        question: `Is ${route.tool.h1} free without watermarks?`,
-        answer: `Yes. ${route.tool.h1} is 100% free, adds zero watermarks, and requires no credit card or subscription.`,
+        question: `Does ${route.tool.h1} require a subscription?`,
+        answer: `The public website converter is currently available without a subscription. Account requirements and supported options depend on the feature you use.`,
       },
       {
         question: 'What is the maximum file size supported?',
-        answer: 'Browser-only conversions depend on the format and device memory. On Vercel, direct server uploads are limited to 4 MB; larger server-side files can be imported from a public URL up to the configured limit.',
+        answer: 'Browser-only conversions depend on the format and device memory. Direct server-upload limits depend on the active deployment; public URL imports follow the configured limit.',
       },
       {
         question: 'Can I preview outputs before downloading?',
@@ -2377,7 +2383,7 @@ export function buildLlmsTxt(origin: string): string {
     `> Free online file converter supporting ${summary.convertibleSourceFormatsCount} unique convertible source formats across ${summary.uniqueFormatsCount} unique cataloged formats (${summary.totalCatalogedFormats} category entries), with ${summary.directConversionPairsCount.toLocaleString('en-US')} direct conversions and ${summary.allSupportedPairsCount.toLocaleString('en-US')} total supported pairs including archive packaging.`,
     '',
     '## Core Capabilities',
-    '- **Price**: Free with no subscriptions or watermarks. Browser-only conversion depends on format and device memory; direct server uploads on Vercel are limited to 4 MB and URL imports follow the configured limit.',
+    '- **Pricing and limits**: The public converter is currently available without a subscription. Browser-only conversion depends on format and device memory; server-upload limits depend on the active deployment.',
     '- **Privacy & Retention**: Supported files convert locally. Website server conversions clean up temporary files after delivery. API download links expire after the configured retention period (15 minutes by default).',
     '- **Engines**: FFmpeg (video & audio), Sharp / libvips (images), PDF.js / PDF-Lib / @napi-rs/canvas (PDF), Mammoth / DOCX (documents), SheetJS / js-yaml (spreadsheets & data), Archiver / AdmZip / Tar (archives).',
     '- **REST v2 API**: Submit automated `import/url`, `convert`, and `export/url` pipelines via `POST /api/v2/jobs`.',
@@ -2409,7 +2415,7 @@ export function buildLlmsFullTxt(origin: string): string {
     (c) => `- **${c.title}** (${cleanOrigin}/${c.slug}): Free online ${c.label.toLowerCase()} conversion (${c.defaultFrom} to ${c.defaultTo} & all supported formats)`
   ).join('\n');
 
-  const toolLines = TOOL_ROUTES.map(
+  const toolLines = TOOL_ROUTES.filter((t) => !NON_INDEXABLE_TOOL_PATHS.has(t.path)).map(
     (t) => `- **${t.h1}** (${cleanOrigin}${t.path}): ${t.description}`
   ).join('\n');
 
@@ -2433,7 +2439,7 @@ export function buildLlmsFullTxt(origin: string): string {
     `- Canonical Origin: ${cleanOrigin}/`,
     `- Sitemap XML: ${cleanOrigin}/sitemap.xml`,
     `- RSS Feed: ${cleanOrigin}/feed.xml`,
-    `- Cost: 100% Free, No Registration Required, Zero Watermarks`,
+    `- Pricing: public website conversions are currently available without a subscription; account requirements vary by feature`,
     `- File size: browser-only conversion depends on format and device memory; Vercel direct uploads are limited to 4 MB; public URL imports use the configured limit`,
     `- File retention: website server conversions clean up after delivery. Temporary API download links expire after the configured retention period.`,
     '',
@@ -2639,6 +2645,7 @@ export function buildSitemapXml(
   }
 
   for (const tool of TOOL_ROUTES) {
+    if (NON_INDEXABLE_TOOL_PATHS.has(tool.path)) continue;
     urls.push({
       loc: `${cleanOrigin}${tool.path}`,
       priority: HIGH_PRIORITY_SITELINK_PATHS.has(tool.path) ? '0.95' : '0.85',

@@ -575,22 +575,23 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
               </div>
             </div>
 
-            {/* 100% Free & Unlimited Banner (replaces fake credits/billing completely) */}
+            {/* Current access and processing limits */}
             <div className="bg-[#1a1a1a] border border-white/[0.08] rounded-lg p-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2.5">
                     <Zap className="w-5 h-5 text-emerald-400" />
                     <span className="text-[20px] font-bold text-white tracking-tight">
-                      100% Free &amp; Unlimited Access
+                      Workspace access
                     </span>
                     <span className="text-xs font-mono font-semibold text-emerald-300 bg-emerald-950/60 border border-emerald-700/40 px-2 py-0.5 rounded">
-                      $0.00 / forever
+                      Current availability
                     </span>
                   </div>
                   <p className="text-[13.5px] text-neutral-400 mt-1.5 leading-relaxed">
-                    Every converter, preset, webhook, and REST v2 endpoint is free with no credits,
-                    daily minute limits, or paid subscriptions. Browser-only conversions depend on format and device; Vercel direct server uploads are limited to 4 MB, and URL imports use the configured limit.
+                    Conversion support and file-size limits depend on the format and processing route.
+                    Browser conversions use your device; server uploads require your approval. Check
+                    the pricing and API pages for current access details.
                   </p>
                 </div>
 
