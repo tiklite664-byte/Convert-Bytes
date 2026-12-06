@@ -41,7 +41,10 @@ test('getAllPairBlogEntries generates blog guides for 100% of direct declared co
 test('buildPairBlogArticle and curated BLOG_POSTS produce long-form structured SEO articles', () => {
   for (const post of BLOG_POSTS) {
     assert.ok(post.sections.length >= 2, `Curated post ${post.id} missing sections`);
-    assert.ok(post.comparisonRows.length >= 3, `Curated post ${post.id} missing comparison rows`);
+    assert.ok(
+      post.comparisonRows.length >= 3 || (post.comparisonTable?.rows.length ?? 0) >= 3,
+      `Curated post ${post.id} missing comparison data`
+    );
     assert.ok(post.faqs.length >= 2, `Curated post ${post.id} missing FAQs`);
     assert.ok(post.imageUrl.startsWith('/blog-cover/'), `Curated post ${post.id} missing site image`);
     assert.ok(post.keywords.length >= 4, `Curated post ${post.id} missing keywords`);
@@ -74,7 +77,12 @@ test('Standalone SEO metadata, SSR HTML, and sitemap enforce indexability on dir
   const baseHtml =
     '<!doctype html><html><head><title>x</title><meta name="description" content="y" /><meta property="og:title" content="x" /><meta property="og:description" content="y" /></head><body><div id="root"></div></body></html>';
 
-  for (const path of ['/blog/pdf-to-docx', '/blog/tar.gz-to-zip', '/blog/pdf-to-word-complete-guide']) {
+  for (const path of [
+    '/blog/pdf-to-docx',
+    '/blog/tar.gz-to-zip',
+    '/blog/pdf-to-word-complete-guide',
+    '/blog/cloudconvert-vs-freeconvert',
+  ]) {
     const route = resolveAppRoute(path);
     assert.ok(
       route.kind === 'blogPairArticle' || route.kind === 'blogArticle',
@@ -87,13 +95,20 @@ test('Standalone SEO metadata, SSR HTML, and sitemap enforce indexability on dir
     assert.ok(seo.ogImageUrl?.startsWith(`${origin}/blog-cover/`));
     assert.ok(seo.keywords && seo.keywords.length >= 4);
     assert.ok(seo.jsonLd.some((item) => item['@type'] === 'BlogPosting'));
-    assert.ok(seo.jsonLd.some((item) => item['@type'] === 'HowTo'));
+    assert.equal(
+      seo.jsonLd.some((item) => item['@type'] === 'HowTo'),
+      path !== '/blog/cloudconvert-vs-freeconvert'
+    );
 
     const ssrHtml = injectSeoIntoHtml(baseHtml, route, origin);
     assert.match(ssrHtml, /<meta property="og:type" content="article"/);
     assert.match(ssrHtml, /<meta name="keywords" content="/);
     assert.match(ssrHtml, /<article>.*<table>.*<\/table>.*<dl>.*<\/dl>.*<\/article>/s);
     assert.match(ssrHtml, /src="\/blog-cover\/[^"]+\.png"/);
+    if (path === '/blog/cloudconvert-vs-freeconvert') {
+      assert.match(ssrHtml, /https:\/\/www\.cloudconvert\.com\/privacy/);
+      assert.match(ssrHtml, /<th>What to compare<\/th>/);
+    }
   }
 
   for (const path of ['/blog/heic-to-jpg', '/blog/docx-to-tgz']) {
@@ -109,13 +124,20 @@ test('Standalone SEO metadata, SSR HTML, and sitemap enforce indexability on dir
   assert.match(sitemap, /https:\/\/www\.convertb\.com\/blog\/pdf-to-docx<\/loc>/);
   assert.match(sitemap, /https:\/\/www\.convertb\.com\/blog\/kml-to-geojson<\/loc>/);
   assert.match(sitemap, /https:\/\/www\.convertb\.com\/blog\/pdf-to-word-complete-guide<\/loc>/);
+  assert.match(sitemap, /https:\/\/www\.convertb\.com\/blog\/cloudconvert-vs-freeconvert<\/loc>/);
   assert.equal(sitemap.includes('/blog/heic-to-jpg</loc>'), false);
   assert.equal(sitemap.includes('/blog/docx-to-tgz</loc>'), false);
   assert.ok(getSupportedTargets('PDF').length > 0);
 });
 
 test('renderBlogCoverPng generates valid 1200x630 PNG buffers for curated and pair blog slugs', () => {
-  for (const slug of ['pdf-to-docx', 'tar.gz-to-zip', 'heic-to-jpg', 'pdf-to-word-complete-guide']) {
+  for (const slug of [
+    'pdf-to-docx',
+    'tar.gz-to-zip',
+    'heic-to-jpg',
+    'pdf-to-word-complete-guide',
+    'cloudconvert-vs-freeconvert',
+  ]) {
     const png = renderBlogCoverPng(slug);
     assert.ok(png, `Failed to render PNG for ${slug}`);
     assert.ok(png.length > 5000, `PNG unexpectedly tiny for ${slug}: ${png.length}`);
