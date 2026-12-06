@@ -2184,11 +2184,9 @@ export function StatusPage({ title, lead }: { title?: string; lead?: string } = 
 export function ApiDeveloperPage({
   apiPage,
   onNavigate,
-  onJobCompleted,
 }: {
   apiPage: ApiPageRouteMeta;
   onNavigate: (path: string) => void;
-  onJobCompleted?: () => void;
 }) {
   const [sourceUrl, setSourceUrl] = useState(
     'https://raw.githubusercontent.com/mdn/learning-area/main/html/introduction-to-html/getting-started/index.html'
@@ -2243,7 +2241,6 @@ export function ApiDeveloperPage({
         setJobError(data.error || 'API job execution failed.');
       } else {
         setJobResult(data);
-        onJobCompleted?.();
       }
     } catch {
       setJobError('Network error executing POST /api/v2/jobs.');

@@ -13,8 +13,7 @@ import {
   UserX,
 } from 'lucide-react';
 import { useState } from 'react';
-import type { ActiveModalType, StatsData } from '../types/converter';
-import { formatBytes, formatNumberWithCommas } from '../utils/conversionLogic';
+import type { ActiveModalType } from '../types/converter';
 import type { SeoFaqItem, SeoHowToStep } from '../utils/seo';
 
 interface SectionModalProps {
@@ -358,32 +357,6 @@ export function ConversionGuideFaqSection({
           </div>
         </div>
       </div>
-    </section>
-  );
-}
-
-export function TrustedStatsStrip({ stats }: { stats: StatsData }) {
-  return (
-    <section className="py-12 px-5 sm:px-8 text-center border-t border-neutral-200/70 dark:border-white/[0.06] bg-[#fafafa] dark:bg-[#141414]">
-      <p className="text-[10.5px] font-semibold tracking-[0.22em] text-neutral-500 dark:text-neutral-500 uppercase">
-        LIVE WORKSPACE TELEMETRY
-      </p>
-      <p className="mt-3 text-[15px] text-neutral-700 dark:text-neutral-400 leading-relaxed">
-        <span
-          data-testid="stats-files-count"
-          className="inline-block px-2 py-0.5 rounded bg-white dark:bg-[#1c1c1c] border border-neutral-200 dark:border-white/10 font-mono font-semibold text-neutral-900 dark:text-white tabular-nums mx-1"
-        >
-          {formatNumberWithCommas(stats.filesConverted)}
-        </span>
-        real files converted on this workspace —
-        <span
-          data-testid="stats-bytes-count"
-          className="inline-block px-2 py-0.5 rounded bg-white dark:bg-[#1c1c1c] border border-neutral-200 dark:border-white/10 font-mono font-semibold text-neutral-900 dark:text-white tabular-nums mx-1"
-        >
-          {formatBytes(stats.bytesProcessed, 2)}
-        </span>
-        processed with automatic 15-minute purge.
-      </p>
     </section>
   );
 }

@@ -13,13 +13,12 @@ import {
   ConversionGuideFaqSection,
   QualitySection,
   SecuritySection,
-  TrustedStatsStrip,
 } from './components/InfoSections';
 import { Navbar } from './components/Navbar';
 import { OptionsModal } from './components/OptionsModal';
 import { PreviewModal } from './components/PreviewModal';
 import { UrlImportModal } from './components/UrlImportModal';
-import type { ActiveModalType, QueueItem, StatsData } from './types/converter';
+import type { ActiveModalType, QueueItem } from './types/converter';
 import {
   type ConversionOptions,
   getDefaultTargetForSource,
@@ -51,13 +50,6 @@ const LegalDocumentPage = lazy(() => import('./components/DedicatedPages').then(
 const PricingPage = lazy(() => import('./components/DedicatedPages').then((module) => ({ default: module.PricingPage })));
 const SecurityPage = lazy(() => import('./components/DedicatedPages').then((module) => ({ default: module.SecurityPage })));
 const StatusPage = lazy(() => import('./components/DedicatedPages').then((module) => ({ default: module.StatusPage })));
-
-const INITIAL_STATS: StatsData = {
-  filesConverted: 0,
-  bytesProcessed: 0,
-  sessionFilesConverted: 0,
-  updatedAt: '',
-};
 
 function getInitialRouteState(): { route: ResolvedAppRoute; notice: string } {
   if (typeof window === 'undefined') {
@@ -136,7 +128,6 @@ export default function App() {
   const [userPickedFormats, setUserPickedFormats] = useState(false);
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const activeUploads = useRef(new Set<string>());
-  const [stats, setStats] = useState<StatsData>(INITIAL_STATS);
   const [activeModal, setActiveModal] = useState<ActiveModalType>(null);
   const [editingOptionsItem, setEditingOptionsItem] = useState<QueueItem | null>(null);
   const [previewItem, setPreviewItem] = useState<QueueItem | null>(null);
@@ -329,18 +320,6 @@ export default function App() {
     return buildSeoMetadata(route, origin);
   }, [route]);
 
-  const refreshStats = useCallback(async () => {
-    try {
-      const resp = await fetch('/api/stats');
-      if (resp.ok) {
-        const data = (await resp.json()) as StatsData;
-        setStats(data);
-      }
-    } catch {
-      // non-fatal
-    }
-  }, []);
-
   const refreshPublicConfig = useCallback(async () => {
     try {
       const resp = await fetch('/api/config', { cache: 'no-store' });
@@ -356,9 +335,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    refreshStats();
     refreshPublicConfig();
-  }, [refreshStats, refreshPublicConfig]);
+  }, [refreshPublicConfig]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
@@ -658,7 +636,6 @@ export default function App() {
         inlineBlobUrl: blobUrl,
       });
 
-      refreshStats();
     } catch (err) {
       handleUpdateItem(item.id, {
         status: 'error',
@@ -847,7 +824,6 @@ export default function App() {
       inlineBlobUrl: blobUrl,
     };
     setQueue((prev) => [...prev, newItem]);
-    refreshStats();
   };
 
   const handleCaptureUrl = async (url: string, toFormat: string, options: { captureDevice: 'desktop' | 'tablet' | 'mobile'; captureMode: 'viewport' | 'full-page'; captureWaitMs: number }) => {
@@ -1019,7 +995,6 @@ export default function App() {
               <ApiDeveloperPage
                 apiPage={route.apiPage}
                 onNavigate={navigateTo}
-                onJobCompleted={refreshStats}
               />
             )}
           </>
@@ -1090,7 +1065,6 @@ export default function App() {
               faqItems={seo.faqItems}
             />
 
-            <TrustedStatsStrip stats={stats} />
           </>
         )}
         </Suspense>
@@ -1132,7 +1106,6 @@ export default function App() {
       {activeModal === 'api' && (
         <ApiExplorerModal
           onClose={() => setActiveModal(null)}
-          onJobCompleted={refreshStats}
         />
       )}
 

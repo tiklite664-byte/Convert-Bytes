@@ -4,10 +4,9 @@ import { buildApiJobPayload } from '../utils/conversionLogic';
 
 interface ApiExplorerModalProps {
   onClose: () => void;
-  onJobCompleted: () => void;
 }
 
-export function ApiExplorerModal({ onClose, onJobCompleted }: ApiExplorerModalProps) {
+export function ApiExplorerModal({ onClose }: ApiExplorerModalProps) {
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const [payloadText, setPayloadText] = useState(() =>
     JSON.stringify(buildApiJobPayload(`${origin}/api/samples/pdf`, 'docx'), null, 2)
@@ -62,7 +61,6 @@ export function ApiExplorerModal({ onClose, onJobCompleted }: ApiExplorerModalPr
           setDownloadUrl(exportedFile.url);
           setDownloadName(exportedFile.filename || 'converted-output');
         }
-        onJobCompleted();
       }
     } catch (err) {
       setError((err as Error).message);
