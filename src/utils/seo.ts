@@ -1,2757 +1,6 @@
-import {
-  FORMAT_CATALOG,
-  type FormatCategoryId,
-  type FormatEntry,
-} from '../data/formats';
-import type { ActiveModalType } from '../types/converter';
-import {
-  getAllConvertibleSourceFormats,
-  getCatalogSummary,
-  getDefaultTargetForSource,
-  getFormatEntry,
-  getSupportedTargets,
-  isConversionSupported,
-  normalizeExtension,
-} from './conversionLogic';
-import {
-  BLOG_POSTS,
-  buildPairBlogArticle,
-  getAllPairBlogEntries,
-  isDirectPairConversion,
-  resolveBlogArticleBySlug,
-  type BlogPost,
-} from './blogData';
-
-export const BRAND_NAME = 'Convert Bytes';
-export const BRAND_SITE_URL = 'https://www.convertb.com';
-export const BRAND_SUPPORT_EMAIL = 'support@convertb.com';
-
-export function getResolvedFormatEntry(ext: string): FormatEntry | undefined {
-  return getFormatEntry(ext);
-}
-
-export interface CategoryRouteMeta {
-  id: FormatCategoryId;
-  slug: string;
-  title: string;
-  label: string;
-  defaultFrom: string;
-  defaultTo: string;
-}
-
-export interface ToolRouteMeta {
-  path: string;
-  section: 'Capture Websites' | 'PDF Tools' | 'Archives' | 'Compress Media';
-  title: string;
-  h1: string;
-  description: string;
-  heroLead: string;
-  defaultFrom: string;
-  defaultTo: string;
-  openUrlImport?: boolean;
-}
-
-export interface ApiPageRouteMeta {
-  path: string;
-  section:
-    | 'Convert Files'
-    | 'Capture Websites'
-    | 'Optimize Files'
-    | 'Other APIs'
-    | 'Integrations'
-    | 'Documentation';
-  label: string;
-  title: string;
-  h1: string;
-  description: string;
-  heroLead: string;
-  defaultFrom: string;
-  defaultTo: string;
-}
-
-export const CATEGORY_CONVERTER_ROUTES: CategoryRouteMeta[] = [
-  { id: 'documents', slug: 'document-converter', title: 'Document Converter', label: 'Documents', defaultFrom: 'DOCX', defaultTo: 'PDF' },
-  { id: 'images', slug: 'image-converter', title: 'Image Converter', label: 'Images', defaultFrom: 'PNG', defaultTo: 'JPG' },
-  { id: 'video', slug: 'video-converter', title: 'Video Converter', label: 'Video', defaultFrom: 'MP4', defaultTo: 'WEBM' },
-  { id: 'audio', slug: 'audio-converter', title: 'Audio Converter', label: 'Audio', defaultFrom: 'WAV', defaultTo: 'MP3' },
-  { id: 'spreadsheets', slug: 'spreadsheet-converter', title: 'Spreadsheet Converter', label: 'Spreadsheets', defaultFrom: 'CSV', defaultTo: 'XLSX' },
-  { id: 'slides', slug: 'presentation-converter', title: 'Presentation Converter', label: 'Slides', defaultFrom: 'PPTX', defaultTo: 'PDF' },
-  { id: 'ebooks', slug: 'ebook-converter', title: 'E-Book Converter', label: 'E-books', defaultFrom: 'EPUB', defaultTo: 'PDF' },
-  { id: 'archives', slug: 'archive-converter', title: 'Archive Converter', label: 'Archives', defaultFrom: 'ZIP', defaultTo: 'TAR' },
-  { id: 'vector', slug: 'vector-converter', title: 'Vector Converter', label: 'Vector', defaultFrom: 'SVG', defaultTo: 'PNG' },
-  { id: 'cad', slug: 'cad-converter', title: 'CAD Converter', label: 'CAD', defaultFrom: 'DXF', defaultTo: 'SVG' },
-  { id: 'fonts', slug: 'font-converter', title: 'Font Converter', label: 'Fonts', defaultFrom: 'TTF', defaultTo: 'WOFF' },
-];
-
-export const TOOL_ROUTES: ToolRouteMeta[] = [
-  {
-    path: '/save-website-pdf',
-    section: 'Capture Websites',
-    title: 'Save Website as PDF | Convert Bytes',
-    h1: 'Save Website as PDF',
-    description:
-      'Convert any web page or HTML markup file into a clean, print-ready PDF document online with customizable page size and layout.',
-    heroLead:
-      'Import a webpage URL or upload HTML markup to export clean, portable PDF files right from your browser.',
-    defaultFrom: 'HTML',
-    defaultTo: 'PDF',
-    openUrlImport: true,
-  },
-  {
-    path: '/website-png-screenshot',
-    section: 'Capture Websites',
-    title: 'Website PNG Screenshot | Convert Bytes',
-    h1: 'Website PNG Screenshot',
-    description:
-      'Capture a public webpage as a PNG image. The page is rendered on the server after you submit its URL; full-page captures have a maximum height.',
-    heroLead:
-      'Capture and export sharp transparent or full-resolution PNG output from uploaded files or web URLs.',
-    defaultFrom: 'HTML',
-    defaultTo: 'PNG',
-    openUrlImport: true,
-  },
-  {
-    path: '/website-jpg-screenshot',
-    section: 'Capture Websites',
-    title: 'Website JPG Screenshot | Convert Bytes',
-    h1: 'Website JPG Screenshot',
-    description:
-      'Generate lightweight JPG snapshots from web URLs, HTML pages, and rendered PDF documents with adjustable quality controls.',
-    heroLead:
-      'Convert imported web URLs and PDF pages into compressed, share-ready JPG screenshots.',
-    defaultFrom: 'HTML',
-    defaultTo: 'JPG',
-    openUrlImport: true,
-  },
-  {
-    path: '/pdf-a',
-    section: 'PDF Tools',
-    title: 'Convert Documents to PDF | Convert Bytes',
-    h1: 'Convert Documents to PDF',
-    description:
-      'Convert supported documents and images to PDF. This tool does not create or validate PDF/A archival conformance.',
-    heroLead:
-      'Choose PDF as the output format for supported document and image files. Review the exported pages before sharing.',
-    defaultFrom: 'DOCX',
-    defaultTo: 'PDF',
-  },
-  {
-    path: '/compress-pdf',
-    section: 'PDF Tools',
-    title: 'PDF Converter | Convert Bytes',
-    h1: 'Convert PDF Files',
-    description:
-      'Convert PDF files to supported document and image formats. File-size optimization is not available as a dedicated PDF compression control.',
-    heroLead:
-      'Choose a supported output format for your PDF and review the exported file. This page does not provide a dedicated PDF compression setting.',
-    defaultFrom: 'PDF',
-    defaultTo: 'DOCX',
-  },
-  {
-    path: '/merge-pdf',
-    section: 'PDF Tools',
-    title: 'Merge & Package PDF | Convert Bytes',
-    h1: 'Merge & Package PDF',
-    description:
-      'Queue multiple PDF files and batch-package or convert them together into a single ZIP bundle or clean document output free online.',
-    heroLead:
-      'Add multiple PDFs to package cleanly or convert your document queue in a single batch workflow.',
-    defaultFrom: 'PDF',
-    defaultTo: 'ZIP',
-  },
-  {
-    path: '/pdf-ocr',
-    section: 'PDF Tools',
-    title: 'Extract Text from PDF | Convert Bytes',
-    h1: 'PDF Text Extraction',
-    description:
-      'Extract selectable text from supported PDF files as TXT, Markdown, or DOCX. Scanned image-only pages require OCR, which this tool does not provide.',
-    heroLead:
-      'Export selectable PDF text to TXT, Markdown, or DOCX. Scanned pages require a separate OCR tool.',
-    defaultFrom: 'PDF',
-    defaultTo: 'TXT',
-  },
-  {
-    path: '/create-zip-archive',
-    section: 'Archives',
-    title: 'Create ZIP Archive | Convert Bytes',
-    h1: 'Create ZIP Archive',
-    description:
-      'Package documents, images, audio, fonts, or existing TAR/TGZ archives into standard portable ZIP containers online free online.',
-    heroLead:
-      'Bundle files or repackage TAR/GZIP inputs into portable, ZipSlip-safe ZIP archives.',
-    defaultFrom: 'TAR',
-    defaultTo: 'ZIP',
-  },
-  {
-    path: '/extract-zip-archive',
-    section: 'Archives',
-    title: 'Extract & Convert Archive | Convert Bytes',
-    h1: 'Extract & Repackage Archive',
-    description:
-      'Unpack and safely convert ZIP, TAR, TGZ, and GZ archives online free with strict ZipSlip path-traversal checks inside isolated job folders.',
-    heroLead:
-      'Convert and safely inspect ZIP, TAR, and GZ archives inside isolated temporary server sandboxes.',
-    defaultFrom: 'ZIP',
-    defaultTo: 'TAR',
-  },
-  {
-    path: '/compress-png',
-    section: 'Compress Media',
-    title: 'Compress PNG | Convert Bytes',
-    h1: 'Compress PNG Images',
-    description:
-      'Reduce PNG image file size using lossless optimization or high-efficiency WEBP encoding powered by bundled Sharp & libvips free in browser.',
-    heroLead:
-      'Shrink heavy PNG graphics into crisp WEBP or tuned raster files with per-job quality sliders.',
-    defaultFrom: 'PNG',
-    defaultTo: 'WEBP',
-  },
-  {
-    path: '/compress-jpg',
-    section: 'Compress Media',
-    title: 'Compress JPG | Convert Bytes',
-    h1: 'Compress JPG Images',
-    description:
-      'Optimize JPG photographs online free with custom compression quality, resizing dimensions, and EXIF metadata stripping online with isolated server-side processing.',
-    heroLead:
-      'Compress large JPG photos to lightweight WEBP or strip EXIF overhead while keeping sharp detail.',
-    defaultFrom: 'JPG',
-    defaultTo: 'WEBP',
-  },
-  {
-    path: '/compress-video',
-    section: 'Compress Media',
-    title: 'Convert Bytes Compress Video Online â€” Reduce MP4 Free',
-    h1: 'Compress Video Free',
-    description:
-      'Reduce MP4, MOV, MKV, and AVI file sizes online with Convert Bytes compress video tool. Downscale to 720p or 480p and tune CRF bitrate free.',
-    heroLead:
-      'Reduce video file size by adjusting supported resolution, frame-rate, and encoding options. Smaller files may have lower visual quality.',
-    defaultFrom: 'MP4',
-    defaultTo: 'WEBM',
-  },
-];
-
-const NON_INDEXABLE_TOOL_PATHS = new Set(['/pdf-a', '/compress-pdf']);
-
-export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
-  {
-    path: '/apis/file-conversion',
-    section: 'Convert Files',
-    label: 'File Conversion API',
-    title: 'File Conversion REST API (/v2/jobs) | Convert Bytes',
-    h1: 'File Conversion API',
-    description:
-      'Automate file conversion with POST /api/v2/jobs. Import from a public URL, choose a supported output format, and download the result from a temporary link.',
-    heroLead:
-      'Run automated import, convert, and export tasks programmatically via our live REST v2 jobs endpoint.',
-    defaultFrom: 'DOCX',
-    defaultTo: 'PDF',
-  },
-  {
-    path: '/apis/office-to-pdf',
-    section: 'Convert Files',
-    label: 'Office to PDF API',
-    title: 'Office to PDF API | Convert Bytes',
-    h1: 'Office to PDF API',
-    description:
-      'Convert DOCX, XLSX, PPTX, RTF, and ODT office files into clean PDF documents programmatically with custom DPI via POST /api/v2/jobs.',
-    heroLead:
-      'Automate server-side DOCX, XLSX, and PPTX to PDF pipelines using single-call JSON job definitions.',
-    defaultFrom: 'DOCX',
-    defaultTo: 'PDF',
-  },
-  {
-    path: '/apis/iwork-to-pdf',
-    section: 'Convert Files',
-    label: 'iWork to PDF API',
-    title: 'iWork & Document Packaging API | Convert Bytes',
-    h1: 'iWork & Document Packaging API',
-    description:
-      'Integrate document archival, metadata inspection, and automated PDF conversion workflows programmatically using our unified REST v2 Jobs API.',
-    heroLead:
-      'Submit structured document tasks and automated archive packaging jobs through /api/v2/jobs.',
-    defaultFrom: 'ODT',
-    defaultTo: 'PDF',
-  },
-  {
-    path: '/apis/pdf-to-office',
-    section: 'Convert Files',
-    label: 'PDF to Office API',
-    title: 'PDF to Office API | Convert Bytes',
-    h1: 'PDF to Office API',
-    description:
-      'Extract editable DOCX documents, clean HTML, Markdown, and plain text from PDF files programmatically using the Convert Bytes REST v2 API.',
-    heroLead:
-      'Turn fixed-layout PDF inputs into structured DOCX, TXT, or Markdown via simple REST tasks.',
-    defaultFrom: 'PDF',
-    defaultTo: 'DOCX',
-  },
-  {
-    path: '/apis/video-encoding',
-    section: 'Convert Files',
-    label: 'Video Encoding API',
-    title: 'Video Encoding API | Convert Bytes',
-    h1: 'Video Encoding API',
-    description:
-      'Transcode MP4, WEBM, MKV, MOV, and audio streams programmatically with custom codec, bitrate, resolution, and CRF flags via POST /api/v2/jobs.',
-    heroLead:
-      'Automate FFmpeg video transcoding, resolution scaling, and audio extraction through /api/v2/jobs.',
-    defaultFrom: 'MP4',
-    defaultTo: 'WEBM',
-  },
-  {
-    path: '/apis/markdown-for-llms',
-    section: 'Convert Files',
-    label: 'Markdown for LLMs',
-    title: 'Markdown for LLMs API | Convert Bytes',
-    h1: 'Markdown Conversion API',
-    description:
-      'Transform DOCX, PDF, HTML, EPUB, and TXT sources into clean normalized Markdown pipelines over REST using POST /api/v2/jobs workflows.',
-    heroLead:
-      'Ingest documents, ebooks, and HTML into structured Markdown automatically with import/convert/export jobs.',
-    defaultFrom: 'PDF',
-    defaultTo: 'MD',
-  },
-  {
-    path: '/apis/html-to-pdf',
-    section: 'Capture Websites',
-    label: 'HTML to PDF API',
-    title: 'HTML to PDF API | Convert Bytes',
-    h1: 'HTML to PDF API',
-    description:
-      'Fetch HTML files or remote web URLs and convert them into paginated PDF documents programmatically via POST /api/v2/jobs with SSRF checks.',
-    heroLead:
-      'Convert remote HTML and markup payloads into downloadable PDF files with automatic SSRF validation.',
-    defaultFrom: 'HTML',
-    defaultTo: 'PDF',
-  },
-  {
-    path: '/apis/website-screenshot',
-    section: 'Capture Websites',
-    label: 'Website Screenshot API',
-    title: 'Website Screenshot API | Convert Bytes',
-    h1: 'Website Screenshot API',
-    description:
-      'Capture and render crisp PNG or JPG previews from web imports and document assets programmatically via POST /api/v2/jobs REST pipelines.',
-    heroLead:
-      'Automate raster PNG and JPG image generation from URL imports and vector/document sources.',
-    defaultFrom: 'PDF',
-    defaultTo: 'PNG',
-  },
-  {
-    path: '/apis/compress-pdf',
-    section: 'Optimize Files',
-    label: 'Compress PDF API',
-    title: 'Compress PDF API | Convert Bytes',
-    h1: 'Compress PDF API',
-    description:
-      'Control rendering DPI, target format, and document payload efficiency programmatically using REST v2 jobs with automatic 15-minute deletion.',
-    heroLead:
-      'Tune DPI and target format options on document pipelines directly inside /api/v2/jobs requests.',
-    defaultFrom: 'DOCX',
-    defaultTo: 'PDF',
-  },
-  {
-    path: '/apis/compress-images',
-    section: 'Optimize Files',
-    label: 'Compress Images API',
-    title: 'Compress Images API | Convert Bytes',
-    h1: 'Compress Images API',
-    description:
-      'Batch resize images, re-encode to WEBP/AVIF, and strip EXIF metadata via Sharp & libvips programmatically using our REST conversion Jobs API.',
-    heroLead:
-      'Run high-speed WEBP, AVIF, PNG, and JPEG optimization workflows with exact quality and dimension flags.',
-    defaultFrom: 'PNG',
-    defaultTo: 'WEBP',
-  },
-  {
-    path: '/apis/merge-pdf',
-    section: 'Other APIs',
-    label: 'Merge PDF API',
-    title: 'Merge & Batch PDF API | Convert Bytes',
-    h1: 'Batch PDF & Archive API',
-    description:
-      'Combine and package multi-file conversion jobs or bundle finished PDF outputs into clean ZIP downloads via POST /api/v2/jobs REST pipelines.',
-    heroLead:
-      'Orchestrate multi-file tasks and batch ZIP exports inside isolated per-job workspaces.',
-    defaultFrom: 'PDF',
-    defaultTo: 'ZIP',
-  },
-  {
-    path: '/apis/thumbnails',
-    section: 'Other APIs',
-    label: 'Thumbnail API',
-    title: 'Thumbnail Generation API | Convert Bytes',
-    h1: 'Thumbnail API',
-    description:
-      'Generate sized PNG, JPG, and WEBP thumbnails from PDF documents, SVG vectors, and high-res images programmatically over POST /api/v2/jobs.',
-    heroLead:
-      'Create fast custom-width raster thumbnails for PDFs, SVGs, and media assets via /api/v2/jobs.',
-    defaultFrom: 'SVG',
-    defaultTo: 'PNG',
-  },
-  {
-    path: '/apis/watermark',
-    section: 'Other APIs',
-    label: 'Watermark & Transforms API',
-    title: 'Image & Media Transforms API | Convert Bytes',
-    h1: 'Image & Media Transforms API',
-    description:
-      'Apply rotation, grayscale filters, quality tuning, dimensions, and format transcoding in automated conversion pipelines via POST /api/v2/jobs.',
-    heroLead:
-      'Pass image transform options such as rotation, grayscale, width, height, and quality inside JSON jobs.',
-    defaultFrom: 'PNG',
-    defaultTo: 'JPG',
-  },
-  {
-    path: '/integrations',
-    section: 'Integrations',
-    label: 'No-Code Automation',
-    title: 'Webhook & No-Code Integrations | Convert Bytes',
-    h1: 'Automation & Integrations',
-    description:
-      'Connect POST /api/v2/jobs HTTP webhooks and standard JSON payloads directly with your Zapier, Make, n8n workflows, and cloud pipelines.',
-    heroLead:
-      'Connect standard HTTP POST /api/v2/jobs payloads directly to Zapier, Make, n8n, or backend queues.',
-    defaultFrom: 'DOCX',
-    defaultTo: 'PDF',
-  },
-  {
-    path: '/mcp-server',
-    section: 'Integrations',
-    label: 'MCP Server',
-    title: 'Model Context Protocol Tooling API | Convert Bytes',
-    h1: 'Programmatic Tooling & REST Schema',
-    description:
-      'Discover structured JSON input/output schemas and conversion capabilities from our open /api/formats and /api/v2/jobs endpoints.',
-    heroLead:
-      'Inspect live conversion formats and trigger deterministic file conversion tasks over standard REST JSON.',
-    defaultFrom: 'JSON',
-    defaultTo: 'CSV',
-  },
-  {
-    path: '/docs',
-    section: 'Documentation',
-    label: 'API Documentation',
-    title: 'REST v2 API Documentation | Convert Bytes',
-    h1: 'API Documentation',
-    description:
-      'Complete task schema, multipart file upload, import/url, and export/url API documentation for the live Convert Bytes REST v2 jobs endpoint.',
-    heroLead:
-      'Test live JSON requests and explore supported format parameters right inside the API Console.',
-    defaultFrom: 'DOCX',
-    defaultTo: 'PDF',
-  },
-  {
-    path: '/docs/getting-started/quickstart-guide',
-    section: 'Documentation',
-    label: 'Quickstart Guide',
-    title: 'API Quickstart Guide | Convert Bytes',
-    h1: 'API Quickstart Guide',
-    description:
-      'Send your first import/url, convert, and export/url conversion job to POST /api/v2/jobs in under a minute with live interactive examples.',
-    heroLead:
-      'Follow a three-step task pipeline (import/url -> convert -> export/url) and run it live below.',
-    defaultFrom: 'TXT',
-    defaultTo: 'PDF',
-  },
-  {
-    path: '/job-builder',
-    section: 'Documentation',
-    label: 'Job Builder',
-    title: 'Interactive API Job Builder | Convert Bytes',
-    h1: 'Interactive Job Builder',
-    description:
-      'Build and review multi-task /api/v2/jobs JSON payloads, then submit a job to inspect the response.',
-    heroLead:
-      'Configure conversion formats, preview generated JSON requests, and execute real jobs live.',
-    defaultFrom: 'DOCX',
-    defaultTo: 'PDF',
-  },
-];
-
-export type InfoRouteSlug =
-  | 'pricing'
-  | 'security'
-  | 'api'
-  | 'about'
-  | 'blog'
-  | 'privacy'
-  | 'terms'
-  | 'cookies'
-  | 'dmca'
-  | 'imprint'
-  | 'contact'
-  | 'status'
-  | 'login'
-  | 'register'
-  | 'verifyEmail'
-  | 'dashboard'
-  | 'admin';
-
-export interface InfoPageMeta {
-  title: string;
-  description: string;
-  h1: string;
-  heroLead: string;
-}
-
-const CATALOG_SUMMARY_SNAPSHOT = getCatalogSummary();
-
-export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
-  pricing: {
-    title: 'Pricing and Usage | Convert Bytes',
-    description:
-      'The public converter is currently available without a subscription. Browser-only conversion depends on format and device memory; server-upload limits depend on the active deployment.',
-    h1: 'Pricing and Usage',
-    heroLead:
-      'The public converter is currently available without a subscription. Processing support, file-size limits, and account features vary by conversion route.',
-  },
-  security: {
-    title: 'Security & File Isolation | Convert Bytes',
-    description:
-      'Learn when files are processed in your browser, when server upload requires approval, and how temporary server files and API download links are handled.',
-    h1: 'Security & File Isolation',
-    heroLead:
-      'See how browser processing, approved server jobs, temporary file cleanup, remote URL checks, and API link expiry work.',
-  },
-  api: {
-    title: 'File Conversion REST API (/v2/jobs) | Convert Bytes',
-    description: `Automate import/url, convert, and export/url pipelines across ${CATALOG_SUMMARY_SNAPSHOT.convertibleSourceFormatsCount} supported source formats (${CATALOG_SUMMARY_SNAPSHOT.totalCatalogedFormats} cataloged entries) via POST /api/v2/jobs.`,
-    h1: 'File Conversion API',
-    heroLead: `Automate import, convert, and export pipelines across ${CATALOG_SUMMARY_SNAPSHOT.convertibleSourceFormatsCount} supported source formats via REST v2 POST /api/v2/jobs.`,
-  },
-  about: {
-    title: 'About Convert Bytes | Convert Bytes',
-    description:
-      'Independent open-engine conversion platform running bundled Sharp, PDF.js, PDF-Lib, SheetJS, Mammoth, Archiver and static FFmpeg engines.',
-    h1: 'About Convert Bytes',
-    heroLead: `Independent open-engine conversion workspace supporting ${CATALOG_SUMMARY_SNAPSHOT.uniqueFormatsCount} unique formats (${CATALOG_SUMMARY_SNAPSHOT.convertibleSourceFormatsCount} supported source formats across 11 categories).`,
-  },
-  blog: {
-    title: 'Format Conversion Guides & Technical Blog | Convert Bytes',
-    description:
-      'Practical file-format guides covering compatibility, conversion trade-offs, and workflows for supported formats.',
-    h1: 'Format Conversion Guides & Technical Blog',
-    heroLead:
-      'Practical format comparisons, encoding trade-offs, and step-by-step workflows for supported conversion routes.',
-  },
-  privacy: {
-    title: 'Privacy Policy | Convert Bytes',
-    description:
-      'Learn when files are processed in your browser, when an upload requires approval, and how temporary server files and API download links are handled.',
-    h1: 'Privacy Policy',
-    heroLead:
-      'Learn how browser processing, approved server jobs, temporary file cleanup, and API download-link expiry work.',
-  },
-  terms: {
-    title: 'Terms of Service | Convert Bytes',
-    description:
-      'Usage terms, configurable upload size limits and automatic file retention, plus REST API rules for Convert Bytes.',
-    h1: 'Terms of Service',
-    heroLead:
-      'Usage rules, upload size boundaries, automatic file-retention settings, and REST v2 Jobs API guidelines for Convert Bytes.',
-  },
-  cookies: {
-    title: 'Cookie & Privacy Preferences | Convert Bytes',
-    description:
-      'Review essential browser storage and the cookies that third-party advertising providers may use when ads are enabled.',
-    h1: 'Cookie & Privacy Preferences',
-    heroLead:
-      'Review how Convert Bytes uses browser storage and what to expect from third-party advertising cookies when ads are enabled.',
-  },
-  dmca: {
-    title: 'DMCA & Copyright Policy | Convert Bytes',
-    description:
-      'Copyright compliance notice, DMCA takedown instructions, and information about automatic file cleanup for Convert Bytes.',
-    h1: 'DMCA & Copyright Policy',
-    heroLead:
-      'Copyright compliance notice, DMCA takedown procedures, and information about automatic file cleanup.',
-  },
-  imprint: {
-    title: 'Imprint & Operator Notice | Convert Bytes',
-    description:
-      'Independent operator disclosure, open-engine service scope, and support contact details for Convert Bytes (www.convertb.com).',
-    h1: 'Imprint & Independent Operator Notice',
-    heroLead:
-      'Independent operator disclosure, domain ownership, and support contact details for Convert Bytes (www.convertb.com).',
-  },
-  contact: {
-    title: 'Contact Support | Convert Bytes',
-    description:
-      'Reach Convert Bytes support at support@convertb.com or use the online contact form when email delivery is configured.',
-    h1: 'Contact Support',
-    heroLead:
-      'Submit bug reports, conversion questions, API inquiries, or copyright notices directly to Convert Bytes support.',
-  },
-  status: {
-    title: 'Conversion Engine Status | Convert Bytes',
-    description:
-      'Check the live API health endpoint and runtime probes for FFmpeg and Sharp, plus configuration status for other conversion dependencies.',
-    h1: 'Conversion Engine Status',
-    heroLead:
-      'See live runtime checks separately from configured libraries. Verify support for a specific file pair with a conversion test.',
-  },
-  login: {
-    title: 'Sign In to Account | Convert Bytes',
-    description:
-      'Sign in to manage device-only conversion presets and use optional server-side API and webhook tools. Personal conversion history is not stored.',
-    h1: 'Sign In to Convert Bytes',
-    heroLead:
-      'Sign in to access presets saved in this browser and optional API and webhook tools.',
-  },
-  register: {
-    title: 'Create Free Account | Convert Bytes',
-    description:
-      'Create a free Convert Bytes account to use device-only presets and optional server-side API and webhook tools. Personal conversion history is not stored.',
-    h1: 'Create Free Convert Bytes Account',
-    heroLead:
-      'Create a free account to use local conversion shortcuts and optional API and webhook features.',
-  },
-  verifyEmail: {
-    title: 'Verify Your Email | Convert Bytes',
-    description:
-      'Confirm your email address using the verification link or 6-digit code sent to your inbox before opening your free Convert Bytes Dashboard.',
-    h1: 'Verify Your Email Address',
-    heroLead:
-      'Confirm your 6-digit verification code or email link to activate your free Convert Bytes Dashboard.',
-  },
-  dashboard: {
-    title: 'Account Dashboard | Convert Bytes',
-    description:
-      'Manage account settings, API credentials, saved preferences, and available developer features from your Convert Bytes workspace.',
-    h1: 'Workspace Account Dashboard',
-    heroLead:
-      'Inspect your recent conversion history, saved format presets, webhook endpoints, and workspace API keys.',
-  },
-  admin: {
-    title: 'Admin Console | Convert Bytes',
-    description:
-      'Restricted platform administration workspace for managing users, roles, conversion queues, Supabase Auth directory, and runtime limits.',
-    h1: 'Platform Admin Console',
-    heroLead:
-      'Restricted administration workspace for platform operations, user directory management, and runtime monitoring.',
-  },
-};
-
-export const PUBLIC_PAGE_H1_MAP = {
-  '/pricing': INFO_PAGE_META.pricing.h1,
-  '/about': INFO_PAGE_META.about.h1,
-  '/security': INFO_PAGE_META.security.h1,
-  '/privacy': INFO_PAGE_META.privacy.h1,
-  '/terms': INFO_PAGE_META.terms.h1,
-  '/cookies': INFO_PAGE_META.cookies.h1,
-  '/dmca': INFO_PAGE_META.dmca.h1,
-  '/contact': INFO_PAGE_META.contact.h1,
-  '/status': INFO_PAGE_META.status.h1,
-  '/blog': INFO_PAGE_META.blog.h1,
-  '/api': INFO_PAGE_META.api.h1,
-} as const satisfies Record<string, string>;
-
-export function getInfoPageMeta(page: InfoRouteSlug, apiPage?: ApiPageRouteMeta): InfoPageMeta {
-  if (apiPage) {
-    return {
-      title: apiPage.title,
-      description: apiPage.description,
-      h1: apiPage.h1,
-      heroLead: apiPage.heroLead,
-    };
-  }
-  return INFO_PAGE_META[page];
-}
-
-export const INFO_ROUTE_PATHS: Record<InfoRouteSlug, string> = {
-  pricing: '/pricing',
-  security: '/security',
-  api: '/apis/file-conversion',
-  about: '/about',
-  blog: '/blog',
-  privacy: '/privacy',
-  terms: '/terms',
-  cookies: '/cookies',
-  dmca: '/dmca',
-  imprint: '/about#imprint',
-  contact: '/contact',
-  status: '/status',
-  login: '/login',
-  register: '/register',
-  verifyEmail: '/verify-email',
-  dashboard: '/dashboard',
-  admin: '/admin',
-};
-
-export type ResolvedAppRoute =
-  | { kind: 'home'; path: '/'; defaultFrom: 'DOCX'; defaultTo: 'PDF'; isFallback?: boolean; searchQuery?: string }
-  | { kind: 'pair'; path: string; from: string; to: string; fromEntry?: FormatEntry; toEntry?: FormatEntry; directSupported?: boolean }
-  | { kind: 'format'; path: string; ext: string; entry: FormatEntry; defaultFrom: string; defaultTo: string }
-  | { kind: 'category'; path: string; category: CategoryRouteMeta; defaultFrom: string; defaultTo: string }
-  | { kind: 'tool'; path: string; tool: ToolRouteMeta; defaultFrom: string; defaultTo: string }
-  | {
-      kind: 'info';
-      path: string;
-      page: InfoRouteSlug;
-      modal?: ActiveModalType;
-      scrollTarget?: string;
-      apiPage?: ApiPageRouteMeta;
-    }
-  | { kind: 'blogArticle'; path: string; articleId: string; article: BlogPost; page: 'blog' }
-  | { kind: 'blogPairArticle'; path: string; from: string; to: string; page: 'blog' };
-
-export interface SeoHowToStep {
-  name: string;
-  text: string;
-}
-
-export interface SeoFaqItem {
-  question: string;
-  answer: string;
-}
-
-export function validateJsonLd(obj: unknown): boolean {
-  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
-    console.error('JSON-LD validation failed: Object is null, an array, or not an object', obj);
-    return false;
-  }
-
-  const record = obj as Record<string, unknown>;
-  const context = record['@context'];
-  const schemaType = record['@type'];
-  if (
-    typeof context !== 'string' ||
-    context.trim().length === 0 ||
-    typeof schemaType !== 'string' ||
-    schemaType.trim().length === 0
-  ) {
-    console.error('JSON-LD validation failed: Missing @context or @type', obj);
-    return false;
-  }
-
-  if (schemaType === 'FAQPage') {
-    const mainEntity = record['mainEntity'];
-    if (!Array.isArray(mainEntity) || mainEntity.length === 0) {
-      console.error('FAQPage JSON-LD validation failed: mainEntity array is missing or empty', obj);
-      return false;
-    }
-    for (const q of mainEntity) {
-      if (!q || typeof q !== 'object' || Array.isArray(q)) {
-        console.error('FAQPage JSON-LD validation failed: Invalid Question entity', q);
-        return false;
-      }
-      const qRec = q as Record<string, unknown>;
-      if (
-        qRec['@type'] !== 'Question' ||
-        typeof qRec['name'] !== 'string' ||
-        qRec['name'].trim().length === 0 ||
-        !Object.prototype.hasOwnProperty.call(qRec, 'acceptedAnswer')
-      ) {
-        console.error('FAQPage JSON-LD validation failed: Invalid Question entity', q);
-        return false;
-      }
-      const ans = qRec['acceptedAnswer'];
-      if (!ans || typeof ans !== 'object' || Array.isArray(ans)) {
-        console.error('FAQPage JSON-LD validation failed: Invalid Answer entity', ans);
-        return false;
-      }
-      const ansRec = ans as Record<string, unknown>;
-      if (
-        ansRec['@type'] !== 'Answer' ||
-        typeof ansRec['text'] !== 'string' ||
-        ansRec['text'].trim().length === 0
-      ) {
-        console.error('FAQPage JSON-LD validation failed: Invalid Answer entity', ans);
-        return false;
-      }
-    }
-  } else if (schemaType === 'BreadcrumbList') {
-    if (!Array.isArray(record['itemListElement']) || record['itemListElement'].length === 0) {
-      console.error('BreadcrumbList JSON-LD validation failed: itemListElement array is missing or empty', obj);
-      return false;
-    }
-  } else if (schemaType === 'HowTo') {
-    if (
-      typeof record['name'] !== 'string' ||
-      record['name'].trim().length === 0 ||
-      !Array.isArray(record['step']) ||
-      record['step'].length === 0
-    ) {
-      console.error('HowTo JSON-LD validation failed: Missing name or non-empty step array', obj);
-      return false;
-    }
-  } else if (schemaType === 'BlogPosting') {
-    if (typeof record['headline'] !== 'string' || record['headline'].trim().length === 0) {
-      console.error('BlogPosting JSON-LD validation failed: Missing headline', obj);
-      return false;
-    }
-  } else if (
-    schemaType === 'WebApplication' ||
-    schemaType === 'Organization' ||
-    schemaType === 'WebSite' ||
-    schemaType === 'ItemList' ||
-    schemaType === 'WebPage' ||
-    schemaType === 'AboutPage' ||
-    schemaType === 'ContactPage'
-  ) {
-    if (typeof record['name'] !== 'string' || record['name'].trim().length === 0) {
-      console.error(`${schemaType} JSON-LD validation failed: Missing name`, obj);
-      return false;
-    }
-  }
-
-  return true;
-}
-
-export function buildFaqPageJsonLd(faqItems: SeoFaqItem[]): Record<string, unknown> | null {
-  if (!faqItems || faqItems.length === 0) {
-    return null;
-  }
-  const obj = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: faqItems.map((item) => ({
-      '@type': 'Question',
-      name: item.question,
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: item.answer,
-      },
-    })),
-  };
-  if (!validateJsonLd(obj)) {
-    return null;
-  }
-  return obj;
-}
-
-export interface SeoMetadata {
-  title: string;
-  description: string;
-  canonicalUrl: string;
-  ogTitle: string;
-  ogDescription: string;
-  ogUrl: string;
-  ogType: 'website' | 'article';
-  ogImageUrl?: string;
-  ogSiteName: string;
-  twitterCard: 'summary_large_image';
-  twitterTitle: string;
-  twitterDescription: string;
-  keywords?: string[];
-  h1: string;
-  heroLead: string;
-  howToTitle: string;
-  howToSteps: SeoHowToStep[];
-  faqTitle: string;
-  faqItems: SeoFaqItem[];
-  jsonLd: Array<Record<string, unknown>>;
-  robots?: string;
-}
-
-export function getCategorySlug(id: FormatCategoryId): string {
-  return CATEGORY_CONVERTER_ROUTES.find((c) => c.id === id)?.slug ?? 'document-converter';
-}
-
-export function getCategoryRouteMeta(id: FormatCategoryId): CategoryRouteMeta {
-  return CATEGORY_CONVERTER_ROUTES.find((c) => c.id === id) ?? CATEGORY_CONVERTER_ROUTES[0];
-}
-
-export function getFormatPath(ext: string): string {
-  return `/${normalizeExtension(ext).toLowerCase()}-converter`;
-}
-
-export function getPairPath(from: string, to: string): string {
-  return `/${normalizeExtension(from).toLowerCase()}-to-${normalizeExtension(to).toLowerCase()}`;
-}
-
-export function resolveAppRoute(pathname: string, search = '', hash = ''): ResolvedAppRoute {
-  let searchQuery = '';
-  try {
-    const params = new URLSearchParams(search);
-    const qFrom = params.get('from');
-    const qTo = params.get('to');
-    searchQuery = (params.get('q') || '').trim();
-    if (qFrom && qTo) {
-      const from = normalizeExtension(qFrom);
-      const to = normalizeExtension(qTo);
-      if (isConversionSupported(from, to)) {
-        return {
-          kind: 'pair',
-          path: getPairPath(from, to),
-          from,
-          to,
-          fromEntry: getResolvedFormatEntry(from),
-          toEntry: getResolvedFormatEntry(to),
-          directSupported: true,
-        };
-      }
-    }
-  } catch {
-    // ignore malformed query strings
-  }
-
-  const rawHashFromPath = pathname.includes('#') ? pathname.slice(pathname.indexOf('#')) : '';
-  const cleanHash = (hash || rawHashFromPath).replace(/^#/, '').trim().toLowerCase();
-  const clean = pathname.split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
-  const lower = clean.toLowerCase();
-
-  if (lower === '/') {
-    return {
-      kind: 'home',
-      path: '/',
-      defaultFrom: 'DOCX',
-      defaultTo: 'PDF',
-      ...(searchQuery ? { searchQuery } : {}),
-    };
-  }
-
-  // Dedicated tool pages (/save-website-pdf, /compress-pdf, /compress-png, ...)
-  const toolMatch = TOOL_ROUTES.find((t) => t.path === lower);
-  if (toolMatch) {
-    return {
-      kind: 'tool',
-      path: toolMatch.path,
-      tool: toolMatch,
-      defaultFrom: toolMatch.defaultFrom,
-      defaultTo: toolMatch.defaultTo,
-    };
-  }
-
-  // Dedicated API, integration, and docs routes (/apis/*, /integrations, /mcp-server, /docs*, /job-builder)
-  const apiMatch = API_PAGE_ROUTES.find((a) => a.path === lower);
-  if (apiMatch) {
-    return {
-      kind: 'info',
-      path: apiMatch.path,
-      page: 'api',
-      modal: 'api',
-      apiPage: apiMatch,
-    };
-  }
-
-  // Pair route: /:from-to-:to or /convert/:from-to-:to
-  const pairMatch = lower.match(/^(?:\/convert)?\/([a-z0-9]+(?:\.[a-z0-9]+)*)-to-([a-z0-9]+(?:\.[a-z0-9]+)*)$/);
-  if (pairMatch) {
-    const from = normalizeExtension(pairMatch[1]);
-    const to = normalizeExtension(pairMatch[2]);
-    const fromEntry = getResolvedFormatEntry(from);
-    const toEntry = getResolvedFormatEntry(to);
-    const directSupported = isConversionSupported(from, to);
-    if (from !== to && ((fromEntry && toEntry) || directSupported)) {
-      return {
-        kind: 'pair',
-        path: getPairPath(from, to),
-        from,
-        to,
-        fromEntry,
-        toEntry,
-        directSupported,
-      };
-    }
-  }
-
-  // Category converter route: /document-converter, /image-converter, ...
-  const slug = lower.replace(/^\//, '');
-  const cat = CATEGORY_CONVERTER_ROUTES.find((c) => c.slug === slug);
-  if (cat) {
-    return {
-      kind: 'category',
-      path: `/${cat.slug}`,
-      category: cat,
-      defaultFrom: cat.defaultFrom,
-      defaultTo: cat.defaultTo,
-    };
-  }
-
-  // Alias route /to-mp4 resolving to canonical /mp4-converter with MOV -> MP4 pre-selected
-  if (lower === '/to-mp4') {
-    const mp4Entry = getResolvedFormatEntry('MP4');
-    if (mp4Entry) {
-      return {
-        kind: 'format',
-        path: '/mp4-converter',
-        ext: 'MP4',
-        entry: mp4Entry,
-        defaultFrom: 'MOV',
-        defaultTo: 'MP4',
-      };
-    }
-  }
-
-  // Single format converter route: /pdf-converter, /docx-converter, /ttf-converter, ...
-  const fmtMatch = slug.match(/^([a-z0-9]+(?:\.[a-z0-9]+)*)-converter$/);
-  if (fmtMatch) {
-    const ext = normalizeExtension(fmtMatch[1]);
-    const entry = getResolvedFormatEntry(ext);
-    if (entry) {
-      const defaultFrom = entry.targets.length > 0 ? entry.ext : 'DOCX';
-      const defaultTo = entry.targets.length > 0 ? getDefaultTargetForSource(entry.ext) : 'PDF';
-      return {
-        kind: 'format',
-        path: getFormatPath(entry.ext),
-        ext: entry.ext,
-        entry,
-        defaultFrom,
-        defaultTo,
-      };
-    }
-  }
-
-  // Info & public utility paths
-  if (lower === '/pricing') return { kind: 'info', path: '/pricing', page: 'pricing' };
-  if (lower === '/security') return { kind: 'info', path: '/security', page: 'security' };
-  if (lower === '/api') {
-    return { kind: 'info', path: '/apis/file-conversion', page: 'api', apiPage: API_PAGE_ROUTES[0] };
-  }
-  if (lower === '/about' || lower === '/about-us') {
-    if (cleanHash === 'imprint') {
-      return { kind: 'info', path: '/about#imprint', page: 'imprint', scrollTarget: 'imprint' };
-    }
-    return { kind: 'info', path: '/about', page: 'about' };
-  }
-  if (lower === '/imprint') {
-    return { kind: 'info', path: '/imprint', page: 'imprint', scrollTarget: 'imprint' };
-  }
-  if (lower === '/blog') return { kind: 'info', path: '/blog', page: 'blog' };
-  if (lower.startsWith('/blog/')) {
-    const slug = lower.slice(6).split('/')[0]?.trim();
-    const article = BLOG_POSTS.find((p) => p.id === slug || p.slug === slug);
-    if (article) {
-      return { kind: 'blogArticle', path: `/blog/${article.id}`, articleId: article.id, article, page: 'blog' };
-    }
-    const pairMatch = slug.match(/^([a-z0-9]+(?:\.[a-z0-9]+)*)-to-([a-z0-9]+(?:\.[a-z0-9]+)*)$/);
-    if (pairMatch) {
-      const from = normalizeExtension(pairMatch[1]);
-      const to = normalizeExtension(pairMatch[2]);
-      const fromEntry = getResolvedFormatEntry(from);
-      const toEntry = getResolvedFormatEntry(to);
-      if (from !== to && (isConversionSupported(from, to) || (fromEntry && toEntry))) {
-        return {
-          kind: 'blogPairArticle',
-          path: `/blog/${from.toLowerCase()}-to-${to.toLowerCase()}`,
-          from,
-          to,
-          page: 'blog',
-        };
-      }
-    }
-    return { kind: 'info', path: '/blog', page: 'blog' };
-  }
-  if (lower === '/privacy' || lower === '/privacy-policy') return { kind: 'info', path: '/privacy', page: 'privacy' };
-  if (lower === '/terms' || lower === '/terms-of-service') return { kind: 'info', path: '/terms', page: 'terms' };
-  if (lower === '/cookies' || lower === '/cookie-policy') return { kind: 'info', path: '/cookies', page: 'cookies' };
-  if (lower === '/dmca' || lower === '/copyright') return { kind: 'info', path: '/dmca', page: 'dmca' };
-  if (lower === '/contact' || lower === '/contact-us') return { kind: 'info', path: '/contact', page: 'contact' };
-  if (lower === '/status') return { kind: 'info', path: '/status', page: 'status' };
-  if (lower === '/login') return { kind: 'info', path: '/login', page: 'login' };
-  if (lower === '/register') return { kind: 'info', path: '/register', page: 'register' };
-  if (lower === '/verify-email') return { kind: 'info', path: '/verify-email', page: 'verifyEmail' };
-  if (lower === '/dashboard' || lower.startsWith('/dashboard/')) {
-    return { kind: 'info', path: '/dashboard', page: 'dashboard' };
-  }
-  if (lower === '/admin' || lower.startsWith('/admin/')) {
-    return { kind: 'info', path: '/admin', page: 'admin' };
-  }
-
-  return { kind: 'home', path: '/', defaultFrom: 'DOCX', defaultTo: 'PDF', isFallback: true };
-}
-
-function clampDescription(text: string): string {
-  if (text.length <= 160) return text;
-  const truncated = text.slice(0, 157);
-  const lastWordBoundary = truncated.lastIndexOf(' ');
-  const excerpt = lastWordBoundary > 120 ? truncated.slice(0, lastWordBoundary) : truncated;
-  return `${excerpt.trimEnd()}...`;
-}
-
-function parseBlogDateToIso(dateStr: string): string {
-  const parsed = new Date(`${dateStr} 12:00:00 GMT`);
-  return Number.isNaN(parsed.getTime()) ? '2026-11-22' : parsed.toISOString().slice(0, 10);
-}
-
-export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_URL): SeoMetadata {
-  const cleanOrigin = origin.replace(/\/+$/, '');
-  const canonicalPath = route.path.split('#')[0] || '/';
-  const canonicalUrl = `${cleanOrigin}${canonicalPath}`;
-
-  const catalogStats = getCatalogSummary();
-
-  let title = 'Convert Bytes â€” Online File Converter';
-  let description =
-    'Convert supported image, document, audio, and video formats online. Local processing is available for selected formats; server uploads require approval.';
-  let h1 = 'Convert Any File';
-  let heroLead =
-    `Choose a file and see the output formats available for it. Supported files convert in your browser. If browser conversion is unavailable, the website asks before uploading your file.`;
-  let ogType: 'website' | 'article' = 'website';
-  let ogImageUrl = `${cleanOrigin}/og-image.png`;
-  let keywords: string[] | undefined;
-
-  const breadcrumbs: Array<{ name: string; item: string }> = [
-    { name: 'Convert Bytes', item: `${cleanOrigin}/` },
-  ];
-
-  const PAIR_SEO_OVERRIDES: Record<string, { title: string; h1: string; description: string; heroLead: string }> = {
-    'PNG->JPG': {
-      title: 'PNG to JPG Converter Online Free | Convert Bytes',
-      h1: 'PNG to JPG Converter',
-      description: 'Convert PNG images to smaller JPG files online. Choose JPEG quality and dimensions; JPG is lossy and cannot keep transparent pixels.',
-      heroLead: 'Turn PNG graphics and photos into widely compatible JPG images. Set the output quality and size, and check the flattened background before downloading.',
-    },
-    'MKV->MP4': {
-      title: 'MKV to MP4 Converter Online Free | Convert Bytes',
-      h1: 'MKV to MP4 Converter',
-      description: 'Convert MKV videos to MP4 for broader device and browser playback. Export H.264/AAC with adjustable resolution, frame rate, and compression.',
-      heroLead: 'Make MKV recordings easier to play in common apps by encoding MP4 video with H.264 and AAC. Lower the resolution or adjust compression to reduce file size.',
-    },
-    'AVI->MP4': {
-      title: 'AVI to MP4 Converter Online Free | Convert Bytes',
-      h1: 'AVI to MP4 Converter',
-      description: 'Convert AVI videos to MP4 for playback on newer devices. Choose output resolution, frame rate, and compression settings before downloading.',
-      heroLead: 'Convert AVI clips into MP4 video with H.264 and AAC for wider playback support. Re-encoding can change quality, so preview the result before keeping it.',
-    },
-    'FLAC->MP3': {
-      title: 'FLAC to MP3 Converter Online Free | Convert Bytes',
-      h1: 'FLAC to MP3 Converter',
-      description: 'Convert lossless FLAC audio to compact MP3 files for wider playback support. Choose a bitrate to balance file size and sound quality.',
-      heroLead: 'Create smaller MP3 copies from FLAC tracks for phones, players, and sharing. MP3 is lossy; keep the FLAC original if you need a lossless archive.',
-    },
-    'SVG->PNG': {
-      title: 'SVG to PNG Converter Online Free | Convert Bytes',
-      h1: 'SVG to PNG Converter',
-      description: 'Rasterize SVG graphics as PNG images with adjustable dimensions and DPI. PNG supports transparency for logos, icons, and web graphics.',
-      heroLead: 'Export scalable SVG artwork as a PNG at a chosen size. PNG can keep transparent areas, while raster output has a fixed pixel resolution.',
-    },
-    'PDF->TXT': {
-      title: 'PDF to Text Converter Online Free | Convert Bytes',
-      h1: 'PDF to TXT Converter',
-      description: 'Extract selectable text from PDF files into plain TXT for editing and search. Scanned pages without a text layer need OCR before extraction.',
-      heroLead: 'Turn searchable PDF text into a plain text file. This extracts existing text; it does not recognize words from scanned page images.',
-    },
-    'CSV->XLSX': {
-      title: 'CSV to Excel Converter Online Free | Convert Bytes',
-      h1: 'CSV to XLSX Converter',
-      description: 'Convert CSV rows into an Excel XLSX worksheet for sorting, filtering, and spreadsheet workflows. CSV data does not include the original formulas or styling.',
-      heroLead: 'Open comma-separated data as an XLSX workbook. Review dates, leading zeros, and columns after conversion because CSV stores plain values rather than spreadsheet formatting.',
-    },
-    'XLSX->CSV': {
-      title: 'Excel to CSV Converter Online Free | Convert Bytes',
-      h1: 'XLSX to CSV Converter',
-      description: 'Export the first worksheet of an XLSX workbook to plain CSV for data tools and imports. CSV keeps cell values, not workbook styling, charts, or formulas.',
-      heroLead: 'Create a plain CSV from the first worksheet in an Excel file. Check the exported rows and delimiters; a CSV file cannot retain workbook formatting or multiple sheets.',
-    },
-    'HTML->PDF': {
-      title: 'HTML to PDF Converter Online Free | Convert Bytes',
-      h1: 'HTML to PDF Converter',
-      description: 'Convert HTML documents to paginated PDF files for sharing and printing. The export focuses on extracted text; complex CSS and page layout may change.',
-      heroLead: 'Create a simple, paginated PDF from the text in an HTML document. Complex web styling, scripts, and exact page layout are not reproduced.',
-    },
-    'OGG->MP3': {
-      title: 'OGG to MP3 Converter Online Free | Convert Bytes',
-      h1: 'OGG to MP3 Converter',
-      description: 'Convert OGG audio to MP3 for wider device and app support. Set the output bitrate and sample rate; re-encoding cannot restore lost audio detail.',
-      heroLead: 'Make OGG audio playable in more apps by exporting an MP3 copy. Both formats may use lossy compression, so keep the source if its original quality matters.',
-    },
-    'AAC->MP3': {
-      title: 'AAC to MP3 Converter Online Free | Convert Bytes',
-      h1: 'AAC to MP3 Converter',
-      description: 'Convert AAC audio to MP3 for compatibility with more players. Choose bitrate and sample rate; converting between lossy formats can reduce quality.',
-      heroLead: 'Export AAC recordings as MP3 for broader player support. Re-encoding can add quality loss and cannot recover details already removed from the source.',
-    },
-    'CAF->MP3': {
-      title: 'CAF to MP3 Converter for Apple Audio | Convert Bytes',
-      h1: 'CAF to MP3 Converter',
-      description: 'Convert a CAF recording from Apple software to MP3 for playback on Windows or Android. Set the MP3 bitrate and download a copy without signing up.',
-      heroLead: 'Make a CAF recording easier to play and share outside Apple apps. Choose an MP3 bitrate and keep the CAF file if you need the original audio.',
-    },
-    'M4A->WAV': {
-      title: 'M4A to WAV Converter for Audio Editing | Convert Bytes',
-      h1: 'M4A to WAV Converter',
-      description: 'Convert M4A recordings to WAV for audio editing. Set the sample rate and choose mono or stereo output, then download without creating an account.',
-      heroLead: 'Export your M4A recording as a WAV file for editing in an app that expects PCM audio. WAV can take more space and cannot restore detail lost in the source.',
-    },
-    'AVIF->JPG': {"title":"AVIF to JPG Converter Online Free | Convert Bytes","h1":"AVIF to JPG Converter","description":"Convert AVIF images to JPG for easier sharing and compatibility. Adjust JPEG quality and dimensions, then download without a watermark.","heroLead":"Turn AVIF images into widely compatible JPEG photos. Choose the output quality and size before converting; JPG uses lossy compression and does not support transparency."},
-    'AVIF->PNG': {"title":"AVIF to PNG Converter Online Free | Convert Bytes","h1":"AVIF to PNG Converter","description":"Convert AVIF images to PNG for editing and sharing. Create lossless PNG output from decoded images with optional resizing and rotation.","heroLead":"Convert AVIF images into PNG for editing, graphics and wider compatibility. PNG uses lossless compression of the decoded pixels, although the output file may be larger than the AVIF original."},
-    'M4A->MP3': {"title":"M4A to MP3 Converter Online Free | Convert Bytes","h1":"M4A to MP3 Converter","description":"Convert M4A audio to MP3 for wider playback compatibility. Choose bitrate, sample rate, mono or stereo, and trim the audio if needed.","heroLead":"Convert M4A recordings and music into widely playable MP3 files. Adjust bitrate, sample rate and channels, or trim the clip before conversion. Re-encoding cannot recover quality already lost."},
-    'WEBM->MP4': {"title":"WebM to MP4 Converter Online Free | Convert Bytes","h1":"WebM to MP4 Converter","description":"Convert WebM video to MP4 for sharing and playback. Choose resolution, frame rate, codec and compression settings before downloading.","heroLead":"Convert WebM recordings to MP4 for broader device and app compatibility. Use H.264 for common playback support and adjust resolution, frame rate or compression to balance file size and quality."},
-    'OPUS->MP3': {"title":"Opus to MP3 Converter Online Free | Convert Bytes","h1":"Opus to MP3 Converter","description":"Convert Opus audio to MP3 for playback in more apps and devices. Adjust bitrate, sample rate and audio channels, or trim a recording before export.","heroLead":"Convert Opus audio recordings to MP3 for broader player compatibility. Both codecs can be lossy, so select an appropriate output bitrate rather than expecting lost audio detail to be restored."},
-    'FLAC->WAV': {"title":"FLAC to WAV Converter Online Free | Convert Bytes","h1":"FLAC to WAV Converter","description":"Convert FLAC audio to PCM WAV for editing or playback. Choose the sample rate and audio channels to suit your project.","heroLead":"Decode FLAC audio to WAV for audio editors and players that require PCM. WAV files are usually larger; sample rate, channels and bit depth determine the output."},
-    'JSON->CSV': {"title":"JSON to CSV Converter Online Free | Convert Bytes","h1":"JSON to CSV Converter","description":"Convert structured JSON records into CSV columns for Excel, spreadsheets and data analysis. Inspect the output before importing complex nested objects.","heroLead":"Turn JSON records into a CSV table for spreadsheet workflows. CSV is flat, so check nested objects, arrays, missing fields and column names before using the exported data."},
-    'ICO->PNG': {"title":"ICO to PNG Converter Online Free | Convert Bytes","h1":"ICO to PNG Converter","description":"Convert Windows ICO icons to PNG images for graphics workflows. Review the output dimensions and transparency after conversion.","heroLead":"Export ICO icons to PNG for use in graphics editors and websites. ICO containers can contain several resolutions, so inspect the resulting PNG size before using it."},
-    'TIFF->PNG': {"title":"TIFF to PNG Converter Online Free | Convert Bytes","h1":"TIFF to PNG Converter","description":"Convert TIFF images to PNG for viewing and editing in common applications. Inspect output dimensions, colors and page selection for multipage TIFFs.","heroLead":"Convert TIFF graphics and scans into PNG images. TIFF may contain multiple pages or specialized color data, so check the resulting image before relying on it for archival work."},
-    'MD->PDF': {"title":"Markdown to PDF Converter Online Free | Convert Bytes","h1":"Markdown to PDF Converter","description":"Convert Markdown (.md) documents to PDF for reading, printing and sharing. Select A4, Letter or Legal page size and review the result.","heroLead":"Convert Markdown files to PDF for sharing and printing. Choose the page size and review the generated document; advanced styling and extensions may render differently from your Markdown editor."},
-    'EPUB->PDF': {"title":"EPUB to PDF Converter Online Free | Convert Bytes","h1":"EPUB to PDF Converter","description":"Convert supported unencrypted EPUB e-books to PDF for fixed-page reading and printing. Review layout and page breaks in the exported document.","heroLead":"Convert supported unencrypted EPUB files into PDF documents for fixed-page reading. EPUB content normally reflows to the screen; PDF uses fixed pages, so layout may change."},
-    'PDF->DOCX': {
-      title: 'PDF to Word Converter Online Free | Convert Bytes',
-      h1: 'PDF to Word Converter (PDF to DOCX)',
-      description:
-        'Convert selectable text in PDF files into editable Word DOCX documents online. Scanned PDFs need OCR first, and complex page layouts may change during export.',
-      heroLead:
-        'Extract selectable PDF text into DOCX paragraphs for editing. The export does not recreate the original page layout, and image-only scans need OCR before conversion.',
-    },
-    'DOCX->PDF': {
-      title: 'Word to PDF Converter Online Free | Convert Bytes',
-      h1: 'Word to PDF Converter (DOCX to PDF)',
-      description:
-        'Convert Word DOCX text to paginated PDF online. Complex layouts, images, and styles may change, so review the exported pages before sharing.',
-      heroLead:
-        'Export the text from a DOCX document to a portable PDF for sharing and printing. Review the result because the conversion may not preserve the original Word layout.',
-    },
-    'WAV->MP3': {
-      title: 'WAV to MP3 Converter Online Free | Convert Bytes',
-      h1: 'WAV to MP3 Converter',
-      description:
-        'Convert large WAV audio files to compact MP3 online free. Choose audio bitrate and sample rate to create widely compatible MP3 tracks.',
-      heroLead:
-        'Convert uncompressed WAV audio into smaller MP3 files with adjustable bitrate and sample-rate options.',
-    },
-    'JPG->PNG': {
-      title: 'JPG to PNG Converter Online Free | Convert Bytes',
-      h1: 'JPG to PNG Converter',
-      description:
-        'Convert JPG images to PNG online free. Create lossless PNG files from JPEG photos for editing, sharing, and graphics workflows with Convert Bytes.',
-      heroLead:
-        'Turn JPG photos into PNG images online with isolated processing. Upload your JPEG, convert it, and download the PNG result.',
-    },
-    'MP3->MP4': {
-      title: 'Convert Bytes MP3 to MP4 Converter â€” Free Audio to Video',
-      h1: 'MP3 to MP4 Converter',
-      description:
-        'Convert MP3 audio to MP4 video with the available output settings. Review the resulting file before sharing.',
-      heroLead:
-        'Convert MP3 audio to MP4 video using the available processing route. Playback support depends on the output codec and device.',
-    },
-    'MOV->MP4': {
-      title: 'Convert Bytes MOV to MP4 Converter â€” Free H.264 Video',
-      h1: 'MOV to MP4 Converter',
-      description:
-        'Convert QuickTime MOV videos to MP4 using the available processing route and video options. Review the result on the target device.',
-      heroLead:
-        'Convert MOV recordings to MP4 using available settings. Codecs and file size may change during conversion.',
-    },
-    'PDF->JPG': {
-      title: 'Convert Bytes PDF to JPG Converter â€” Free High-DPI Export',
-      h1: 'PDF to JPG Converter',
-      description:
-        'Render every page of a PDF to crisp JPG images free with Convert Bytes PDF to JPG converter. Pick 72, 150, or 300 DPI and export clean files or ZIP.',
-      heroLead:
-        'Turn single or multi-page PDF files into sharp JPG images using Convert Bytes PDF to JPG converter with selectable 72, 150, or 300 DPI rendering.',
-    },
-    'MP4->MP3': {
-      title: 'MP4 to MP3 Converter Online Free | Convert Bytes',
-      h1: 'MP4 to MP3 Converter',
-      description:
-        'Extract crisp stereo MP3 audio from MP4 video files online free. Pick 96k to 320k bitrate and 44.1/48 kHz sample rates via bundled FFmpeg.',
-      heroLead:
-        'Convert MP4 to MP3 online in seconds â€” extract high-bitrate stereo audio from video clips with selectable 128kâ€“320k MP3 quality.',
-    },
-    'WEBP->PNG': {
-      title: 'WEBP to PNG Converter Online Free | Convert Bytes',
-      h1: 'WEBP to PNG Converter',
-      description:
-        'Convert WEBP images to lossless transparent PNG online free. Preserve alpha channels, resize dimensions, or rotate images fast with libvips.',
-      heroLead:
-        'Convert WEBP to PNG online with full alpha-channel transparency preserved â€” crisp lossless output powered by Sharp and libvips.',
-    },
-    'PNG->WEBP': {
-      title: 'PNG to WEBP Converter Online Free | Convert Bytes',
-      h1: 'PNG to WEBP Converter',
-      description:
-        'Compress PNG to lightweight WEBP online free while keeping alpha transparency intact. Adjust quality (1â€“100) and dimensions directly in browser.',
-      heroLead:
-        'Convert PNG to WEBP online to cut image file size drastically while keeping crisp edges, alpha transparency, and custom quality.',
-    },
-    'WEBP->JPG': {
-      title: 'WEBP to JPG Converter Online Free | Convert Bytes',
-      h1: 'WEBP to JPG Converter',
-      description:
-        'Convert WEBP images to JPG and choose available image options. JPG does not preserve transparency, and compatibility depends on destination software.',
-      heroLead:
-        'Convert WEBP images to JPG with available quality and image settings. Transparent areas may be flattened in the JPG output.',
-    },
-    'MP4->GIF': {
-      title: 'MP4 to GIF Converter Online Free | Convert Bytes',
-      h1: 'MP4 to GIF Converter',
-      description:
-        'Convert MP4 video clips to smooth animated GIFs online free. Customize frame rate (FPS) and output width using two-pass FFmpeg palette optimization.',
-      heroLead:
-        'Convert MP4 to GIF online with crisp two-pass palette dithering â€” customize FPS and 360p/480p/720p dimensions online with isolated server-side processing.',
-    },
-    'JFIF->JPG': {
-      title: 'JFIF to JPG Converter Online Free | Convert Bytes',
-      h1: 'JFIF to JPG Converter',
-      description:
-        'Convert JFIF image files to standard JPG photos online free. Tune quality (1â€“100), resize dimensions, and strip EXIF metadata fast with Sharp & libvips.',
-      heroLead:
-        'Convert JFIF images to JPG using available image options. Review the output to confirm quality and metadata handling.',
-    },
-  };
-
-  const FORMAT_SEO_OVERRIDES: Record<string, { title: string; h1: string; description: string; heroLead: string }> = {
-    MP3: {
-      title: 'Convert Bytes MP3 Converter â€” Free Online Audio Converter',
-      h1: 'Convert Bytes MP3 Converter',
-      description:
-        'Convert WAV, FLAC, M4A, AAC, OGG, or MP4 audio into high-quality MP3 online free with custom bitrate, sample rate, and channel controls.',
-      heroLead:
-        'Convert WAV, FLAC, M4A, and MP4 tracks with Convert Bytes MP3 Converter â€” tune 96kâ€“320k bitrate, sample rate, or export MP3 to MP4 online.',
-    },
-    MP4: {
-      title: 'Convert Bytes to MP4 Free â€” Online MP4 Video Converter',
-      h1: 'Convert Bytes MP4 Free Converter',
-      description:
-        'Convert supported video and audio formats to MP4. Available codecs and output settings depend on the selected source format.',
-      heroLead:
-        'Choose a supported source format and convert it to MP4. Check the format directory for available source-to-target combinations.',
-    },
-    PDF: {
-      title: 'Convert Bytes PDF Converter â€” Free Online PDF Tools',
-      h1: 'Convert Bytes PDF Converter',
-      description:
-        'Convert PDF files to supported document and image formats. Available targets and options depend on the source file.',
-      heroLead:
-        'Choose a supported PDF conversion target and review available page or image settings before starting.',
-    },
-  };
-
-  if (route.kind === 'pair') {
-    const fromName = route.fromEntry?.name ?? route.from;
-    const toName = route.toEntry?.name ?? route.to;
-    const pairKey = `${route.from}->${route.to}`;
-    const override = PAIR_SEO_OVERRIDES[pairKey];
-    if (route.directSupported === false) {
-      title = `${route.from} to ${route.to} Compatibility | Convert Bytes`;
-      description = clampDescription(
-        `Check ${route.from} (${fromName}) to ${route.to} (${toName}) compatibility, supported conversions, and ZIP/TAR archive packaging options.`
-      );
-      h1 = `${route.from} to ${route.to} Compatibility`;
-      heroLead = `Direct ${route.from} to ${route.to} codec conversion is not available in this self-contained workspace. You can package ${route.from} into ZIP/TAR/TGZ or inspect supported targets below.`;
-    } else if (override) {
-      title = override.title;
-      description = clampDescription(override.description);
-      h1 = override.h1;
-      heroLead = override.heroLead;
-    } else {
-      title = `${route.from} to ${route.to} Converter | Convert Bytes`;
-      description = clampDescription(
-        `Convert ${route.from} (${fromName}) to ${route.to} (${toName}) online. Choose available output options and download the converted file without signing up.`
-      );
-      h1 = `${route.from} to ${route.to} Converter`;
-      heroLead = `Convert ${route.from} to ${route.to} online. Choose the available output settings and download your converted file. Output quality and preserved features depend on the source and target formats.`;
-    }
-
-    if (route.fromEntry) {
-      const cat = getCategoryRouteMeta(route.fromEntry.category);
-      breadcrumbs.push({ name: cat.title, item: `${cleanOrigin}/${cat.slug}` });
-    }
-    breadcrumbs.push({ name: `${route.from} to ${route.to}`, item: canonicalUrl });
-  } else if (route.kind === 'format') {
-    const targetsPreview = route.entry.targets.slice(0, 5).join(', ');
-    const fmtOverride = FORMAT_SEO_OVERRIDES[route.ext];
-    if (fmtOverride) {
-      title = fmtOverride.title;
-      description = clampDescription(fmtOverride.description);
-      h1 = fmtOverride.h1;
-      heroLead = fmtOverride.heroLead;
-    } else if (route.entry.targets.length === 0) {
-      title = `${route.ext} Archive Packaging & Compatibility | Convert Bytes`;
-      description = clampDescription(
-        `${route.ext} (${route.entry.name}): direct codec decoding is unavailable. Package ${route.ext} files into ZIP, TAR, or TGZ archives cleanly online.`
-      );
-      h1 = `${route.ext} Compatibility & Packaging`;
-      heroLead = `Archive packaging (ZIP, TAR, TGZ) for ${route.ext} (${route.entry.name}) files. Direct ${route.ext} codec decoding is not available in this self-contained workspace.`;
-    } else {
-      title = `${route.ext} Converter | Convert Bytes`;
-      description = clampDescription(
-        `${route.ext} (${route.entry.name}) online file converter. Convert ${route.ext} files to ${targetsPreview || 'ZIP, TAR, TGZ'} fast with high quality.`
-      );
-      h1 = `${route.ext} Converter`;
-      heroLead = `Convert ${route.ext} (${route.entry.name}) files online. ${route.entry.description}`;
-    }
-
-    const cat = getCategoryRouteMeta(route.entry.category);
-    breadcrumbs.push({ name: cat.title, item: `${cleanOrigin}/${cat.slug}` });
-    breadcrumbs.push({ name: `${route.ext} Converter`, item: canonicalUrl });
-  } else if (route.kind === 'category') {
-    const list = FORMAT_CATALOG.filter((f) => f.category === route.category.id && f.targets.length > 0);
-    const topExts = list.slice(0, 6).map((f) => f.ext).join(', ');
-    const remainingCount = Math.max(0, list.length - 6);
-    if (route.category.id === 'video') {
-      title = 'Video Converter â€” Convert MOV to MP4 Free & Compress Video';
-      description = clampDescription(
-        'Convert Bytes MP4 free video converter: convert MOV, MKV, AVI, or MP3 to MP4, extract MP3 audio, export GIFs, and compress video size online.'
-      );
-      h1 = route.category.title;
-      heroLead =
-        'Convert MOV or MKV to MP4 free, compress large video files with custom CRF/720p presets, extract MP4 to MP3 audio, or build animated GIFs online.';
-    } else {
-      title = `${route.category.title} | Convert Bytes`;
-      description = clampDescription(
-        remainingCount > 0
-          ? `Online ${route.category.title} supporting ${topExts} and ${remainingCount} more formats. Convert files directly from your browser free.`
-          : `Online ${route.category.title} supporting ${topExts} conversions with custom options and archive packaging online with isolated server-side processing free.`
-      );
-      h1 = route.category.title;
-      heroLead =
-        remainingCount > 0
-          ? `Online ${route.category.title.toLowerCase()} supporting ${topExts} and ${remainingCount} more formats â€” fast, high-fidelity conversion online.`
-          : `Online ${route.category.title.toLowerCase()} supporting ${topExts} â€” fast, high-fidelity conversion online with isolated server-side processing.`;
-    }
-    breadcrumbs.push({ name: route.category.title, item: canonicalUrl });
-  } else if (route.kind === 'tool') {
-    title = route.tool.title;
-    description = clampDescription(route.tool.description);
-    h1 = route.tool.h1;
-    heroLead = route.tool.heroLead;
-    breadcrumbs.push({ name: route.tool.h1, item: canonicalUrl });
-  } else if (route.kind === 'blogArticle') {
-    const a = route.article;
-    title = `${a.title} | Convert Bytes Blog`;
-    description = clampDescription(a.summary);
-    h1 = a.title;
-    heroLead = a.summary;
-    ogType = 'article';
-    ogImageUrl = `${cleanOrigin}${a.imageUrl}`;
-    keywords = a.keywords;
-    breadcrumbs.push({ name: 'Blog', item: `${cleanOrigin}/blog` });
-    breadcrumbs.push({ name: a.title, item: canonicalUrl });
-  } else if (route.kind === 'blogPairArticle') {
-    const article = buildPairBlogArticle(route.from, route.to);
-    const directPair = isDirectPairConversion(route.from, route.to);
-    title = directPair
-      ? `${route.from} to ${route.to}: Format Guide & Free Converter | Convert Bytes Blog`
-      : `${route.from} vs ${route.to}: Compatibility & Archive Guide | Convert Bytes Blog`;
-    description = clampDescription(article.summary);
-    h1 = article.title;
-    heroLead = article.summary;
-    ogType = 'article';
-    ogImageUrl = `${cleanOrigin}${article.imageUrl}`;
-    keywords = article.keywords;
-    breadcrumbs.push({ name: 'Blog', item: `${cleanOrigin}/blog` });
-    breadcrumbs.push({ name: `${route.from} to ${route.to} Guide`, item: canonicalUrl });
-  } else if (route.kind === 'info') {
-    const meta = getInfoPageMeta(route.page, route.apiPage);
-    const rawInfoPath = route.path.toLowerCase();
-    const normalizedInfoPath = (rawInfoPath.includes('#')
-      ? rawInfoPath
-      : rawInfoPath.replace(/\/+$/, '') || '/') as keyof typeof PUBLIC_PAGE_H1_MAP;
-    const mappedPublicH1 = PUBLIC_PAGE_H1_MAP[normalizedInfoPath];
-    title = meta.title;
-    description = clampDescription(meta.description);
-    h1 = mappedPublicH1 ?? meta.h1;
-    heroLead = meta.heroLead;
-    breadcrumbs.push({
-      name: route.apiPage ? route.apiPage.label : h1,
-      item: canonicalUrl,
-    });
-  } else {
-    const normalizedCanonical = (canonicalPath.toLowerCase().replace(/\/+$/, '') ||
-      '/') as keyof typeof PUBLIC_PAGE_H1_MAP;
-    if (normalizedCanonical in PUBLIC_PAGE_H1_MAP) {
-      h1 = PUBLIC_PAGE_H1_MAP[normalizedCanonical];
-    }
-  }
-
-  const isNonDirectBlogPair =
-    route.kind === 'blogPairArticle' && !isDirectPairConversion(route.from, route.to);
-  const isNonSpecificPdfTool =
-    route.kind === 'tool' && NON_INDEXABLE_TOOL_PATHS.has(route.tool.path);
-
-  const isNoindex =
-    (route.kind === 'info' &&
-      (route.page === 'dashboard' ||
-        route.page === 'admin' ||
-        route.page === 'login' ||
-        route.page === 'register' ||
-        route.page === 'verifyEmail')) ||
-    (route.kind === 'pair' && route.directSupported === false) ||
-    (route.kind === 'format' && route.entry.targets.length === 0) ||
-    isNonDirectBlogPair ||
-    isNonSpecificPdfTool ||
-    (route.kind === 'home' && (Boolean(route.isFallback) || Boolean(route.searchQuery)));
-
-  const robots =
-    route.kind === 'info' &&
-    (route.page === 'dashboard' ||
-      route.page === 'admin' ||
-      route.page === 'login' ||
-      route.page === 'register' ||
-      route.page === 'verifyEmail')
-      ? 'noindex, nofollow'
-      : (route.kind === 'pair' && route.directSupported === false) ||
-          (route.kind === 'format' && route.entry.targets.length === 0) ||
-          isNonDirectBlogPair ||
-          isNonSpecificPdfTool ||
-          (route.kind === 'home' && (Boolean(route.isFallback) || Boolean(route.searchQuery)))
-        ? 'noindex, follow'
-        : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
-
-  let howToTitle = 'How to Convert Files Online with Convert Bytes';
-  let howToSteps: SeoHowToStep[] = [
-    {
-      name: 'Upload or import your file',
-      text: 'Drop a file, paste raw text, or import a public URL. Browser-only conversion depends on the format and device memory; Vercel direct server uploads are limited to 4 MB, while URL imports use the configured limit.',
-    },
-    {
-      name: 'Choose your output format and options',
-      text: 'Choose an output supported by your input format. Available settings can include quality, DPI, bitrate, resolution, or codecs.',
-    },
-    {
-      name: 'Convert and download cleanly',
-      text: 'Run the conversion in your browser when local processing is supported. Otherwise, review the upload prompt before choosing server processing.',
-    },
-  ];
-  let faqTitle = 'Frequently Asked Questions';
-  let faqItems: SeoFaqItem[] = [
-    {
-      question: 'Is Convert Bytes completely free to use?',
-      answer: `The public website converter is currently available without a subscription. Basic use does not require an account; API access requires an account key.`,
-    },
-    {
-      question: 'How long are uploaded and converted files kept?',
-      answer: 'Supported files convert in your browser. Server uploads require approval, and the website removes temporary files after delivery. API download links expire after the configured retention period.',
-    },
-    {
-      question: 'Which file formats and engines are supported?',
-      answer: `Convert Bytes catalogs ${catalogStats.uniqueFormatsCount} unique formats across documents, images, video, audio, spreadsheets, presentations, e-books, vector graphics, CAD, fonts, and archives.`,
-    },
-    {
-      question: 'Can I automate conversions using an API?',
-      answer: 'Yes. Submit import/url, convert, and export/url tasks programmatically to POST /api/v2/jobs or manage free API keys and webhooks from your verified account Dashboard.',
-    },
-  ];
-
-  if (route.kind === 'pair') {
-    const fromName = route.fromEntry?.name ?? route.from;
-    const toName = route.toEntry?.name ?? route.to;
-    howToTitle = `How to Convert ${route.from} to ${route.to} Online`;
-    howToSteps = [
-      {
-        name: `Select your ${route.from} file`,
-        text: `Select or drop your ${route.from} (${fromName}) file. Browser-only conversion depends on format and device memory. If server processing is needed, the current upload limit is shown before you approve the transfer.`,
-      },
-      {
-        name: `Adjust ${route.to} output settings`,
-        text: `Verify ${route.to} (${toName}) as the target format and click the wrench icon to customize quality, DPI, codec, bitrate, or dimensions.`,
-      },
-      {
-        name: `Download your ${route.to} file`,
-        text: `Click Convert to process inside an isolated sandbox, preview the converted ${route.to} result, and download immediately.`,
-      },
-    ];
-    faqTitle = `${route.from} to ${route.to} Questions & Answers`;
-    faqItems = [
-      {
-        question: `What affects the quality of ${route.from} to ${route.to} conversion?`,
-        answer: `Output quality depends on the source, destination format, and selected settings. Choose the available ${route.to} options that fit your needs and preview the result. Lossy conversion cannot restore information already missing from the source.`,
-      },
-      {
-        question: `Does ${route.from} to ${route.to} require an account?`,
-        answer: `Basic use of the public website converter does not require an account. File size, batch behavior, and processing route depend on this conversion and the active deployment.`,
-      },
-      {
-        question: `Are my ${route.from} files private during ${route.from} to ${route.to} conversion?`,
-        answer: `If your browser supports this conversion, the file stays on your device. If server processing is needed, the website asks before uploading. Temporary API downloads use the configured retention period.`,
-      },
-      {
-        question: `Can I convert multiple ${route.from} files to ${route.to} at once?`,
-        answer: `Yes. Drop multiple ${route.from} files into the queue, click Convert All, and download all resulting ${route.to} files together in a single ZIP archive.`,
-      },
-    ];
-    const highIntentPairFaqs: Record<string, SeoFaqItem[]> = {
-      'JSON->CSV': [
-        { question: 'What JSON structure works for browser conversion?', answer: 'Use one object or an array of objects, such as [{"name":"Ada","count":2},{"name":"Lin"}]. Each object becomes a row. The converter includes the keys from all rows and leaves missing values blank.' },
-        { question: 'What happens to nested objects and arrays?', answer: 'Browser conversion writes each nested object or array as JSON inside one CSV cell. Flatten the input first if you need a separate column for each nested field.' },
-      ],
-      'CAF->MP3': [
-        { question: 'Can I open the resulting MP3 on Windows or Android?', answer: 'Yes, MP3 plays in most current Windows and Android media players.' },
-        { question: 'Does the MP3 preserve the original CAF audio exactly?', answer: 'MP3 re-encodes the audio with lossy compression. Keep the CAF file if you need the original recording.' },
-      ],
-      'M4A->WAV': [
-        { question: 'Why is the WAV larger than my M4A?', answer: 'WAV typically stores uncompressed PCM samples. Compressed AAC recordings in an M4A container usually take less space.' },
-        { question: 'Does WAV restore audio detail lost in an AAC recording?', answer: 'No. WAV preserves the decoded audio, but cannot recover information removed in earlier encoding.' },
-      ],
-      'PDF->DOCX': [
-        { question: 'Can this convert a scanned PDF to editable Word text?', answer: 'This route extracts existing selectable PDF text. Image-only scans need OCR first; use the PDF OCR tool before converting.' },
-        { question: 'Will the Word file keep the exact PDF layout?', answer: 'No. Text is exported into editable paragraphs, so columns, tables, fonts, and page layout may need manual adjustment.' },
-      ],
-      'DOCX->PDF': [
-        { question: 'Will the PDF keep the exact Word formatting?', answer: 'Not always. The conversion focuses on document text; review page breaks, images, tables, and styling in the PDF before sharing.' },
-        { question: 'Can I choose a page size?', answer: 'Yes. Select an available page size in the output options, then preview the PDF to check its pagination.' },
-      ],
-      'PNG->JPG': [
-        { question: 'Does PNG to JPG keep transparency?', answer: 'No. JPG has no alpha channel. Transparent areas are flattened onto a white background during conversion.' },
-        { question: 'Can I adjust JPG quality?', answer: 'Yes. Set the JPEG quality in the output options. Lower quality can reduce file size but may add visible compression artifacts.' },
-      ],
-      'MKV->MP4': [
-        { question: 'Which codecs are used for MKV to MP4?', answer: 'The MP4 output uses H.264 video and AAC audio by default for broad playback support.' },
-        { question: 'Can I reduce the MP4 file size?', answer: 'Yes. Choose a lower output resolution or adjust compression settings, then preview the result for quality.' },
-      ],
-      'AVI->MP4': [
-        { question: 'Why convert AVI to MP4?', answer: 'MP4 with H.264 video and AAC audio is supported by more current phones, browsers, and media players.' },
-        { question: 'Does AVI to MP4 preserve the original quality?', answer: 'Re-encoding can change quality. Keep the source file if you need an untouched copy.' },
-      ],
-      'FLAC->MP3': [
-        { question: 'Does FLAC to MP3 stay lossless?', answer: 'No. MP3 uses lossy compression. Keep the FLAC original if you need a lossless master.' },
-        { question: 'Which MP3 bitrate should I choose?', answer: 'Choose a higher bitrate when audio quality matters more, or a lower bitrate to make a smaller file. The source still sets the quality ceiling.' },
-      ],
-      'SVG->PNG': [
-        { question: 'Can SVG to PNG keep a transparent background?', answer: 'Yes. PNG supports transparency, and transparent areas from the SVG can remain transparent in the raster output.' },
-        { question: 'How do I choose the PNG dimensions?', answer: 'Set the desired width, height, or DPI in the output options. PNG has a fixed pixel size, unlike scalable SVG.' },
-      ],
-      'PDF->TXT': [
-        { question: 'Can PDF to TXT read a scanned document?', answer: 'Only if the PDF already contains selectable text. Run OCR first for a scan that contains page images only.' },
-        { question: 'Will TXT keep PDF tables and page layout?', answer: 'No. Plain text keeps extracted characters and line breaks where available, not the PDF page design or table formatting.' },
-      ],
-      'CSV->XLSX': [
-        { question: 'Does CSV to XLSX restore formulas and formatting?', answer: 'No. CSV contains plain delimited values, so the new workbook does not recover formulas, styles, or charts that were not in the source.' },
-        { question: 'What should I check after converting?', answer: 'Review dates, leading zeros, separators, and column types in Excel because spreadsheet apps may interpret CSV values differently.' },
-      ],
-      'XLSX->CSV': [
-        { question: 'Does XLSX to CSV export every worksheet?', answer: 'This converter exports the first worksheet. CSV is a single flat table and cannot contain multiple workbook sheets.' },
-        { question: 'What workbook details are lost in CSV?', answer: 'CSV does not store workbook styling, charts, multiple sheets, or formulas as formulas. Check the exported cell values before importing them elsewhere.' },
-      ],
-      'HTML->PDF': [
-        { question: 'Will HTML to PDF reproduce CSS and web fonts?', answer: 'No. This conversion makes a simple paginated PDF from extracted document text; complex CSS and exact web layout are not rendered.' },
-        { question: 'Can I choose a PDF page size?', answer: 'Choose an available page size in the output options, then review the generated pages for line breaks and pagination.' },
-      ],
-      'OGG->MP3': [
-        { question: 'Will OGG to MP3 improve audio quality?', answer: 'No. Both formats can be lossy, and re-encoding cannot restore audio detail lost in the source.' },
-        { question: 'Can I set the MP3 bitrate?', answer: 'Yes. Choose an available bitrate and sample rate in the audio output options to balance size and quality.' },
-      ],
-      'AAC->MP3': [
-        { question: 'Does converting AAC to MP3 keep the original audio quality?', answer: 'Not exactly. Both formats can be lossy, so re-encoding may reduce quality and cannot restore missing detail.' },
-        { question: 'Can I choose the MP3 bitrate?', answer: 'Yes. Use the audio output options to choose an available bitrate and sample rate for the MP3 file.' },
-      ],
-    };
-    const pairSpecificFaqs: Record<string, SeoFaqItem[]> = {"AVIF->JPG":[{"question":"Will AVIF to JPG preserve transparency?","answer":"No. JPEG has no alpha channel. Use PNG if transparency is important."},{"question":"What JPEG quality should I choose?","answer":"Try 85â€“95 for photos where detail matters, or a lower setting for smaller files. JPEG re-encoding is lossy."}],"AVIF->PNG":[{"question":"Is AVIF to PNG lossless?","answer":"PNG stores decoded pixels losslessly, but cannot restore details lost during the original AVIF encoding."},{"question":"Why is the PNG file larger?","answer":"AVIF is designed for efficient compression, while PNG uses lossless compression. Photos may become substantially larger."}],"M4A->MP3":[{"question":"Which MP3 bitrate should I choose?","answer":"For speech, 96â€“128 kbps may be enough. For music, try 192â€“320 kbps depending on the source and size requirements."},{"question":"Does conversion improve audio quality?","answer":"No. Converting an already compressed recording to MP3 cannot restore lost audio detail."}],"WEBM->MP4":[{"question":"Which video codec should I choose?","answer":"H.264 is a practical choice for broad playback compatibility. Other codecs can have different device support."},{"question":"How do I reduce MP4 file size?","answer":"Lower resolution or increase compression. Preview the result because smaller files can lose detail."}],"OPUS->MP3":[{"question":"Can I convert a voice note to MP3?","answer":"If the recording is an unencrypted supported Opus file, choose MP3 as the output format."},{"question":"Does a higher MP3 bitrate restore quality?","answer":"No. A higher bitrate may reduce additional encoding losses, but cannot recover details lost in the source."}],"FLAC->WAV":[{"question":"Is FLAC to WAV always bit-perfect?","answer":"Not necessarily. The WAV encoder uses 16-bit PCM, and changing sample rate or channels can alter the audio."},{"question":"Why is WAV larger than FLAC?","answer":"FLAC compresses audio losslessly, whereas PCM WAV typically stores samples without compression."}],"JSON->CSV":[{"question":"What JSON works best for CSV?","answer":"A list of objects with consistent keys is a good starting point. Each record becomes a row and keys become columns."},{"question":"Can CSV represent nested JSON?","answer":"CSV does not preserve the JSON tree structure. Flatten complex records first or review how nested fields are represented in the result."}],"ICO->PNG":[{"question":"Can an ICO contain more than one image?","answer":"Yes. An ICO can contain several icon sizes and bit depths. A single PNG does not automatically preserve every embedded icon."},{"question":"Can PNG support transparent icons?","answer":"Yes, PNG supports alpha transparency. Inspect the output to confirm that the source transparency was decoded correctly."}],"TIFF->PNG":[{"question":"Does PNG support multiple TIFF pages?","answer":"A normal PNG is a single image. Check the output for multipage TIFFs rather than assuming every page is exported."},{"question":"Is PNG compression lossless?","answer":"Yes for the stored decoded pixels, but changing bit depth, color space or dimensions can still alter the original data."}],"MD->PDF":[{"question":"Can I convert a .md file to PDF?","answer":"Yes. Select your Markdown file and PDF as the output format."},{"question":"Will complex Markdown styling look identical?","answer":"Not necessarily. Custom CSS, diagrams, math and advanced extensions may require a dedicated renderer; check the exported PDF."}],"EPUB->PDF":[{"question":"Can I convert DRM-protected EPUB books?","answer":"No. Protected books are not supported; use an unencrypted file you are authorized to convert."},{"question":"Will the PDF layout match the EPUB?","answer":"Not necessarily. Reflowable text, fonts and pagination may change when exported to fixed PDF pages."}]};
-    if (route.directSupported === false) {
-      howToTitle = `${route.from} to ${route.to} Compatibility`;
-      howToSteps = [];
-      faqItems = [
-        { question: `Can I convert ${route.from} to ${route.to} here?`, answer: 'Direct conversion for this pair is not currently available. Archive packaging does not change the original file format.' },
-        { question: 'Which alternatives are available?', answer: 'Check the supported output formats listed for your source file before starting a job.' },
-      ];
-    } else {
-      const pairKey = `${route.from}->${route.to}`;
-      const specific = highIntentPairFaqs[pairKey] || pairSpecificFaqs[pairKey];
-      if (specific) faqItems = [...specific, ...faqItems.slice(1)];
-      else faqItems[0] = {
-        question: `Will ${route.from} to ${route.to} preserve the original quality?`,
-        answer: 'Output quality depends on the source and destination formats and selected options. Lossy formats may discard information; conversion cannot restore details already lost.',
-      };
-    }
-  } else if (route.kind === 'format') {
-    howToTitle = `How to Convert ${route.ext} Files Online`;
-    howToSteps = [
-      {
-        name: `Upload your ${route.ext} file`,
-        text: `Drop one or more ${route.ext} (${route.entry.name}) files or import via public URL.`,
-      },
-      {
-        name: `Pick a target format from ${route.ext}`,
-        text: `Choose ${route.entry.targets.slice(0, 4).join(', ') || 'ZIP, TAR, TGZ'} and tailor quality, DPI, or compression parameters.`,
-      },
-      {
-        name: 'Convert and download the result',
-        text: 'Start the job, review the result when a preview is available, and download the converted file.',
-      },
-    ];
-    faqTitle = `${route.ext} Converter FAQ`;
-    faqItems = [
-      {
-        question: `What is a ${route.ext} (${route.entry.name}) file?`,
-        answer: `${route.entry.description}${route.entry.engine ? ` Handled in this workspace by ${route.entry.engine}.` : ''}`,
-      },
-      {
-        question: `What formats can I convert ${route.ext} into?`,
-        answer:
-          route.entry.targets.length > 0
-            ? `You can directly convert ${route.ext} to ${route.entry.targets.join(', ')} with per-job quality and encoding controls.`
-            : `Direct codec decoding for ${route.ext} is unavailable here, so ${route.ext} files can be safely packaged into ZIP, TAR, or TGZ archives.`,
-      },
-      {
-        question: `How much does the ${route.ext} Converter cost?`,
-        answer: 'The public website converter is currently available without a subscription. Processing support and file-size limits vary by format and route.',
-      },
-      {
-        question: `How secure is ${route.ext} file processing?`,
-        answer: 'Website conversions that need a server use temporary files and clean up after delivery. API download links expire after the configured retention period.',
-      },
-    ];
-  } else if (route.kind === 'category') {
-    howToTitle = `How to Use the Online ${route.category.title}`;
-    howToSteps = [
-      {
-        name: `Upload ${route.category.label.toLowerCase()} files`,
-        text: `Select or drag-and-drop ${route.category.label.toLowerCase()} files (such as ${route.defaultFrom}) into the queue.`,
-      },
-      {
-        name: 'Pick target format and options',
-        text: `Choose your destination format (such as ${route.defaultTo}) and configure quality, codec, bitrate, or DPI.`,
-      },
-      {
-        name: 'Convert and save files',
-        text: 'Process the files using the available conversion route. Review the upload prompt if server processing is required, then download completed results.',
-      },
-    ];
-    faqTitle = `${route.category.title} FAQ`;
-    faqItems = [
-      {
-        question: `Which ${route.category.label.toLowerCase()} formats are supported?`,
-        answer: `Our ${route.category.title} includes live engines starting with ${route.defaultFrom} to ${route.defaultTo} and covers every major ${route.category.label.toLowerCase()} standard listed in the catalog below.`,
-      },
-      {
-        question: `Do I need to install software for ${route.category.label.toLowerCase()} conversions?`,
-        answer: 'No installation is needed for supported browser conversions. If a format needs server processing, the site asks before uploading the file.',
-      },
-      {
-        question: 'Can I batch-convert and adjust encoding settings?',
-        answer: 'Yes. Queue multiple files at once and open the wrench Options modal on any item to customize quality, DPI, bitrate, or resolution.',
-      },
-      {
-        question: 'When are converted files deleted?',
-        answer: 'Website server conversions clean up temporary files after delivery. API download links expire after the configured retention period.',
-      },
-    ];
-  } else if (route.kind === 'tool') {
-    howToTitle = `How to Use ${route.tool.h1}`;
-    howToSteps = [
-      {
-        name: route.tool.openUrlImport ? 'Enter a webpage URL or upload HTML' : `Upload your ${route.defaultFrom} file`,
-        text: route.tool.heroLead,
-      },
-      {
-        name: 'Customize output parameters',
-        text: `Target ${route.defaultTo} output and open Options to tune compression, resolution, bitrate, or DPI.`,
-      },
-      {
-        name: `Download clean ${route.defaultTo} output`,
-        text: 'Save your result once conversion finishes. Website server conversions clean up their temporary workspace after delivery.',
-      },
-    ];
-    faqTitle = `${route.tool.h1} FAQ`;
-    faqItems = [
-      {
-        question: `Does ${route.tool.h1} require a subscription?`,
-        answer: `The public website converter is currently available without a subscription. Account requirements and supported options depend on the feature you use.`,
-      },
-      {
-        question: 'What is the maximum file size supported?',
-        answer: 'Browser-only conversions depend on the format and device memory. Direct server-upload limits depend on the active deployment; public URL imports follow the configured limit.',
-      },
-      {
-        question: 'Can I preview outputs before downloading?',
-        answer: 'Yes. Supported images, audio, video, PDFs, and text formats can be inspected inside the built-in browser preview modal.',
-      },
-      {
-        question: 'How is my privacy protected?',
-        answer: 'Supported conversions run in your browser. Approved website uploads use a temporary server workspace that is cleaned up after delivery.',
-      },
-    ];
-  }
-  let blogHasDirectEngine = true;
-  if (route.kind === 'blogArticle' || route.kind === 'blogPairArticle') {
-    const fullArticle =
-      route.kind === 'blogArticle' ? route.article : buildPairBlogArticle(route.from, route.to);
-    blogHasDirectEngine = Boolean(
-      fullArticle.from && fullArticle.to && isDirectPairConversion(fullArticle.from, fullArticle.to)
-    );
-    const label = fullArticle.from && fullArticle.to ? `${fullArticle.from} to ${fullArticle.to}` : fullArticle.title;
-    if (blogHasDirectEngine) {
-      howToTitle = `How to Convert ${label} Online`;
-      howToSteps = [
-        {
-          name: `Upload your ${fullArticle.from || 'source'} file`,
-          text: `Drop your ${fullArticle.from || 'source'} file or import it from a public URL. Browser-only conversion depends on format and device memory; Vercel direct server uploads are limited to 4 MB, and URL imports follow the configured limit.`,
-        },
-        {
-          name: `Adjust ${fullArticle.to || 'output'} quality and options`,
-          text: `Select ${fullArticle.to || 'the target format'} and tune DPI, quality, codec, bitrate, or dimensions in Options.`,
-        },
-        {
-          name: `Download clean ${fullArticle.to || 'converted'} output`,
-          text: 'Convert the file, preview the result where supported, and download a copy.',
-        },
-      ];
-    } else {
-      howToTitle = `${label} Compatibility & Archive Guidance`;
-      howToSteps = [];
-    }
-    faqTitle = `${label} Questions & Answers`;
-    faqItems = fullArticle.faqs.map((f) => ({ question: f.question, answer: f.answer }));
-  }
-
-  const webAppLd: Record<string, unknown> = {
-    '@context': 'https://schema.org',
-    '@type': 'WebApplication',
-    name: route.kind === 'home' ? BRAND_NAME : h1,
-    alternateName: route.kind === 'home' ? 'Convert Bytes: File Converter' : undefined,
-    url: canonicalUrl,
-    applicationCategory: 'UtilitiesApplication',
-    operatingSystem: 'All',
-    browserRequirements: 'Requires JavaScript. Modern HTML5 Browser.',
-    inLanguage: 'en',
-    isAccessibleForFree: true,
-    publisher: { '@id': `${cleanOrigin}/#organization` },
-    description,
-    featureList: [
-      `Free online conversion across 200+ formats (${catalogStats.convertibleSourceFormatsCount} live source engines, ${catalogStats.uniqueFormatsCount} unique cataloged formats)`,
-      'Documents, images, video, audio, spreadsheets, presentations, e-books, archives, vector, CAD, and fonts',
-      'Zero-upload local browser image conversion plus FFmpeg video/audio trim and custom quality, DPI, codec, CRF, bitrate options',
-      'Browser conversion and REST v2 Jobs API (/api/v2/jobs) with expiring download links',
-    ],
-    offers: {
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'USD',
-    },
-  };
-
-  const jsonLd: Array<Record<string, unknown>> = [];
-  if (route.kind === 'home' && !route.isFallback) {
-    jsonLd.push({
-      '@context': 'https://schema.org',
-      '@type': 'Organization',
-      '@id': `${cleanOrigin}/#organization`,
-      name: BRAND_NAME,
-      alternateName: 'www.convertb.com',
-      url: `${cleanOrigin}/`,
-      logo: {
-        '@type': 'ImageObject',
-        url: `${cleanOrigin}/og-image.png`,
-        width: 1200,
-        height: 630,
-      },
-      contactPoint: {
-        '@type': 'ContactPoint',
-        contactType: 'customer support',
-        email: BRAND_SUPPORT_EMAIL,
-        url: `${cleanOrigin}/contact`,
-      },
-    });
-    jsonLd.push({
-      '@context': 'https://schema.org',
-      '@type': 'WebSite',
-      '@id': `${cleanOrigin}/#website`,
-      name: BRAND_NAME,
-      alternateName: ['Convert Bytes', 'www.convertb.com', 'convertb.com'],
-      url: `${cleanOrigin}/`,
-      publisher: { '@id': `${cleanOrigin}/#organization` },
-      potentialAction: {
-        '@type': 'SearchAction',
-        target: `${cleanOrigin}/?q={search_term_string}`,
-        'query-input': 'required name=search_term_string',
-      },
-    });
-  }
-  if (route.kind !== 'blogArticle' && route.kind !== 'blogPairArticle') {
-    jsonLd.push(webAppLd);
-  }
-  if (route.kind === 'home' && !route.isFallback) {
-    jsonLd.push({
-      '@context': 'https://schema.org',
-      '@type': 'ItemList',
-      name: 'Popular File Converters',
-      itemListElement: FEATURED_SITELINKS.slice(0, 12).map((item, index) => ({
-        '@type': 'SiteNavigationElement',
-        position: index + 1,
-        name: item.label,
-        url: `${cleanOrigin}${item.href}`,
-      })),
-    });
-  }
-  if (route.kind === 'info' && !isNoindex) {
-    const infoLdType =
-      route.page === 'about' || route.page === 'imprint'
-        ? 'AboutPage'
-        : route.page === 'contact'
-          ? 'ContactPage'
-          : 'WebPage';
-    jsonLd.push({
-      '@context': 'https://schema.org',
-      '@type': infoLdType,
-      name: h1,
-      headline: h1,
-      description,
-      url: canonicalUrl,
-      inLanguage: 'en',
-      isPartOf: { '@id': `${cleanOrigin}/#website` },
-    });
-  }
-  if (breadcrumbs.length > 1) {
-    jsonLd.push({
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      itemListElement: breadcrumbs.map((b, i) => ({
-        '@type': 'ListItem',
-        position: i + 1,
-        name: b.name,
-        item: b.item,
-      })),
-    });
-  }
-  if (!isNoindex && route.kind !== 'info') {
-    if (howToSteps.length > 0 && blogHasDirectEngine) {
-      jsonLd.push({
-        '@context': 'https://schema.org',
-        '@type': 'HowTo',
-        name: howToTitle,
-        description,
-        step: howToSteps.map((s, idx) => ({
-          '@type': 'HowToStep',
-          position: idx + 1,
-          name: s.name,
-          text: s.text,
-        })),
-      });
-    }
-    if (faqItems.length > 0) {
-      const faqLd = buildFaqPageJsonLd(faqItems);
-      if (faqLd) {
-        jsonLd.push(faqLd);
-      }
-    }
-  }
-
-  if (route.kind === 'blogArticle' || route.kind === 'blogPairArticle') {
-    const fullArticle =
-      route.kind === 'blogArticle' ? route.article : buildPairBlogArticle(route.from, route.to);
-    const fullText = [
-      fullArticle.intro,
-      ...fullArticle.sections.flatMap((s) => [...s.paragraphs, ...(s.bullets || [])]),
-    ].join(' ');
-    const wordCount = fullText.trim().split(/\s+/).length;
-    jsonLd.push({
-      '@context': 'https://schema.org',
-      '@type': 'BlogPosting',
-      headline: fullArticle.title,
-      description,
-      image: {
-        '@type': 'ImageObject',
-        url: ogImageUrl,
-        width: 1200,
-        height: 630,
-      },
-      keywords: fullArticle.keywords.join(', '),
-      articleSection: fullArticle.category,
-      wordCount,
-      inLanguage: 'en',
-      datePublished: parseBlogDateToIso(fullArticle.date),
-      dateModified: parseBlogDateToIso(fullArticle.date),
-      mainEntityOfPage: {
-        '@type': 'WebPage',
-        '@id': canonicalUrl,
-      },
-      author: {
-        '@type': 'Organization',
-        name: 'Convert Bytes Editorial',
-        url: `${cleanOrigin}/about`,
-      },
-      publisher: {
-        '@type': 'Organization',
-        name: BRAND_NAME,
-        logo: {
-          '@type': 'ImageObject',
-          url: `${cleanOrigin}/og-image.png`,
-        },
-      },
-    });
-  }
-
-  return {
-    title,
-    description,
-    canonicalUrl,
-    ogTitle: title,
-    ogDescription: description,
-    ogUrl: canonicalUrl,
-    ogType,
-    ogImageUrl,
-    ogSiteName: BRAND_NAME,
-    twitterCard: 'summary_large_image',
-    twitterTitle: title,
-    twitterDescription: description,
-    keywords,
-    h1,
-    heroLead,
-    howToTitle,
-    howToSteps,
-    faqTitle,
-    faqItems,
-    jsonLd,
-    robots,
-  };
-}
-
-function escapeHtmlAttr(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
-
-function escapeHtmlText(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-export const FEATURED_SITELINKS: Array<{ href: string; label: string; summary: string }> = [
-  { href: '/jfif-to-jpg', label: 'JFIF to JPG Converter', summary: 'Convert JFIF images to standard JPG photos online with custom quality.' },
-  { href: '/avif-to-jpg', label: 'AVIF to JPG Converter', summary: 'Convert AVIF photos to JPEG for apps and devices that do not open AVIF.' },
-  { href: '/avif-to-png', label: 'AVIF to PNG Converter', summary: 'Convert AVIF to PNG when you need to keep a transparent background.' },
-  { href: '/webp-to-png', label: 'WEBP to PNG Converter', summary: 'Open WebP graphics in PNG-only editors and keep supported transparency.' },
-  { href: '/mp4-to-mp3', label: 'MP4 to MP3 Converter', summary: 'Extract crisp MP3 audio from MP4 video files via bundled FFmpeg.' },
-  { href: '/image-converter', label: 'Image Converter', summary: 'Convert PNG, JPG, WEBP, GIF, AVIF, TIFF, SVG, and JFIF images online.' },
-  { href: '/mov-to-mp4', label: 'MOV to MP4 Converter', summary: 'Convert QuickTime MOV videos to universal H.264 MP4 free.' },
-  { href: '/pdf-converter', label: 'PDF Converter', summary: 'Convert PDF documents to JPG, DOCX, TXT, PNG, or Markdown free.' },
-  { href: '/pdf-to-jpg', label: 'PDF to JPG Converter', summary: 'Render PDF pages to high-DPI JPG images cleanly online.' },
-  { href: '/compress-video', label: 'Compress Video', summary: 'Shrink MP4, MOV, and MKV clips with 720p/480p scaling and CRF control.' },
-  { href: '/save-website-pdf', label: 'Save Website as PDF', summary: 'Turn public web pages and HTML markup into printable PDF documents.' },
-  { href: '/compress-png', label: 'Compress PNG', summary: 'Reduce PNG size using lossless optimization or WEBP encoding.' },
-  { href: '/compress-jpg', label: 'Compress JPG', summary: 'Optimize JPG photos with quality tuning and EXIF metadata stripping.' },
-  { href: '/video-converter', label: 'Video Converter', summary: 'Transcode MP4, MOV, MKV, WEBM, AVI, and animated GIF clips.' },
-  { href: '/audio-converter', label: 'Audio Converter', summary: 'Convert MP3, WAV, FLAC, AAC, OGG, and M4A tracks with custom bitrate.' },
-  { href: '/document-converter', label: 'Document Converter', summary: 'Convert PDF, DOCX, HTML, Markdown, TXT, RTF, and ODT documents.' },
-  { href: '/apis/file-conversion', label: 'File Conversion API', summary: 'Automate conversion workflows using POST /api/v2/jobs.' },
-];
-
-export function getRelatedImageConverters(path: string) {
-  const links = [
-    { href: '/jfif-to-jpg', label: 'JFIF to JPG', detail: 'Save JFIF photos with the widely recognized .jpg extension.' },
-    { href: '/avif-to-jpg', label: 'AVIF to JPG', detail: 'Choose JPEG for easier photo sharing across apps.' },
-    { href: '/avif-to-png', label: 'AVIF to PNG', detail: 'Choose PNG when an AVIF image has a transparent background.' },
-    { href: '/webp-to-png', label: 'WebP to PNG', detail: 'Open WebP graphics in editors that accept PNG.' },
-  ];
-  return links.some((link) => link.href === path) ? links.filter((link) => link.href !== path) : [];
-}
-
-export const POPULAR_CONVERSION_LINKS: ReadonlyArray<{ href: string; label: string }> = [
-  { href: '/pdf-to-docx', label: 'PDF to Word (DOCX)' },
-  { href: '/docx-to-pdf', label: 'Word (DOCX) to PDF' },
-  { href: '/wav-to-mp3', label: 'WAV to MP3' },
-  { href: '/mp4-to-mp3', label: 'MP4 to MP3' },
-  { href: '/jpg-to-png', label: 'JPG to PNG' },
-  { href: '/webp-to-jpg', label: 'WEBP to JPG' },
-  { href: '/png-to-jpg', label: 'PNG to JPG' },
-  { href: '/png-to-webp', label: 'PNG to WEBP' },
-  { href: '/webp-to-png', label: 'WEBP to PNG' },
-  { href: '/pdf-to-jpg', label: 'PDF to JPG' },
-  { href: '/mov-to-mp4', label: 'MOV to MP4' },
-  { href: '/mp4-to-gif', label: 'MP4 to GIF' },
-  { href: '/mp3-to-mp4', label: 'MP3 to MP4' },
-  { href: '/mkv-to-mp4', label: 'MKV to MP4' },
-  { href: '/avi-to-mp4', label: 'AVI to MP4' },
-  { href: '/flac-to-mp3', label: 'FLAC to MP3' },
-  { href: '/m4a-to-mp3', label: 'M4A to MP3' },
-  { href: '/avif-to-jpg', label: 'AVIF to JPG' },
-  { href: '/avif-to-png', label: 'AVIF to PNG' },
-  { href: '/jfif-to-jpg', label: 'JFIF to JPG' },
-  { href: '/svg-to-png', label: 'SVG to PNG' },
-  { href: '/pdf-to-txt', label: 'PDF to TXT' },
-  { href: '/csv-to-xlsx', label: 'CSV to XLSX' },
-  { href: '/xlsx-to-csv', label: 'XLSX to CSV' },
-  { href: '/json-to-csv', label: 'JSON to CSV' },
-  { href: '/md-to-pdf', label: 'MD to PDF' },
-  { href: '/html-to-pdf', label: 'HTML to PDF' },
-  { href: '/epub-to-pdf', label: 'EPUB to PDF' },
-  { href: '/tiff-to-png', label: 'TIFF to PNG' },
-  { href: '/webm-to-mp4', label: 'WEBM to MP4' },
-  { href: '/ogg-to-mp3', label: 'OGG to MP3' },
-  { href: '/aac-to-mp3', label: 'AAC to MP3' },
-];
-
-function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): string {
-  if (
-    route.kind === 'info' &&
-    (route.page === 'dashboard' ||
-      route.page === 'admin' ||
-      route.page === 'login' ||
-      route.page === 'register' ||
-      route.page === 'verifyEmail')
-  ) {
-    return `<main><h1>${escapeHtmlText(seo.h1)}</h1><p>${escapeHtmlText(seo.description)}</p></main>`;
-  }
-
-  if (route.kind === 'blogArticle' || route.kind === 'blogPairArticle') {
-    const article =
-      route.kind === 'blogArticle'
-        ? resolveBlogArticleBySlug(route.article.id) || route.article
-        : buildPairBlogArticle(route.from, route.to);
-
-    const sectionsHtml = article.sections
-      .map((sec) => {
-        const paras = sec.paragraphs.map((p) => `<p>${escapeHtmlText(p)}</p>`).join('');
-        const bullets =
-          sec.bullets && sec.bullets.length > 0
-            ? `<ul>${sec.bullets.map((b) => `<li>${escapeHtmlText(b)}</li>`).join('')}</ul>`
-            : '';
-        return `<section><h2>${escapeHtmlText(sec.heading)}</h2>${paras}${bullets}</section>`;
-      })
-      .join('');
-
-    const tableRowsHtml = article.comparisonRows
-      .map(
-        (row) =>
-          `<tr><th>${escapeHtmlText(row.label)}</th><td>${escapeHtmlText(row.fromValue)}</td><td>${escapeHtmlText(row.toValue)}</td></tr>`
-      )
-      .join('');
-
-    const comparisonHtml = article.comparisonTable
-      ? `<section><h2>Service comparison</h2><table><thead><tr><th>What to compare</th>${article.comparisonTable.columns.map((column) => `<th>${escapeHtmlText(column)}</th>`).join('')}</tr></thead><tbody>${article.comparisonTable.rows.map((row) => `<tr><th>${escapeHtmlText(row.label)}</th>${row.values.map((value) => `<td>${escapeHtmlText(value)}</td>`).join('')}</tr>`).join('')}</tbody></table></section>`
-      : article.comparisonRows.length > 0
-        ? `<section><h2>${escapeHtmlText(article.from || 'Source')} vs ${escapeHtmlText(article.to || 'Target')} Comparison</h2><table><thead><tr><th>Specification</th><th>${escapeHtmlText(article.from || 'Source')}</th><th>${escapeHtmlText(article.to || 'Target')}</th></tr></thead><tbody>${tableRowsHtml}</tbody></table></section>`
-        : '';
-
-    const faqHtml = `<section><h2>Frequently Asked Questions</h2><dl>${article.faqs
-      .map((f) => `<dt>${escapeHtmlText(f.question)}</dt><dd>${escapeHtmlText(f.answer)}</dd>`)
-      .join('')}</dl></section>`;
-
-    const relatedHtml = `<nav aria-label="Related Format Guides"><h2>Related Format Guides</h2><ul>${article.relatedPairs
-      .map((r) => `<li><a href="${escapeHtmlAttr(r.href)}">${escapeHtmlText(r.label)}</a></li>`)
-      .join('')}</ul></nav>`;
-    const sourcesHtml = article.sources && article.sources.length > 0
-      ? `<section><h2>Sources</h2><ul>${article.sources.map((source) => `<li><a href="${escapeHtmlAttr(source.href)}" rel="noopener noreferrer">${escapeHtmlText(source.label)}</a></li>`).join('')}</ul></section>`
-      : '';
-
-    return [
-      `<div style="font-family:'DM Sans',system-ui,-apple-system,sans-serif;max-width:900px;margin:0 auto;padding:36px 20px;color:#e5e5e5;background:#141414;line-height:1.7">`,
-      `<header style="margin-bottom:24px;border-bottom:1px solid #262626;padding-bottom:14px"><a href="/" style="color:#ffffff;font-weight:700;text-decoration:none;font-size:18px">Convert Bytes</a> Â· <a href="/blog" style="color:#e05b57;text-decoration:none">Blog</a></header>`,
-      `<main>`,
-      `<article>`,
-      `<p style="font-size:13px;color:#a3a3a3">${escapeHtmlText(article.date)} Â· ${escapeHtmlText(article.category)} Â· ${escapeHtmlText(article.readTime)}</p>`,
-      `<h1>${escapeHtmlText(article.title)}</h1>`,
-      `<p>${escapeHtmlText(article.summary)}</p>`,
-      `<img src="${escapeHtmlAttr(article.imageUrl)}" alt="${escapeHtmlAttr(article.imageAlt)}" width="1200" height="630" style="max-width:100%;height:auto;border-radius:12px" />`,
-      `<p>${escapeHtmlText(article.intro)}</p>`,
-      comparisonHtml,
-      sectionsHtml,
-      faqHtml,
-      sourcesHtml,
-      `<p><a href="${escapeHtmlAttr(article.ctaHref)}" style="color:#e05b57;font-weight:700">${escapeHtmlText(article.ctaLabel)}</a></p>`,
-      relatedHtml,
-      `</article>`,
-      `</main>`,
-      `</div>`,
-    ].join('');
-  }
-
-  const navLinks = FEATURED_SITELINKS.slice(0, 12).map(
-    (item) =>
-      `<li><a href="${escapeHtmlAttr(item.href)}">${escapeHtmlText(item.label)}</a> â€” ${escapeHtmlText(item.summary)}</li>`
-  ).join('');
-
-  const relatedImageLinks = getRelatedImageConverters(route.path)
-    .map((link) => `<li><a href="${escapeHtmlAttr(link.href)}">${escapeHtmlText(link.label)}</a> â€” ${escapeHtmlText(link.detail)}</li>`)
-    .join('');
-
-  const blogDirectoryLinks =
-    route.kind === 'info' && route.page === 'blog'
-      ? `<section><h2>Featured Format Conversion Guides</h2><ul>${BLOG_POSTS.map(
-          (p) => `<li><a href="/blog/${escapeHtmlAttr(p.id)}">${escapeHtmlText(p.title)}</a></li>`
-        ).join('')}</ul><h2>Direct Conversion Pair Guides Index</h2><ul>${getAllPairBlogEntries()
-          .slice(0, 60)
-          .map((e) => `<li><a href="${escapeHtmlAttr(e.href)}">${escapeHtmlText(e.title)}</a></li>`)
-          .join('')}</ul></section>`
-      : '';
-
-  let contextualLinksHtml = '';
-  if (route.kind === 'pair' && isDirectPairConversion(route.from, route.to)) {
-    const cat = route.fromEntry ? getCategoryRouteMeta(route.fromEntry.category) : null;
-    const guideHref = `/blog/${route.from.toLowerCase()}-to-${route.to.toLowerCase()}`;
-    contextualLinksHtml = `<section><h2>${escapeHtmlText(route.from)} to ${escapeHtmlText(route.to)} Resources</h2><ul><li><a href="${escapeHtmlAttr(guideHref)}">Read the ${escapeHtmlText(route.from)} vs ${escapeHtmlText(route.to)} Format Guide</a></li><li><a href="${escapeHtmlAttr(getFormatPath(route.from))}">${escapeHtmlText(route.from)} Converter Hub</a></li>${cat ? `<li><a href="/${escapeHtmlAttr(cat.slug)}">${escapeHtmlText(cat.title)}</a></li>` : ''}</ul></section>`;
-  } else if (route.kind === 'format') {
-    const cat = getCategoryRouteMeta(route.entry.category);
-    const pairTargets = route.entry.targets.filter((t) => t !== route.ext).slice(0, 6);
-    const guideItems = pairTargets
-      .map(
-        (t) =>
-          `<li><a href="/blog/${escapeHtmlAttr(route.ext.toLowerCase())}-to-${escapeHtmlAttr(t.toLowerCase())}">${escapeHtmlText(route.ext)} to ${escapeHtmlText(t)} Guide</a> Â· <a href="${escapeHtmlAttr(getPairPath(route.ext, t))}">Convert ${escapeHtmlText(route.ext)} to ${escapeHtmlText(t)}</a></li>`
-      )
-      .join('');
-    contextualLinksHtml = `<section><h2>${escapeHtmlText(route.ext)} Specifications &amp; Direct Guides</h2><p>${escapeHtmlText(route.entry.description)}${route.entry.engine ? ` Engine: ${escapeHtmlText(route.entry.engine)}.` : ''}</p>${guideItems ? `<ul>${guideItems}</ul>` : ''}<p><a href="/${escapeHtmlAttr(cat.slug)}">Back to ${escapeHtmlText(cat.title)}</a></p></section>`;
-  } else if (route.kind === 'category') {
-    const catEntries = getAllPairBlogEntries()
-      .filter((e) => e.categoryId === route.category.id)
-      .slice(0, 10);
-    const guideLinks = catEntries
-      .map(
-        (e) =>
-          `<li><a href="${escapeHtmlAttr(e.href)}">${escapeHtmlText(e.from)} vs ${escapeHtmlText(e.to)} Guide</a> (<a href="${escapeHtmlAttr(e.toolHref)}">Converter</a>)</li>`
-      )
-      .join('');
-    contextualLinksHtml = guideLinks
-      ? `<section><h2>Popular ${escapeHtmlText(route.category.label)} Conversion Guides &amp; Pairs</h2><ul>${guideLinks}</ul></section>`
-      : '';
-  }
-
-  const howToList =
-    route.kind !== 'info' && seo.howToSteps.length > 0
-      ? `<section><h2>${escapeHtmlText(seo.howToTitle)}</h2><ol>${seo.howToSteps
-          .map((s) => `<li><strong>${escapeHtmlText(s.name)}:</strong> ${escapeHtmlText(s.text)}</li>`)
-          .join('')}</ol></section>`
-      : '';
-
-  const faqList =
-    route.kind !== 'info' && seo.faqItems.length > 0
-      ? `<section><h2>${escapeHtmlText(seo.faqTitle)}</h2><dl>${seo.faqItems
-          .map((f) => `<dt>${escapeHtmlText(f.question)}</dt><dd>${escapeHtmlText(f.answer)}</dd>`)
-          .join('')}</dl></section>`
-      : '';
-
-  const popularConversionNavLinks = POPULAR_CONVERSION_LINKS.map(
-    (item) => `<a href="${escapeHtmlAttr(item.href)}" style="margin-right:12px;color:#d4d4d4">${escapeHtmlText(item.label)}</a>`
-  ).join('');
-
-  return [
-    `<div style="font-family:'DM Sans',system-ui,-apple-system,sans-serif;max-width:1140px;margin:0 auto;padding:36px 20px;color:#e5e5e5;background:#141414;line-height:1.6">`,
-    `<header style="margin-bottom:24px;border-bottom:1px solid #262626;padding-bottom:14px"><a href="/" style="color:#ffffff;font-weight:700;text-decoration:none;font-size:18px">Convert Bytes</a> Â· <a href="/blog" style="color:#e05b57;text-decoration:none">Blog</a></header>`,
-    `<main>`,
-    `<div style="font-size:32px;color:#ffffff;margin:0 0 12px;font-weight:700"><h1>${escapeHtmlText(seo.h1)}</h1></div>`,
-    `<p style="color:#b3b3b3;margin:0 0 12px">${escapeHtmlText(seo.heroLead)}</p>`,
-    `<p style="color:#9ca3af;margin:0 0 24px">${escapeHtmlText(seo.description)}</p>`,
-    blogDirectoryLinks,
-    contextualLinksHtml,
-    relatedImageLinks ? `<nav aria-label="Related image converters"><ul>${relatedImageLinks}</ul></nav>` : '',
-    howToList,
-    faqList,
-    `<nav aria-label="Popular File Converters" style="margin-top:28px"><h2>Popular Converters</h2><ul>${navLinks}</ul></nav>`,
-    `<nav aria-label="Popular Conversions" style="margin-top:20px"><h2>Popular Conversions</h2><div>${popularConversionNavLinks}</div></nav>`,
-    `<footer style="margin-top:32px;padding-top:16px;border-top:1px solid #262626;font-size:13px"><a href="/about" style="color:#e05b57;margin-right:16px">About</a><a href="/pricing" style="color:#e05b57;margin-right:16px">Pricing</a><a href="/security" style="color:#e05b57;margin-right:16px">Security</a><a href="/privacy" style="color:#e05b57;margin-right:16px">Privacy Policy</a><a href="/terms" style="color:#e05b57;margin-right:16px">Terms of Service</a><a href="/cookies" style="color:#e05b57;margin-right:16px">Cookie Policy</a><a href="/dmca" style="color:#e05b57;margin-right:16px">DMCA</a><a href="/contact" style="color:#e05b57">Contact</a></footer>`,
-    `</main>`,
-    `</div>`,
-  ].join('');
-}
-
-export function resolveSiteOrigin(configuredOrigin?: string): string {
-  try {
-    const url = new URL(configuredOrigin || '');
-    if ((url.protocol === 'https:' || url.protocol === 'http:') && !url.username && !url.password) {
-      return url.origin;
-    }
-  } catch {
-    // Use the public domain when the deployment has no valid site URL.
-  }
-  return 'https://www.convertb.com';
-}
-
-export function injectSeoIntoHtml(html: string, route: ResolvedAppRoute, origin: string, noindexDeployment = false): string {
-  const cleanOrigin = origin.replace(/\/+$/, '');
-  const seo = buildSeoMetadata(route, cleanOrigin);
-  let out = html;
-
-  out = out.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtmlText(seo.title)}</title>`);
-  out = out.replace(
-    /<meta\s+name=["']description["'][\s\S]*?\/>/i,
-    `<meta name="description" content="${escapeHtmlAttr(seo.description)}" />`
-  );
-  out = out.replace(
-    /<meta\s+property=["']og:title["'][\s\S]*?\/>/i,
-    `<meta property="og:title" content="${escapeHtmlAttr(seo.ogTitle)}" />`
-  );
-  out = out.replace(
-    /<meta\s+property=["']og:description["'][\s\S]*?\/>/i,
-    `<meta property="og:description" content="${escapeHtmlAttr(seo.ogDescription)}" />`
-  );
-
-  // Strip previously injected dynamic SEO tags if present, then insert clean canonical/og:url/og:image/twitter/json-ld before </head>
-  out = out.replace(/\s*<link\s+rel=["']canonical["'][^>]*>/gi, '');
-  out = out.replace(/\s*<link\s+rel=["']alternate["'][^>]*hreflang[^>]*>/gi, '');
-  out = out.replace(/\s*<meta\s+name=["']application-name["'][^>]*>/gi, '');
-  out = out.replace(/\s*<meta\s+name=["']keywords["'][^>]*>/gi, '');
-  out = out.replace(/\s*<meta\s+property=["']og:(?:type|url|site_name|image|image:width|image:height|image:alt)["'][^>]*>/gi, '');
-  out = out.replace(/\s*<meta\s+name=["']twitter:(?:title|description|image|image:alt)["'][^>]*>/gi, '');
-  out = out.replace(/\s*<meta\s+name=["']robots["'][^>]*>/gi, '');
-  out = out.replace(/\s*<script[^>]*id=["']cc-jsonld["'][^>]*>[\s\S]*?<\/script>/gi, '');
-
-  const ogImageUrl = seo.ogImageUrl || `${cleanOrigin}/og-image.png`;
-  const validJsonLd = seo.jsonLd.filter((item) => validateJsonLd(item));
-  const jsonLdPayload =
-    validJsonLd.length > 0
-      ? JSON.stringify(validJsonLd.length === 1 ? validJsonLd[0] : validJsonLd).replace(/</g, '\\u003c')
-      : '';
-  const effectiveRobots = noindexDeployment ? 'noindex, nofollow' : seo.robots;
-  const isIndexable = Boolean(effectiveRobots && !effectiveRobots.startsWith('noindex'));
-  const headAdditionsList = [
-    ...(effectiveRobots ? [`    <meta name="robots" content="${escapeHtmlAttr(effectiveRobots)}" />`] : []),
-    ...(seo.keywords && seo.keywords.length > 0
-      ? [`    <meta name="keywords" content="${escapeHtmlAttr(seo.keywords.join(', '))}" />`]
-      : []),
-    `    <meta name="application-name" content="Convert Bytes" />`,
-    `    <link rel="canonical" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
-    ...(isIndexable
-      ? [
-          `    <link rel="alternate" hreflang="en" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
-          `    <link rel="alternate" hreflang="x-default" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
-          `    <link rel="sitemap" type="application/xml" title="Sitemap" href="${escapeHtmlAttr(`${cleanOrigin}/sitemap.xml`)}" />`,
-          `    <link rel="alternate" type="text/markdown" title="LLMs Guide" href="${escapeHtmlAttr(`${cleanOrigin}/llms.txt`)}" />`,
-          `    <link rel="alternate" type="application/rss+xml" title="Convert Bytes Feed" href="${escapeHtmlAttr(`${cleanOrigin}/feed.xml`)}" />`,
-        ]
-      : []),
-    `    <meta property="og:type" content="${escapeHtmlAttr(seo.ogType)}" />`,
-    `    <meta property="og:url" content="${escapeHtmlAttr(seo.ogUrl)}" />`,
-    `    <meta property="og:site_name" content="${escapeHtmlAttr(seo.ogSiteName)}" />`,
-    `    <meta property="og:image" content="${escapeHtmlAttr(ogImageUrl)}" />`,
-    `    <meta property="og:image:width" content="1200" />`,
-    `    <meta property="og:image:height" content="630" />`,
-    `    <meta property="og:image:alt" content="${escapeHtmlAttr(seo.ogTitle)}" />`,
-    `    <meta name="twitter:title" content="${escapeHtmlAttr(seo.twitterTitle)}" />`,
-    `    <meta name="twitter:description" content="${escapeHtmlAttr(seo.twitterDescription)}" />`,
-    `    <meta name="twitter:image" content="${escapeHtmlAttr(ogImageUrl)}" />`,
-    `    <meta name="twitter:image:alt" content="${escapeHtmlAttr(seo.twitterTitle)}" />`,
-    ...(jsonLdPayload
-      ? [`    <script id="cc-jsonld" type="application/ld+json">${jsonLdPayload}</script>`]
-      : []),
-  ];
-  const headAdditions = headAdditionsList.join('\n');
-
-  out = out.replace(/<\/head>/i, `${headAdditions}\n  </head>`);
-  const wrappedShell = `<!--SSR_SHELL_START--><noscript>${buildCrawlableSsrShell(seo, route)}</noscript><!--SSR_SHELL_END-->`;
-  if (/<!--SSR_SHELL_START-->[\s\S]*?<!--SSR_SHELL_END-->/.test(out)) {
-    out = out.replace(/<!--SSR_SHELL_START-->[\s\S]*?<!--SSR_SHELL_END-->/, wrappedShell);
-  } else if (out.includes('<div id="root"></div>')) {
-    out = out.replace('<div id="root"></div>', `<div id="root"></div>${wrappedShell}`);
-  }
-  return out;
-}
-
-const EXPLICIT_SEARCH_AND_LLM_AGENTS = [
-  'Googlebot',
-  'Googlebot-Image',
-  'Googlebot-Video',
-  'Google-InspectionTool',
-  'Google-Extended',
-  'Bingbot',
-  'msnbot',
-  'DuckDuckBot',
-  'Slurp',
-  'YandexBot',
-  'Baiduspider',
-  'Applebot',
-  'Applebot-Extended',
-  'GPTBot',
-  'OAI-SearchBot',
-  'ChatGPT-User',
-  'ClaudeBot',
-  'Claude-Web',
-  'anthropic-ai',
-  'PerplexityBot',
-  'Perplexity-User',
-  'CCBot',
-  'Meta-ExternalAgent',
-  'Meta-ExternalFetcher',
-  'Amazonbot',
-  'Bytespider',
-  'cohere-ai',
-  'MistralAI-User',
-  'Diffbot',
-  'YouBot',
-];
-
-export function buildRobotsTxt(origin: string): string {
-  const cleanOrigin = origin.replace(/\/+$/, '');
-  const botBlocks = EXPLICIT_SEARCH_AND_LLM_AGENTS.map(
-    (agent) => `User-agent: ${agent}\nAllow: /\nDisallow: /dashboard\nDisallow: /admin\nDisallow: /api/`
-  ).join('\n\n');
-
-  return [
-    `# Convert Bytes â€” Open Search & AI/LLM Crawler Policy`,
-    `# LLMs Summary: ${cleanOrigin}/llms.txt`,
-    `# LLMs Full Catalog: ${cleanOrigin}/llms-full.txt`,
-    `# RSS Feed: ${cleanOrigin}/feed.xml`,
-    '',
-    botBlocks,
-    '',
-    'User-agent: *',
-    'Allow: /',
-    'Disallow: /dashboard',
-    'Disallow: /admin',
-    'Disallow: /api/',
-    '',
-    `Sitemap: ${cleanOrigin}/sitemap.xml`,
-    `Sitemap: ${cleanOrigin}/feed.xml`,
-    '',
-  ].join('\n');
-}
-
-export function buildLlmsTxt(origin: string): string {
-  const cleanOrigin = origin.replace(/\/+$/, '');
-  const summary = getCatalogSummary();
-  const topLines = FEATURED_SITELINKS.map((item) => `- [${item.label}](${cleanOrigin}${item.href}): ${item.summary}`).join('\n');
-  return [
-    '# Convert Bytes',
-    '',
-    `> Free online file converter supporting ${summary.convertibleSourceFormatsCount} unique convertible source formats across ${summary.uniqueFormatsCount} unique cataloged formats (${summary.totalCatalogedFormats} category entries), with ${summary.directConversionPairsCount.toLocaleString('en-US')} direct conversions and ${summary.allSupportedPairsCount.toLocaleString('en-US')} total supported pairs including archive packaging.`,
-    '',
-    '## Core Capabilities',
-    '- **Pricing and limits**: The public converter is currently available without a subscription. Browser-only conversion depends on format and device memory; server-upload limits depend on the active deployment.',
-    '- **Privacy & Retention**: Supported files convert locally. Website server conversions clean up temporary files after delivery. API download links expire after the configured retention period (15 minutes by default).',
-    '- **Engines**: FFmpeg (video & audio), Sharp / libvips (images), PDF.js / PDF-Lib / @napi-rs/canvas (PDF), Mammoth / DOCX (documents), SheetJS / js-yaml (spreadsheets & data), Archiver / AdmZip / Tar (archives).',
-    '- **REST v2 API**: Submit automated `import/url`, `convert`, and `export/url` pipelines via `POST /api/v2/jobs`.',
-    '',
-    '## Popular Converters',
-    topLines,
-    '',
-    '## Complete Machine-Readable Indexes',
-    `- [Full Converter Catalog (llms-full.txt)](${cleanOrigin}/llms-full.txt)`,
-    `- [XML Sitemap](${cleanOrigin}/sitemap.xml)`,
-    `- [RSS 2.0 Feed](${cleanOrigin}/feed.xml)`,
-    '',
-    '## Key Documentation & Legal Trust',
-    `- [API Documentation](${cleanOrigin}/docs)`,
-    `- [Security & File Isolation](${cleanOrigin}/security)`,
-    `- [Privacy Policy](${cleanOrigin}/privacy)`,
-    `- [Terms of Service](${cleanOrigin}/terms)`,
-    `- [Cookie & Privacy Preferences](${cleanOrigin}/cookies)`,
-    `- [DMCA & Copyright Policy](${cleanOrigin}/dmca)`,
-    '',
-  ].join('\n');
-}
-
-export function buildLlmsFullTxt(origin: string): string {
-  const cleanOrigin = origin.replace(/\/+$/, '');
-  const summary = getCatalogSummary();
-
-  const categoryLines = CATEGORY_CONVERTER_ROUTES.map(
-    (c) => `- **${c.title}** (${cleanOrigin}/${c.slug}): Free online ${c.label.toLowerCase()} conversion (${c.defaultFrom} to ${c.defaultTo} & all supported formats)`
-  ).join('\n');
-
-  const toolLines = TOOL_ROUTES.filter((t) => !NON_INDEXABLE_TOOL_PATHS.has(t.path)).map(
-    (t) => `- **${t.h1}** (${cleanOrigin}${t.path}): ${t.description}`
-  ).join('\n');
-
-  const apiLines = API_PAGE_ROUTES.map(
-    (a) => `- **${a.h1}** (${cleanOrigin}${a.path}): ${a.description}`
-  ).join('\n');
-
-  const sourceFormatLines = getAllConvertibleSourceFormats()
-    .map((src) => {
-      const targets = getSupportedTargets(src.ext).join(', ');
-      return `- **${src.ext}** (${src.name}) [${cleanOrigin}${getFormatPath(src.ext)}] -> Supports: ${targets}`;
-    })
-    .join('\n');
-
-  return [
-    '# Convert Bytes â€” Full Machine-Readable Catalog (llms-full.txt)',
-    '',
-    `> Independent online file converter with ${summary.convertibleSourceFormatsCount} unique convertible source formats, ${summary.directConversionPairsCount.toLocaleString('en-US')} direct conversion pairs, and ${summary.allSupportedPairsCount.toLocaleString('en-US')} supported pairs when archive packaging is included.`,
-    '',
-    '## Summary & Access Rules',
-    `- Canonical Origin: ${cleanOrigin}/`,
-    `- Sitemap XML: ${cleanOrigin}/sitemap.xml`,
-    `- RSS Feed: ${cleanOrigin}/feed.xml`,
-    `- Pricing: public website conversions are currently available without a subscription; account requirements vary by feature`,
-    `- File size: browser-only conversion depends on format and device memory; Vercel direct uploads are limited to 4 MB; public URL imports use the configured limit`,
-    `- File retention: website server conversions clean up after delivery. Temporary API download links expire after the configured retention period.`,
-    '',
-    '## Category Converters',
-    categoryLines,
-    '',
-    '## Specialized Conversion & Compression Tools',
-    toolLines,
-    '',
-    '## Developer REST API Documentation',
-    apiLines,
-    '',
-    '## All Convertible Source Formats & Output Matrices',
-    sourceFormatLines,
-    '',
-    '## Legal & Compliance',
-    `- Privacy Policy: ${cleanOrigin}/privacy`,
-    `- Terms of Service: ${cleanOrigin}/terms`,
-    `- Cookie & Privacy Preferences: ${cleanOrigin}/cookies`,
-    `- DMCA & Copyright Policy: ${cleanOrigin}/dmca`,
-    `- Contact: ${cleanOrigin}/contact`,
-    '',
-  ].join('\n');
-}
-
-function parseBlogDateToRfc822(dateStr: string): string {
-  const parsed = new Date(`${dateStr} 12:00:00 GMT`);
-  if (!Number.isNaN(parsed.getTime())) {
-    return parsed.toUTCString();
-  }
-  return 'Tue, 24 Nov 2026 12:00:00 GMT';
-}
-
-export function buildRssFeedXml(origin: string): string {
-  const cleanOrigin = origin.replace(/\/+$/, '');
-  const defaultPubDate = 'Tue, 24 Nov 2026 12:00:00 GMT';
-  const summary = getCatalogSummary();
-
-  const items: Array<{
-    title: string;
-    link: string;
-    description: string;
-    pubDate: string;
-    category: string;
-    imageUrl?: string;
-  }> = [
-    ...BLOG_POSTS.map((post) => ({
-      title: post.title,
-      link: `${cleanOrigin}/blog/${post.id}`,
-      description: post.summary,
-      pubDate: parseBlogDateToRfc822(post.date),
-      category: post.category,
-      imageUrl: `${cleanOrigin}${post.imageUrl}`,
-    })),
-    ...getAllPairBlogEntries()
-      .slice(0, 25)
-      .map((entry) => ({
-        title: entry.title,
-        link: `${cleanOrigin}${entry.href}`,
-        description: entry.summary,
-        pubDate: 'Mon, 23 Nov 2026 12:00:00 GMT',
-        category: `${entry.category} Guides`,
-        imageUrl: `${cleanOrigin}${entry.imageUrl}`,
-      })),
-    {
-      title: `Convert Bytes â€” Free Online File Converter (${summary.uniqueFormatsCount} Unique Formats)`,
-      link: `${cleanOrigin}/`,
-      description: `Convert documents, images, videos, audio tracks, spreadsheets, ebooks, fonts, and archives across ${summary.convertibleSourceFormatsCount} live engines with temporary server processing where needed.`,
-      pubDate: defaultPubDate,
-      category: 'File Converters',
-    },
-    ...FEATURED_SITELINKS.map((item) => ({
-      title: item.label,
-      link: `${cleanOrigin}${item.href}`,
-      description: item.summary,
-      pubDate: 'Sun, 22 Nov 2026 12:00:00 GMT',
-      category: 'Online Converters',
-    })),
-    ...CATEGORY_CONVERTER_ROUTES.map((cat) => ({
-      title: cat.title,
-      link: `${cleanOrigin}/${cat.slug}`,
-      description: `Online ${cat.label.toLowerCase()} converter supporting ${cat.defaultFrom} to ${cat.defaultTo} and dozens of formats free.`,
-      pubDate: 'Sun, 22 Nov 2026 12:00:00 GMT',
-      category: cat.label,
-    })),
-  ];
-
-  const seenLinks = new Set<string>();
-  const uniqueItems = items.filter((it) => {
-    if (seenLinks.has(it.link)) return false;
-    seenLinks.add(it.link);
-    return true;
-  });
-
-  const itemXml = uniqueItems
-    .map(
-      (it) =>
-        `    <item>\n      <title>${escapeXmlText(it.title)}</title>\n      <link>${escapeXmlText(it.link)}</link>\n      <guid isPermaLink="true">${escapeXmlText(it.link)}</guid>\n      <pubDate>${it.pubDate}</pubDate>\n      <category>${escapeXmlText(it.category)}</category>\n      <description>${escapeXmlText(it.description)}</description>${
-          it.imageUrl ? `\n      <enclosure url="${escapeXmlText(it.imageUrl)}" length="240000" type="image/png" />` : ''
-        }\n    </item>`
-    )
-    .join('\n');
-
-  return [
-    '<?xml version="1.0" encoding="UTF-8"?>',
-    '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
-    '  <channel>',
-    '    <title>Convert Bytes â€” Format Conversion Guides &amp; Online Converters</title>',
-    `    <link>${escapeXmlText(cleanOrigin)}/blog</link>`,
-    `    <atom:link href="${escapeXmlText(cleanOrigin)}/feed.xml" rel="self" type="application/rss+xml" />`,
-    `    <description>Latest format conversion guides, format comparisons, and ${summary.convertibleSourceFormatsCount} live self-contained converters across ${summary.uniqueFormatsCount} unique formats.</description>`,
-    '    <language>en</language>',
-    `    <lastBuildDate>${defaultPubDate}</lastBuildDate>`,
-    itemXml,
-    '  </channel>',
-    '</rss>',
-    '',
-  ].join('\n');
-}
-
-export function buildWebManifest(origin: string): string {
-  const cleanOrigin = origin.replace(/\/+$/, '');
-  return JSON.stringify(
-    {
-      name: 'Convert Bytes: File Converter',
-      short_name: 'Convert Bytes',
-      description: 'Convert supported files for free. Browser conversion is available for compatible formats.',
-      start_url: '/',
-      scope: '/',
-      display: 'standalone',
-      background_color: '#141414',
-      theme_color: '#b5302d',
-      icons: [
-        {
-          src: `${cleanOrigin}/favicon.svg`,
-          sizes: 'any',
-          type: 'image/svg+xml',
-        },
-        {
-          src: `${cleanOrigin}/favicon.ico`,
-          sizes: '48x48',
-          type: 'image/x-icon',
-        },
-      ],
-    },
-    null,
-    2
-  );
-}
-
-function escapeXmlText(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
-
-const HIGH_PRIORITY_SITELINK_PATHS = new Set([
-  '/pdf-converter',
-  '/image-converter',
-  '/pdf-to-docx',
-  '/docx-to-pdf',
-  '/wav-to-mp3',
-  '/jpg-to-png',
-  '/mp4-to-mp3',
-  '/webp-to-jpg',
-  '/webp-to-png',
-  '/mov-to-mp4',
-  '/jfif-to-jpg',
-  '/pdf-to-jpg',
-  '/compress-video',
-]);
-
-export interface BuildSitemapOptions {
-  includeLastmod?: boolean;
-  lastmod?: string;
-}
-
-export function buildSitemapXml(
-  origin: string,
-  options: BuildSitemapOptions = {}
-): string {
-  const cleanOrigin = origin.replace(/\/+$/, '');
-  const includeLastmod = options.includeLastmod !== false;
-  const currentDate = new Date().toISOString().slice(0, 10);
-  const customLastmod = typeof options.lastmod === 'string' ? options.lastmod.trim() : '';
-  const resolvedLastmod = includeLastmod ? customLastmod || currentDate : undefined;
-
-  const urls: Array<{ loc: string; priority: string; changefreq: string; lastmod?: string }> = [
-    { loc: `${cleanOrigin}/`, priority: '1.0', changefreq: 'weekly', lastmod: resolvedLastmod },
-  ];
-
-  for (const cat of CATEGORY_CONVERTER_ROUTES) {
-    const p = `/${cat.slug}`;
-    urls.push({
-      loc: `${cleanOrigin}${p}`,
-      priority: HIGH_PRIORITY_SITELINK_PATHS.has(p) ? '0.95' : '0.9',
-      changefreq: 'weekly',
-      lastmod: resolvedLastmod,
-    });
-  }
-
-  for (const tool of TOOL_ROUTES) {
-    if (NON_INDEXABLE_TOOL_PATHS.has(tool.path)) continue;
-    urls.push({
-      loc: `${cleanOrigin}${tool.path}`,
-      priority: HIGH_PRIORITY_SITELINK_PATHS.has(tool.path) ? '0.95' : '0.85',
-      changefreq: 'weekly',
-      lastmod: resolvedLastmod,
-    });
-  }
-
-  for (const apiPage of API_PAGE_ROUTES) {
-    urls.push({
-      loc: `${cleanOrigin}${apiPage.path}`,
-      priority: '0.8',
-      changefreq: 'monthly',
-      lastmod: resolvedLastmod,
-    });
-  }
-
-  const seenFormats = new Set<string>();
-  for (const fmt of FORMAT_CATALOG) {
-    if (fmt.targets.length === 0) continue;
-    const path = getFormatPath(fmt.ext);
-    if (!seenFormats.has(path)) {
-      seenFormats.add(path);
-      urls.push({
-        loc: `${cleanOrigin}${path}`,
-        priority: HIGH_PRIORITY_SITELINK_PATHS.has(path) ? '0.95' : '0.8',
-        changefreq: 'weekly',
-        lastmod: resolvedLastmod,
-      });
-    }
-  }
-
-  for (const popular of POPULAR_CONVERSION_LINKS) {
-    urls.push({
-      loc: `${cleanOrigin}${popular.href}`,
-      priority: HIGH_PRIORITY_SITELINK_PATHS.has(popular.href) ? '0.95' : '0.9',
-      changefreq: 'weekly',
-      lastmod: resolvedLastmod,
-    });
-  }
-
-  for (const src of getAllConvertibleSourceFormats()) {
-    for (const target of getSupportedTargets(src.ext)) {
-      if (src.ext === target) continue;
-      const p = getPairPath(src.ext, target);
-      urls.push({
-        loc: `${cleanOrigin}${p}`,
-        priority: HIGH_PRIORITY_SITELINK_PATHS.has(p) ? '0.95' : '0.7',
-        changefreq: 'monthly',
-        lastmod: resolvedLastmod,
-      });
-    }
-  }
-
-  const infoPaths = [
-    '/pricing',
-    '/security',
-    '/about',
-    '/blog',
-    '/privacy',
-    '/terms',
-    '/cookies',
-    '/dmca',
-    '/contact',
-    '/status',
-  ];
-  for (const p of infoPaths) {
-    urls.push({
-      loc: `${cleanOrigin}${p}`,
-      priority: p === '/blog' ? '0.8' : '0.6',
-      changefreq: p === '/blog' || p === '/status' ? 'weekly' : 'monthly',
-      lastmod: resolvedLastmod,
-    });
-  }
-
-  for (const post of BLOG_POSTS) {
-    urls.push({
-      loc: `${cleanOrigin}/blog/${post.id}`,
-      priority: '0.85',
-      changefreq: 'monthly',
-      lastmod: resolvedLastmod,
-    });
-  }
-
-  for (const pairArticle of getAllPairBlogEntries()) {
-    urls.push({
-      loc: `${cleanOrigin}${pairArticle.href}`,
-      priority: '0.75',
-      changefreq: 'monthly',
-      lastmod: resolvedLastmod,
-    });
-  }
-
-  const seenLocs = new Set<string>();
-  const uniqueUrls = urls.filter((u) => {
-    if (seenLocs.has(u.loc)) return false;
-    seenLocs.add(u.loc);
-    return true;
-  });
-
-  const body = uniqueUrls
-    .map((u) => {
-      const lastmodTag = u.lastmod ? `<lastmod>${escapeXmlText(u.lastmod)}</lastmod>` : '';
-      return `  <url><loc>${escapeXmlText(u.loc)}</loc>${lastmodTag}<changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`;
-    })
-    .join('\n');
-
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
-}
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éíãtå:-jZ.¶›­–)Ş³V–×÷'B°¢dõ$ÔEô4DÄôrÀ¢G—Rf÷&ÖD6FVv÷'”–BÀ¢G—Rf÷&ÖDVçG'’À§Òg&öÒrââöFFöf÷&ÖG2s°¦–×÷'BG—R²7F—fTÖöFÅG—RÒg&öÒrââ÷G—W2ö6öçfW'FW"s°¦–×÷'B°¢vWDÆÄ6öçfW'F–&ÆU6÷W&6Tf÷&ÖG2À¢vWD6FÆöu7VÖÖ'’À¢vWDFVfVÇEF&vWDf÷%6÷W&6RÀ¢vWDf÷&ÖDVçG'’À¢vWE7W÷'FVEF&vWG2À¢—46öçfW'6–öå7W÷'FVBÀ¢æ÷&ÖÆ—¦TW‡FVç6–öâÀ§Òg&öÒrâö6öçfW'6–öäÆöv–2s°¦–×÷'B°¢$Äôuõõ5E2À¢'V–ÆE—$&Æöt'F–6ÆRÀ¢vWDÆÅ—$&ÆötVçG&–W2À¢—4F—&V7E—$6öçfW'6–öâÀ¢&W6öÇfT&Æöt'F–6ÆT'•6ÇVrÀ¢G—R&Æöu÷7BÀ§Òg&öÒrâö&ÆötFFs° ¦W‡÷'B6öç7B%$äEôäÔRÒt6öçfW'B'—FW2s°¦W‡÷'B6öç7B%$äEõ4•DUõU$ÂÒv‡GG3¢ò÷wwræ6öçfW'F"æ6öÒs°¦W‡÷'B6öç7B%$äEõ5Uõ%EôTÔ”ÂÒw7W÷'D6öçfW'F"æ6öÒs° ¦W‡÷'BgVæ7F–öâvWE&W6öÇfVDf÷&ÖDVçG'’†W‡C¢7G&–ær“¢f÷&ÖDVçG'’ÂVæFVf–æVB°¢&WGW&âvWDf÷&ÖDVçG'’†W‡B“°§Ğ ¦W‡÷'B–çFW&f6R6FVv÷'•&÷WFTÖWF°¢–C¢f÷&ÖD6FVv÷'”–C°¢6ÇVs¢7G&–æs°¢F—FÆS¢7G&–æs°¢Æ&VÃ¢7G&–æs°¢FVfVÇDg&öÓ¢7G&–æs°¢FVfVÇEFó¢7G&–æs°§Ğ ¦W‡÷'B–çFW&f6RFööÅ&÷WFTÖWF°¢Fƒ¢7G&–æs°¢6V7F–öã¢t6GW&RvV'6—FW2rÂuDbFööÇ2rÂt&6†—fW2rÂt6ö×&W72ÖVF–s°¢F—FÆS¢7G&–æs°¢ƒ¢7G&–æs°¢FW67&—F–öã¢7G&–æs°¢†W&ôÆVC¢7G&–æs°¢FVfVÇDg&öÓ¢7G&–æs°¢FVfVÇEFó¢7G&–æs°¢÷VåW&Ä–×÷'Có¢&ööÆVã°§Ğ ¦W‡÷'B–çFW&f6R•vU&÷WFTÖWF°¢Fƒ¢7G&–æs°¢6V7F–öã ¢Ât6öçfW'Bf–ÆW2p¢Ât6GW&RvV'6—FW2p¢Ât÷F–Ö—¦Rf–ÆW2p¢Ât÷F†W"—2p¢Ât–çFVw&F–öç2p¢ÂtFö7VÖVçFF–öâs°¢Æ&VÃ¢7G&–æs°¢F—FÆS¢7G&–æs°¢ƒ¢7G&–æs°¢FW67&—F–öã¢7G&–æs°¢†W&ôÆVC¢7G&–æs°¢FVfVÇDg&öÓ¢7G&–æs°¢FVfVÇEFó¢7G&–æs°§Ğ ¦W‡÷'B6öç7B4DTtõ%•ô4ôådU%DU%õ$õUDU3¢6FVv÷'•&÷WFTÖWFµÒÒ°¢²–C¢vFö7VÖVçG2rÂ6ÇVs¢vFö7VÖVçBÖ6öçfW'FW"rÂF—FÆS¢tFö7VÖVçB6öçfW'FW"rÂÆ&VÃ¢tFö7VÖVçG2rÂFVfVÇDg&öÓ¢tDô5‚rÂFVfVÇEFó¢uDbrÒÀ¢²–C¢v–ÖvW2rÂ6ÇVs¢v–ÖvRÖ6öçfW'FW"rÂF—FÆS¢t–ÖvR6öçfW'FW"rÂÆ&VÃ¢t–ÖvW2rÂFVfVÇDg&öÓ¢uärrÂFVfVÇEFó¢t¥rrÒÀ¢²–C¢wf–FVòrÂ6ÇVs¢wf–FVòÖ6öçfW'FW"rÂF—FÆS¢uf–FVò6öçfW'FW"rÂÆ&VÃ¢uf–FVòrÂFVfVÇDg&öÓ¢tÕBrÂFVfVÇEFó¢utT$ÒrÒÀ¢²–C¢vVF–òrÂ6ÇVs¢vVF–òÖ6öçfW'FW"rÂF—FÆS¢tVF–ò6öçfW'FW"rÂÆ&VÃ¢tVF–òrÂFVfVÇDg&öÓ¢utbrÂFVfVÇEFó¢tÕ2rÒÀ¢²–C¢w7&VG6†VWG2rÂ6ÇVs¢w7&VG6†VWBÖ6öçfW'FW"rÂF—FÆS¢u7&VG6†VWB6öçfW'FW"rÂÆ&VÃ¢u7&VG6†VWG2rÂFVfVÇDg&öÓ¢t55brÂFVfVÇEFó¢u„Å5‚rÒÀ¢²–C¢w6Æ–FW2rÂ6ÇVs¢w&W6VçFF–öâÖ6öçfW'FW"rÂF—FÆS¢u&W6VçFF–öâ6öçfW'FW"rÂÆ&VÃ¢u6Æ–FW2rÂFVfVÇDg&öÓ¢uE‚rÂFVfVÇEFó¢uDbrÒÀ¢²–C¢vV&öö·2rÂ6ÇVs¢vV&öö²Ö6öçfW'FW"rÂF—FÆS¢tRÔ&öö²6öçfW'FW"rÂÆ&VÃ¢tRÖ&öö·2rÂFVfVÇDg&öÓ¢tUT"rÂFVfVÇEFó¢uDbrÒÀ¢²–C¢v&6†—fW2rÂ6ÇVs¢v&6†—fRÖ6öçfW'FW"rÂF—FÆS¢t&6†—fR6öçfW'FW"rÂÆ&VÃ¢t&6†—fW2rÂFVfVÇDg&öÓ¢u¤•rÂFVfVÇEFó¢uD"rÒÀ¢²–C¢wfV7F÷"rÂ6ÇVs¢wfV7F÷"Ö6öçfW'FW"rÂF—FÆS¢ufV7F÷"6öçfW'FW"rÂÆ&VÃ¢ufV7F÷"rÂFVfVÇDg&öÓ¢u5drrÂFVfVÇEFó¢uärrÒÀ¢²–C¢v6BrÂ6ÇVs¢v6BÖ6öçfW'FW"rÂF—FÆS¢t4B6öçfW'FW"rÂÆ&VÃ¢t4BrÂFVfVÇDg&öÓ¢tE„brÂFVfVÇEFó¢u5drrÒÀ¢²–C¢vföçG2rÂ6ÇVs¢vföçBÖ6öçfW'FW"rÂF—FÆS¢tföçB6öçfW'FW"rÂÆ&VÃ¢tföçG2rÂFVfVÇDg&öÓ¢uEDbrÂFVfVÇEFó¢utôdbrÒÀ¥Ó° ¦W‡÷'B6öç7BDôôÅõ$õUDU3¢FööÅ&÷WFTÖWFµÒÒ°¢°¢Fƒ¢r÷6fR×vV'6—FR×FbrÀ¢6V7F–öã¢t6GW&RvV'6—FW2rÀ¢F—FÆS¢u6fRvV'6—FR2DbÂ6öçfW'B'—FW2rÀ¢ƒ¢u6fRvV'6—FR2DbrÀ¢FW67&—F–öã ¢t6öçfW'Bç’vV"vR÷"…DÔÂÖ&·Wf–ÆR–çFò6ÆVâÂ&–çB×&VG’DbFö7VÖVçBöæÆ–æRv—F‚7W7FöÖ—¦&ÆRvR6—¦RæBÆ–÷WBârÀ¢†W&ôÆVC ¢t–×÷'BvV'vRU$Â÷"WÆöB…DÔÂÖ&·WFòW‡÷'B6ÆVâÂ÷'F&ÆRDbf–ÆW2&–v‡Bg&öÒ–÷W"'&÷w6W"ârÀ¢FVfVÇDg&öÓ¢t…DÔÂrÀ¢FVfVÇEFó¢uDbrÀ¢÷VåW&Ä–×÷'C¢G'VRÀ¢ÒÀ¢°¢Fƒ¢r÷vV'6—FR×ær×67&VVç6†÷BrÀ¢6V7F–öã¢t6GW&RvV'6—FW2rÀ¢F—FÆS¢uvV'6—FRär67&VVç6†÷BÂ6öçfW'B'—FW2rÀ¢ƒ¢uvV'6—FRär67&VVç6†÷BrÀ¢FW67&—F–öã ¢t6GW&RV&Æ–2vV'vR2är–ÖvRâF†RvR—2&VæFW&VBöâF†R6W'fW"gFW"–÷R7V&Ö—B—G2U$Ã²gVÆÂ×vR6GW&W2†fRÖ†–×VÒ†V–v‡BârÀ¢†W&ôÆVC ¢t6GW&RæBW‡÷'B6†'G&ç7&VçB÷"gVÆÂ×&W6öÇWF–öâär÷WGWBg&öÒWÆöFVBf–ÆW2÷"vV"U$Ç2ârÀ¢FVfVÇDg&öÓ¢t…DÔÂrÀ¢FVfVÇEFó¢uärrÀ¢÷VåW&Ä–×÷'C¢G'VRÀ¢ÒÀ¢°¢Fƒ¢r÷vV'6—FRÖ§r×67&VVç6†÷BrÀ¢6V7F–öã¢t6GW&RvV'6—FW2rÀ¢F—FÆS¢uvV'6—FR¥r67&VVç6†÷BÂ6öçfW'B'—FW2rÀ¢ƒ¢uvV'6—FR¥r67&VVç6†÷BrÀ¢FW67&—F–öã ¢tvVæW&FRÆ–v‡GvV–v‡B¥r6æ6†÷G2g&öÒvV"U$Ç2Â…DÔÂvW2ÂæB&VæFW&VBDbFö7VÖVçG2v—F‚F§W7F&ÆRVÆ—G’6öçG&öÇ2ârÀ¢†W&ôÆVC ¢t6öçfW'B–×÷'FVBvV"U$Ç2æBDbvW2–çFò6ö×&W76VBÂ6†&R×&VG’¥r67&VVç6†÷G2ârÀ¢FVfVÇDg&öÓ¢t…DÔÂrÀ¢FVfVÇEFó¢t¥rrÀ¢÷VåW&Ä–×÷'C¢G'VRÀ¢ÒÀ¢°¢Fƒ¢r÷FbÖrÀ¢6V7F–öã¢uDbFööÇ2rÀ¢F—FÆS¢t6öçfW'BFö7VÖVçG2FòDbÂ6öçfW'B'—FW2rÀ¢ƒ¢t6öçfW'BFö7VÖVçG2FòDbrÀ¢FW67&—F–öã ¢t6öçfW'B7W÷'FVBFö7VÖVçG2æB–ÖvW2FòDbâF†—2FööÂFöW2æ÷B7&VFR÷"fÆ–FFRDbô&6†—fÂ6öæf÷&Öæ6RârÀ¢†W&ôÆVC ¢t6†ö÷6RDb2F†R÷WGWBf÷&ÖBf÷"7W÷'FVBFö7VÖVçBæB–ÖvRf–ÆW2â&Wf–WrF†RW‡÷'FVBvW2&Vf÷&R6†&–ærârÀ¢FVfVÇDg&öÓ¢tDô5‚rÀ¢FVfVÇEFó¢uDbrÀ¢ÒÀ¢°¢Fƒ¢rö6ö×&W72×FbrÀ¢6V7F–öã¢uDbFööÇ2rÀ¢F—FÆS¢uDb6öçfW'FW"Â6öçfW'B'—FW2rÀ¢ƒ¢t6öçfW'BDbf–ÆW2rÀ¢FW67&—F–öã ¢t6öçfW'BDbf–ÆW2Fò7W÷'FVBFö7VÖVçBæB–ÖvRf÷&ÖG2âf–ÆR×6—¦R÷F–Ö—¦F–öâ—2æ÷Bf–Æ&ÆR2FVF–6FVBDb6ö×&W76–öâ6öçG&öÂârÀ¢†W&ôÆVC ¢t6†ö÷6R7W÷'FVB÷WGWBf÷&ÖBf÷"–÷W"DbæB&Wf–WrF†RW‡÷'FVBf–ÆRâF†—2vRFöW2æ÷B&÷f–FRFVF–6FVBDb6ö×&W76–öâ6WGF–ærârÀ¢FVfVÇDg&öÓ¢uDbrÀ¢FVfVÇEFó¢tDô5‚rÀ¢ÒÀ¢°¢Fƒ¢röÖW&vR×FbrÀ¢6V7F–öã¢uDbFööÇ2rÀ¢F—FÆS¢tÖW&vRb6¶vRDbÂ6öçfW'B'—FW2rÀ¢ƒ¢tÖW&vRb6¶vRDbrÀ¢FW67&—F–öã ¢uVWVR×VÇF—ÆRDbf–ÆW2æB&F6‚×6¶vR÷"6öçfW'BF†VÒFövWF†W"–çFò6–ævÆR¤•'VæFÆR÷"6ÆVâFö7VÖVçB÷WGWBg&VRöæÆ–æRârÀ¢†W&ôÆVC ¢tFB×VÇF—ÆRDg2Fò6¶vR6ÆVæÇ’÷"6öçfW'B–÷W"Fö7VÖVçBVWVR–â6–ævÆR&F6‚v÷&¶fÆ÷rârÀ¢FVfVÇDg&öÓ¢uDbrÀ¢FVfVÇEFó¢u¤•rÀ¢ÒÀ¢°¢Fƒ¢r÷FbÖö7"rÀ¢6V7F–öã¢uDbFööÇ2rÀ¢F—FÆS¢tW‡G&7BFW‡Bg&öÒDbÂ6öçfW'B'—FW2rÀ¢ƒ¢uDbFW‡BW‡G&7F–öârÀ¢FW67&—F–öã ¢tW‡G&7B6VÆV7F&ÆRFW‡Bg&öÒ7W÷'FVBDbf–ÆW22E…BÂÖ&¶F÷vâÂ÷"Dô5‚â66ææVB–ÖvRÖöæÇ’vW2&WV—&Rô5"Âv†–6‚F†—2FööÂFöW2æ÷B&÷f–FRârÀ¢†W&ôÆVC ¢tW‡÷'B6VÆV7F&ÆRDbFW‡BFòE…BÂÖ&¶F÷vâÂ÷"Dô5‚â66ææVBvW2&WV—&R6W&FRô5"FööÂârÀ¢FVfVÇDg&öÓ¢uDbrÀ¢FVfVÇEFó¢uE…BrÀ¢ÒÀ¢°¢Fƒ¢rö7&VFR×¦—Ö&6†—fRrÀ¢6V7F–öã¢t&6†—fW2rÀ¢F—FÆS¢t7&VFR¤•&6†—fRÂ6öçfW'B'—FW2rÀ¢ƒ¢t7&VFR¤•&6†—fRrÀ¢FW67&—F–öã ¢u6¶vRFö7VÖVçG2Â–ÖvW2ÂVF–òÂföçG2Â÷"W†—7F–ærD"õDu¢&6†—fW2–çFò7FæF&B÷'F&ÆR¤•6öçF–æW'2öæÆ–æRg&VRöæÆ–æRârÀ¢†W&ôÆVC ¢t'VæFÆRf–ÆW2÷"&W6¶vRD"ôu¤•–çWG2–çFò÷'F&ÆRÂ¦—6Æ—×6fR¤•&6†—fW2ârÀ¢FVfVÇDg&öÓ¢uD"rÀ¢FVfVÇEFó¢u¤•rÀ¢ÒÀ¢°¢Fƒ¢röW‡G&7B×¦—Ö&6†—fRrÀ¢6V7F–öã¢t&6†—fW2rÀ¢F—FÆS¢tW‡G&7Bb6öçfW'B&6†—fRÂ6öçfW'B'—FW2rÀ¢ƒ¢tW‡G&7Bb&W6¶vR&6†—fRrÀ¢FW67&—F–öã ¢uVç6²æB6fVÇ’6öçfW'B¤•ÂD"ÂDu¢ÂæBu¢&6†—fW2öæÆ–æRg&VRv—F‚7G&–7B¦—6Æ—F‚×G&fW'6Â6†V6·2–ç6–FR—6öÆFVB¦ö"föÆFW'2ârÀ¢†W&ôÆVC ¢t6öçfW'BæB6fVÇ’–ç7V7B¤•ÂD"ÂæBu¢&6†—fW2–ç6–FR—6öÆFVBFV×÷&'’6W'fW"6æF&÷†W2ârÀ¢FVfVÇDg&öÓ¢u¤•rÀ¢FVfVÇEFó¢uD"rÀ¢ÒÀ¢°¢Fƒ¢rö6ö×&W72×ærrÀ¢6V7F–öã¢t6ö×&W72ÖVF–rÀ¢F—FÆS¢t6ö×&W72ärÂ6öçfW'B'—FW2rÀ¢ƒ¢t6ö×&W72är–ÖvW2rÀ¢FW67&—F–öã ¢u&VGV6Rär–ÖvRf–ÆR6—¦RW6–ærÆ÷76ÆW72÷F–Ö—¦F–öâ÷"†–v‚ÖVff–6–Væ7’tT%Væ6öF–ær÷vW&VB'’'VæFÆVB6†'bÆ–'f—2g&VR–â'&÷w6W"ârÀ¢†W&ôÆVC ¢u6‡&–æ²†Vg’ärw&†–72–çFò7&—7tT%÷"GVæVB&7FW"f–ÆW2v—F‚W"Ö¦ö"VÆ—G’6Æ–FW'2ârÀ¢FVfVÇDg&öÓ¢uärrÀ¢FVfVÇEFó¢utT%rÀ¢ÒÀ¢°¢Fƒ¢rö6ö×&W72Ö§rrÀ¢6V7F–öã¢t6ö×&W72ÖVF–rÀ¢F—FÆS¢t6ö×&W72¥rÂ6öçfW'B'—FW2rÀ¢ƒ¢t6ö×&W72¥r–ÖvW2rÀ¢FW67&—F–öã ¢t÷F–Ö—¦R¥r†÷Föw&‡2öæÆ–æRg&VRv—F‚7W7FöÒ6ö×&W76–öâVÆ—G’Â&W6—¦–ærF–ÖVç6–öç2ÂæBU„”bÖWFFF7G&—–æröæÆ–æRv—F‚—6öÆFVB6W'fW"×6–FR&ö6W76–ærârÀ¢†W&ôÆVC ¢t6ö×&W72Æ&vR¥r†÷F÷2FòÆ–v‡GvV–v‡BtT%÷"7G&—U„”b÷fW&†VBv†–ÆR¶VW–ær6†'FWF–ÂârÀ¢FVfVÇDg&öÓ¢t¥rrÀ¢FVfVÇEFó¢utT%rÀ¢ÒÀ¢°¢Fƒ¢rö6ö×&W72×f–FVòrÀ¢6V7F–öã¢t6ö×&W72ÖVF–rÀ¢F—FÆS¢t6öçfW'B'—FW26ö×&W72f–FVòöæÆ–æR(	B&VGV6RÕBg&VRrÀ¢ƒ¢t6ö×&W72f–FVòg&VRrÀ¢FW67&—F–öã ¢u&VGV6RÕBÂÔõbÂÔµbÂæBd’f–ÆR6—¦W2öæÆ–æRv—F‚6öçfW'B'—FW26ö×&W72f–FVòFööÂâF÷vç66ÆRFòs#÷"CƒæBGVæR5$b&—G&FRg&VRârÀ¢†W&ôÆVC ¢u&VGV6Rf–FVòf–ÆR6—¦R'’F§W7F–ær7W÷'FVB&W6öÇWF–öâÂg&ÖR×&FRÂæBVæ6öF–ær÷F–öç2â6ÖÆÆW"f–ÆW2Ö’†fRÆ÷vW"f—7VÂVÆ—G’ârÀ¢FVfVÇDg&öÓ¢tÕBrÀ¢FVfVÇEFó¢utT$ÒrÀ¢ÒÀ¥Ó° ¦6öç7Bäôåô”äDU„$ÄUõDôôÅõD…2ÒæWr6WB…²r÷FbÖrÂrö6ö×&W72×FbuÒ“° ¦W‡÷'B6öç7B•õtUõ$õUDU3¢•vU&÷WFTÖWFµÒÒ°¢°¢Fƒ¢rö—2öf–ÆRÖ6öçfW'6–öârÀ¢6V7F–öã¢t6öçfW'Bf–ÆW2rÀ¢Æ&VÃ¢tf–ÆR6öçfW'6–öâ’rÀ¢F—FÆS¢tf–ÆR6öçfW'6–öâ$U5B’‚÷c"ö¦ö'2’Â6öçfW'B'—FW2rÀ¢ƒ¢tf–ÆR6öçfW'6–öâ’rÀ¢FW67&—F–öã ¢tWFöÖFRf–ÆR6öçfW'6–öâv—F‚õ5Bö’÷c"ö¦ö'2â–×÷'Bg&öÒV&Æ–2U$ÂÂ6†ö÷6R7W÷'FVB÷WGWBf÷&ÖBÂæBF÷væÆöBF†R&W7VÇBg&öÒFV×÷&'’Æ–æ²ârÀ¢†W&ôÆVC ¢u'VâWFöÖFVB–×÷'BÂ6öçfW'BÂæBW‡÷'BF6·2&öw&ÖÖF–6ÆÇ’f–÷W"Æ—fR$U5Bc"¦ö'2VæGö–çBârÀ¢FVfVÇDg&öÓ¢tDô5‚rÀ¢FVfVÇEFó¢uDbrÀ¢ÒÀ¢°¢Fƒ¢rö—2ööff–6R×Fò×FbrÀ¢6V7F–öã¢t6öçfW'Bf–ÆW2rÀ¢Æ&VÃ¢töff–6RFòDb’rÀ¢F—FÆS¢töff–6RFòDb’Â6öçfW'B'—FW2rÀ¢ƒ¢töff–6RFòDb’rÀ¢FW67&—F–öã ¢t6öçfW'BDô5‚Â„Å5‚ÂE‚Â%DbÂæBôEBöff–6Rf–ÆW2–çFò6ÆVâDbFö7VÖVçG2&öw&ÖÖF–6ÆÇ’v—F‚7W7FöÒE’f–õ5Bö’÷c"ö¦ö'2ârÀ¢†W&ôÆVC ¢tWFöÖFR6W'fW"×6–FRDô5‚Â„Å5‚ÂæBE‚FòDb—VÆ–æW2W6–ær6–ævÆRÖ6ÆÂ¥4ôâ¦ö"FVf–æ—F–öç2ârÀ¢FVfVÇDg&öÓ¢tDô5‚rÀ¢FVfVÇEFó¢uDbrÀ¢ÒÀ¢°¢Fƒ¢rö—2ö—v÷&²×Fò×FbrÀ¢6V7F–öã¢t6öçfW'Bf–ÆW2rÀ¢Æ&VÃ¢v•v÷&²FòDb’rÀ¢F—FÆS¢v•v÷&²bFö7VÖVçB6¶v–ær’Â6öçfW'B'—FW2rÀ¢ƒ¢v•v÷&²bFö7VÖVçB6¶v–ær’rÀ¢FW67&—F–öã ¢t–çFVw&FRFö7VÖVçB&6†—fÂÂÖWFFF–ç7V7F–öâÂæBWFöÖFVBDb6öçfW'6–öâv÷&¶fÆ÷w2&öw&ÖÖF–6ÆÇ’W6–ær÷W"Væ–f–VB$U5Bc"¦ö'2’ârÀ¢†W&ôÆVC ¢u7V&Ö—B7G'V7GW&VBFö7VÖVçBF6·2æBWFöÖFVB&6†—fR6¶v–ær¦ö'2F‡&÷Vv‚ö’÷c"ö¦ö'2ârÀ¢FVfVÇDg&öÓ¢tôEBrÀ¢FVfVÇEFó¢uDbrÀ¢ÒÀ¢°¢Fƒ¢rö—2÷Fb×FòÖöff–6RrÀ¢6V7F–öã¢t6öçfW'Bf–ÆW2rÀ¢Æ&VÃ¢uDbFòöff–6R’rÀ¢F—FÆS¢uDbFòöff–6R’Â6öçfW'B'—FW2rÀ¢ƒ¢uDbFòöff–6R’rÀ¢FW67&—F–öã ¢tW‡G&7BVF—F&ÆRDô5‚Fö7VÖVçG2Â6ÆVâ…DÔÂÂÖ&¶F÷vâÂæBÆ–âFW‡Bg&öÒDbf–ÆW2&öw&ÖÖF–6ÆÇ’W6–ærF†R6öçfW'B'—FW2$U5Bc"’ârÀ¢†W&ôÆVC ¢uGW&âf—†VBÖÆ–÷WBDb–çWG2–çFò7G'V7GW&VBDô5‚ÂE…BÂ÷"Ö&¶F÷vâf–6–×ÆR$U5BF6·2ârÀ¢FVfVÇDg&öÓ¢uDbrÀ¢FVfVÇEFó¢tDô5‚rÀ¢ÒÀ¢°¢Fƒ¢rö—2÷f–FVòÖVæ6öF–ærrÀ¢6V7F–öã¢t6öçfW'Bf–ÆW2rÀ¢Æ&VÃ¢uf–FVòVæ6öF–ær’rÀ¢F—FÆS¢uf–FVòVæ6öF–ær’Â6öçfW'B'—FW2rÀ¢ƒ¢uf–FVòVæ6öF–ær’rÀ¢FW67&—F–öã ¢uG&ç66öFRÕBÂtT$ÒÂÔµbÂÔõbÂæBVF–ò7G&V×2&öw&ÖÖF–6ÆÇ’v—F‚7W7FöÒ6öFV2Â&—G&FRÂ&W6öÇWF–öâÂæB5$bfÆw2f–õ5Bö’÷c"ö¦ö'2ârÀ¢†W&ôÆVC ¢tWFöÖFRdf×Vrf–FVòG&ç66öF–ærÂ&W6öÇWF–öâ66Æ–ærÂæBVF–òW‡G&7F–öâF‡&÷Vv‚ö’÷c"ö¦ö'2ârÀ¢FVfVÇDg&öÓ¢tÕBrÀ¢FVfVÇEFó¢utT$ÒrÀ¢ÒÀ¢°¢Fƒ¢rö—2öÖ&¶F÷vâÖf÷"ÖÆÆ×2rÀ¢6V7F–öã¢t6öçfW'Bf–ÆW2rÀ¢Æ&VÃ¢tÖ&¶F÷vâf÷"ÄÄ×2rÀ¢F—FÆS¢tÖ&¶F÷vâf÷"ÄÄ×2’Â6öçfW'B'—FW2rÀ¢ƒ¢tÖ&¶F÷vâ6öçfW'6–öâ’rÀ¢FW67&—F–öã ¢uG&ç6f÷&ÒDô5‚ÂDbÂ…DÔÂÂUT"ÂæBE…B6÷W&6W2–çFò6ÆVâæ÷&ÖÆ—¦VBÖ&¶F÷vâ—VÆ–æW2÷fW"$U5BW6–ærõ5Bö’÷c"ö¦ö'2v÷&¶fÆ÷w2ârÀ¢†W&ôÆVC ¢t–ævW7BFö7VÖVçG2ÂV&öö·2ÂæB…DÔÂ–çFò7G'V7GW&VBÖ&¶F÷vâWFöÖF–6ÆÇ’v—F‚–×÷'Bö6öçfW'BöW‡÷'B¦ö'2ârÀ¢FVfVÇDg&öÓ¢uDbrÀ¢FVfVÇEFó¢tÔBrÀ¢ÒÀ¢°¢Fƒ¢rö—2ö‡FÖÂ×Fò×FbrÀ¢6V7F–öã¢t6GW&RvV'6—FW2rÀ¢Æ&VÃ¢t…DÔÂFòDb’rÀ¢F—FÆS¢t…DÔÂFòDb’Â6öçfW'B'—FW2rÀ¢ƒ¢t…DÔÂFòDb’rÀ¢FW67&—F–öã ¢tfWF6‚…DÔÂf–ÆW2÷"&VÖ÷FRvV"U$Ç2æB6öçfW'BF†VÒ–çFòv–æFVBDbFö7VÖVçG2&öw&ÖÖF–6ÆÇ’f–õ5Bö’÷c"ö¦ö'2v—F‚55$b6†V6·2ârÀ¢†W&ôÆVC ¢t6öçfW'B&VÖ÷FR…DÔÂæBÖ&·W–ÆöG2–çFòF÷væÆöF&ÆRDbf–ÆW2v—F‚WFöÖF–255$bfÆ–FF–öâârÀ¢FVfVÇDg&öÓ¢t…DÔÂrÀ¢FVfVÇEFó¢uDbrÀ¢ÒÀ¢°¢Fƒ¢rö—2÷vV'6—FR×67&VVç6†÷BrÀ¢6V7F–öã¢t6GW&RvV'6—FW2rÀ¢Æ&VÃ¢uvV'6—FR67&VVç6†÷B’rÀ¢F—FÆS¢uvV'6—FR67&VVç6†÷B’Â6öçfW'B'—FW2rÀ¢ƒ¢uvV'6—FR67&VVç6†÷B’rÀ¢FW67&—F–öã ¢t6GW&RæB&VæFW"7&—7är÷"¥r&Wf–Ww2g&öÒvV"–×÷'G2æBFö7VÖVçB76WG2&öw&ÖÖF–6ÆÇ’f–õ5Bö’÷c"ö¦ö'2$U5B—VÆ–æW2ârÀ¢†W&ôÆVC ¢tWFöÖFR&7FW"äræB¥r–ÖvRvVæW&F–öâg&öÒU$Â–×÷'G2æBfV7F÷"öFö7VÖVçB6÷W&6W2ârÀ¢FVfVÇDg&öÓ¢uDbrÀ¢FVfVÇEFó¢uärrÀ¢ÒÀ¢°¢Fƒ¢rö—2ö6ö×&W72×FbrÀ¢6V7F–öã¢t÷F–Ö—¦Rf–ÆW2rÀ¢Æ&VÃ¢t6ö×&W72Db’rÀ¢F—FÆS¢t6ö×&W72Db’Â6öçfW'B'—FW2rÀ¢ƒ¢t6ö×&W72Db’rÀ¢FW67&—F–öã ¢t6öçG&öÂ&VæFW&–ærE’ÂF&vWBf÷&ÖBÂæBFö7VÖVçB–ÆöBVff–6–Væ7’&öw&ÖÖF–6ÆÇ’W6–ær$U5Bc"¦ö'2v—F‚WFöÖF–2RÖÖ–çWFRFVÆWF–öâârÀ¢†W&ôÆVC ¢uGVæRE’æBF&vWBf÷&ÖB÷F–öç2öâFö7VÖVçB—VÆ–æW2F—&V7FÇ’–ç6–FRö’÷c"ö¦ö'2&WVW7G2ârÀ¢FVfVÇDg&öÓ¢tDô5‚rÀ¢FVfVÇEFó¢uDbrÀ¢ÒÀ¢°¢Fƒ¢rö—2ö6ö×&W72Ö–ÖvW2rÀ¢6V7F–öã¢t÷F–Ö—¦Rf–ÆW2rÀ¢Æ&VÃ¢t6ö×&W72–ÖvW2’rÀ¢F—FÆS¢t6ö×&W72–ÖvW2’Â6öçfW'B'—FW2rÀ¢ƒ¢t6ö×&W72–ÖvW2’rÀ¢FW67&—F–öã ¢t&F6‚&W6—¦R–ÖvW2Â&RÖVæ6öFRFòtT%ôd”bÂæB7G&—U„”bÖWFFFf–6†'bÆ–'f—2&öw&ÖÖF–6ÆÇ’W6–ær÷W"$U5B6öçfW'6–öâ¦ö'2’ârÀ¢†W&ôÆVC ¢u'Vâ†–v‚×7VVBtT%Âd”bÂärÂæB¥Tr÷F–Ö—¦F–öâv÷&¶fÆ÷w2v—F‚W†7BVÆ—G’æBF–ÖVç6–öâfÆw2ârÀ¢FVfVÇDg&öÓ¢uärrÀ¢FVfVÇEFó¢utT%rÀ¢ÒÀ¢°¢Fƒ¢rö—2öÖW&vR×FbrÀ¢6V7F–öã¢t÷F†W"—2rÀ¢Æ&VÃ¢tÖW&vRDb’rÀ¢F—FÆS¢tÖW&vRb&F6‚Db’Â6öçfW'B'—FW2rÀ¢ƒ¢t&F6‚Dbb&6†—fR’rÀ¢FW67&—F–öã ¢t6öÖ&–æRæB6¶vR×VÇF’Öf–ÆR6öçfW'6–öâ¦ö'2÷"'VæFÆRf–æ—6†VBDb÷WGWG2–çFò6ÆVâ¤•F÷væÆöG2f–õ5Bö’÷c"ö¦ö'2$U5B—VÆ–æW2ârÀ¢†W&ôÆVC ¢t÷&6†W7G&FR×VÇF’Öf–ÆRF6·2æB&F6‚¤•W‡÷'G2–ç6–FR—6öÆFVBW"Ö¦ö"v÷&·76W2ârÀ¢FVfVÇDg&öÓ¢uDbrÀ¢FVfVÇEFó¢u¤•rÀ¢ÒÀ¢°¢Fƒ¢rö—2÷F‡VÖ&æ–Ç2rÀ¢6V7F–öã¢t÷F†W"—2rÀ¢Æ&VÃ¢uF‡VÖ&æ–Â’rÀ¢F—FÆS¢uF‡VÖ&æ–ÂvVæW&F–öâ’Â6öçfW'B'—FW2rÀ¢ƒ¢uF‡VÖ&æ–Â’rÀ¢FW67&—F–öã ¢tvVæW&FR6—¦VBärÂ¥rÂæBtT%F‡VÖ&æ–Ç2g&öÒDbFö7VÖVçG2Â5drfV7F÷'2ÂæB†–v‚×&W2–ÖvW2&öw&ÖÖF–6ÆÇ’÷fW"õ5Bö’÷c"ö¦ö'2ârÀ¢†W&ôÆVC ¢t7&VFRf7B7W7FöÒ×v–GF‚&7FW"F‡VÖ&æ–Ç2f÷"Dg2Â5dw2ÂæBÖVF–76WG2f–ö’÷c"ö¦ö'2ârÀ¢FVfVÇDg&öÓ¢u5drrÀ¢FVfVÇEFó¢uärrÀ¢ÒÀ¢°¢Fƒ¢rö—2÷vFW&Ö&²rÀ¢6V7F–öã¢t÷F†W"—2rÀ¢Æ&VÃ¢uvFW&Ö&²bG&ç6f÷&×2’rÀ¢F—FÆS¢t–ÖvRbÖVF–G&ç6f÷&×2’Â6öçfW'B'—FW2rÀ¢ƒ¢t–ÖvRbÖVF–G&ç6f÷&×2’rÀ¢FW67&—F–öã ¢tÇ’&÷FF–öâÂw&—66ÆRf–ÇFW'2ÂVÆ—G’GVæ–ærÂF–ÖVç6–öç2ÂæBf÷&ÖBG&ç66öF–ær–âWFöÖFVB6öçfW'6–öâ—VÆ–æW2f–õ5Bö’÷c"ö¦ö'2ârÀ¢†W&ôÆVC ¢u72–ÖvRG&ç6f÷&Ò÷F–öç27V6‚2&÷FF–öâÂw&—66ÆRÂv–GF‚Â†V–v‡BÂæBVÆ—G’–ç6–FR¥4ôâ¦ö'2ârÀ¢FVfVÇDg&öÓ¢uärrÀ¢FVfVÇEFó¢t¥rrÀ¢ÒÀ¢°¢Fƒ¢rö–çFVw&F–öç2rÀ¢6V7F–öã¢t–çFVw&F–öç2rÀ¢Æ&VÃ¢tæòÔ6öFRWFöÖF–öârÀ¢F—FÆS¢uvV&†öö²bæòÔ6öFR–çFVw&F–öç2Â6öçfW'B'—FW2rÀ¢ƒ¢tWFöÖF–öâb–çFVw&F–öç2rÀ¢FW67&—F–öã ¢t6öææV7Bõ5Bö’÷c"ö¦ö'2…EEvV&†öö·2æB7FæF&B¥4ôâ–ÆöG2F—&V7FÇ’v—F‚–÷W"¦–W"ÂÖ¶RÂã†âv÷&¶fÆ÷w2ÂæB6Æ÷VB—VÆ–æW2ârÀ¢†W&ôÆVC ¢t6öææV7B7FæF&B…EEõ5Bö’÷c"ö¦ö'2–ÆöG2F—&V7FÇ’Fò¦–W"ÂÖ¶RÂã†âÂ÷"&6¶VæBVWVW2ârÀ¢FVfVÇDg&öÓ¢tDô5‚rÀ¢FVfVÇEFó¢uDbrÀ¢ÒÀ¢°¢Fƒ¢röÖ7×6W'fW"rÀ¢6V7F–öã¢t–çFVw&F–öç2rÀ¢Æ&VÃ¢tÔ56W'fW"rÀ¢F—FÆS¢tÖöFVÂ6öçFW‡B&÷Fö6öÂFööÆ–ær’Â6öçfW'B'—FW2rÀ¢ƒ¢u&öw&ÖÖF–2FööÆ–ærb$U5B66†VÖrÀ¢FW67&—F–öã ¢tF—66÷fW"7G'V7GW&VB¥4ôâ–çWBö÷WGWB66†VÖ2æB6öçfW'6–öâ6&–Æ—F–W2g&öÒ÷W"÷Vâö’öf÷&ÖG2æBö’÷c"ö¦ö'2VæGö–çG2ârÀ¢†W&ôÆVC ¢t–ç7V7BÆ—fR6öçfW'6–öâf÷&ÖG2æBG&–vvW"FWFW&Ö–æ—7F–2f–ÆR6öçfW'6–öâF6·2÷fW"7FæF&B$U5B¥4ôâârÀ¢FVfVÇDg&öÓ¢t¥4ôârÀ¢FVfVÇEFó¢t55brÀ¢ÒÀ¢°¢Fƒ¢röFö72rÀ¢6V7F–öã¢tFö7VÖVçFF–öârÀ¢Æ&VÃ¢t’Fö7VÖVçFF–öârÀ¢F—FÆS¢u$U5Bc"’Fö7VÖVçFF–öâÂ6öçfW'B'—FW2rÀ¢ƒ¢t’Fö7VÖVçFF–öârÀ¢FW67&—F–öã ¢t6ö×ÆWFRF6²66†VÖÂ×VÇF—'Bf–ÆRWÆöBÂ–×÷'B÷W&ÂÂæBW‡÷'B÷W&Â’Fö7VÖVçFF–öâf÷"F†RÆ—fR6öçfW'B'—FW2$U5Bc"¦ö'2VæGö–çBârÀ¢†W&ôÆVC ¢uFW7BÆ—fR¥4ôâ&WVW7G2æBW‡Æ÷&R7W÷'FVBf÷&ÖB&ÖWFW'2&–v‡B–ç6–FRF†R’6öç6öÆRârÀ¢FVfVÇDg&öÓ¢tDô5‚rÀ¢FVfVÇEFó¢uDbrÀ¢ÒÀ¢°¢Fƒ¢röFö72övWGF–ær×7F'FVB÷V–6·7F'BÖwV–FRrÀ¢6V7F–öã¢tFö7VÖVçFF–öârÀ¢Æ&VÃ¢uV–6·7F'BwV–FRrÀ¢F—FÆS¢t’V–6·7F'BwV–FRÂ6öçfW'B'—FW2rÀ¢ƒ¢t’V–6·7F'BwV–FRrÀ¢FW67&—F–öã ¢u6VæB–÷W"f—'7B–×÷'B÷W&ÂÂ6öçfW'BÂæBW‡÷'B÷W&Â6öçfW'6–öâ¦ö"Fòõ5Bö’÷c"ö¦ö'2–âVæFW"Ö–çWFRv—F‚Æ—fR–çFW&7F—fRW†×ÆW2ârÀ¢†W&ôÆVC ¢tföÆÆ÷rF‡&VR×7FWF6²—VÆ–æR†–×÷'B÷W&ÂÓâ6öçfW'BÓâW‡÷'B÷W&Â’æB'Vâ—BÆ—fR&VÆ÷rârÀ¢FVfVÇDg&öÓ¢uE…BrÀ¢FVfVÇEFó¢uDbrÀ¢ÒÀ¢°¢Fƒ¢rö¦ö"Ö'V–ÆFW"rÀ¢6V7F–öã¢tFö7VÖVçFF–öârÀ¢Æ&VÃ¢t¦ö"'V–ÆFW"rÀ¢F—FÆS¢t–çFW&7F—fR’¦ö"'V–ÆFW"Â6öçfW'B'—FW2rÀ¢ƒ¢t–çFW&7F—fR¦ö"'V–ÆFW"rÀ¢FW67&—F–öã ¢t'V–ÆBæB&Wf–Wr×VÇF’×F6²ö’÷c"ö¦ö'2¥4ôâ–ÆöG2ÂF†Vâ7V&Ö—B¦ö"Fò–ç7V7BF†R&W7öç6RârÀ¢†W&ôÆVC ¢t6öæf–wW&R6öçfW'6–öâf÷&ÖG2Â&Wf–WrvVæW&FVB¥4ôâ&WVW7G2ÂæBW†V7WFR&VÂ¦ö'2Æ—fRârÀ¢FVfVÇDg&öÓ¢tDô5‚rÀ¢FVfVÇEFó¢uDbrÀ¢ÒÀ¥Ó° ¦W‡÷'BG—R–æfõ&÷WFU6ÇVrĞ¢Âw&–6–ærp¢Âw6V7W&—G’p¢Âv’p¢Âv&÷WBp¢Âv&Æörp¢Âw&—f7’p¢ÂwFW&×2p¢Âv6öö¶–W2p¢ÂvFÖ6p¢Âv–×&–çBp¢Âv6öçF7Bp¢Âw7FGW2p¢ÂvÆöv–âp¢Âw&Vv—7FW"p¢ÂwfW&–g”VÖ–Âp¢ÂvF6†&ö&Bp¢ÂvFÖ–âs° ¦W‡÷'B–çFW&f6R–æfõvTÖWF°¢F—FÆS¢7G&–æs°¢FW67&—F–öã¢7G&–æs°¢ƒ¢7G&–æs°¢†W&ôÆVC¢7G&–æs°§Ğ ¦6öç7B4DÄôuõ5TÔÔ%•õ4ä4„õBÒvWD6FÆöu7VÖÖ'’‚“° ¦W‡÷'B6öç7B”ädõõtUôÔUD¢&V6÷&CÄ–æfõ&÷WFU6ÇVrÂ–æfõvTÖWFâÒ°¢&–6–æs¢°¢F—FÆS¢u&–6–æræBW6vRÂ6öçfW'B'—FW2rÀ¢FW67&—F–öã ¢uF†RV&Æ–26öçfW'FW"—27W'&VçFÇ’f–Æ&ÆRv—F†÷WB7V'67&—F–öââ'&÷w6W"ÖöæÇ’6öçfW'6–öâFWVæG2öâf÷&ÖBæBFWf–6RÖVÖ÷'“²6W'fW"×WÆöBÆ–Ö—G2FWVæBöâF†R7F—fRFWÆ÷–ÖVçBârÀ¢ƒ¢u&–6–æræBW6vRrÀ¢†W&ôÆVC ¢uF†RV&Æ–26öçfW'FW"—27W'&VçFÇ’f–Æ&ÆRv—F†÷WB7V'67&—F–öââ&ö6W76–ær7W÷'BÂf–ÆR×6—¦RÆ–Ö—G2ÂæB66÷VçBfVGW&W2f'’'’6öçfW'6–öâ&÷WFRârÀ¢ÒÀ¢6V7W&—G“¢°¢F—FÆS¢u6V7W&—G’bf–ÆR—6öÆF–öâÂ6öçfW'B'—FW2rÀ¢FW67&—F–öã ¢tÆV&âv†Vâf–ÆW2&R&ö6W76VB–â–÷W"'&÷w6W"Âv†Vâ6W'fW"WÆöB&WV—&W2&÷fÂÂæB†÷rFV×÷&'’6W'fW"f–ÆW2æB’F÷væÆöBÆ–æ·2&R†æFÆVBârÀ¢ƒ¢u6V7W&—G’bf–ÆR—6öÆF–öârÀ¢†W&ôÆVC ¢u6VR†÷r'&÷w6W"&ö6W76–ærÂ&÷fVB6W'fW"¦ö'2ÂFV×÷&'’f–ÆR6ÆVçWÂ&VÖ÷FRU$Â6†V6·2ÂæB’Æ–æ²W‡—'’v÷&²ârÀ¢ÒÀ¢“¢°¢F—FÆS¢tf–ÆR6öçfW'6–öâ$U5B’‚÷c"ö¦ö'2’Â6öçfW'B'—FW2rÀ¢FW67&—F–öã¢WFöÖFR–×÷'B÷W&ÂÂ6öçfW'BÂæBW‡÷'B÷W&Â—VÆ–æW27&÷72G´4DÄôuõ5TÔÔ%•õ4ä4„õBæ6öçfW'F–&ÆU6÷W&6Tf÷&ÖG46÷VçGÒ7W÷'FVB6÷W&6Rf÷&ÖG2‚G´4DÄôuõ5TÔÔ%•õ4ä4„õBçF÷FÄ6FÆövVDf÷&ÖG7Ò6FÆövVBVçG&–W2’f–õ5Bö’÷c"ö¦ö'2æÀ¢ƒ¢tf–ÆR6öçfW'6–öâ’rÀ¢†W&ôÆVC¢WFöÖFR–×÷'BÂ6öçfW'BÂæBW‡÷'B—VÆ–æW27&÷72G´4DÄôuõ5TÔÔ%•õ4ä4„õBæ6öçfW'F–&ÆU6÷W&6Tf÷&ÖG46÷VçGÒ7W÷'FVB6÷W&6Rf÷&ÖG2f–$U5Bc"õ5Bö’÷c"ö¦ö'2æÀ¢ÒÀ¢&÷WC¢°¢F—FÆS¢t&÷WB6öçfW'B'—FW2Â6öçfW'B'—FW2rÀ¢FW67&—F–öã ¢t–æFWVæFVçB÷VâÖVæv–æR6öçfW'6–öâÆFf÷&Ò'Vææ–ær'VæFÆVB6†'ÂDbæ§2ÂDbÔÆ–"Â6†VWD¥2ÂÖÖÖ÷F‚Â&6†—fW"æB7FF–2df×VrVæv–æW2ârÀ¢ƒ¢t&÷WB6öçfW'B'—FW2rÀ¢†W&ôÆVC¢–æFWVæFVçB÷VâÖVæv–æR6öçfW'6–öâv÷&·76R7W÷'F–ærG´4DÄôuõ5TÔÔ%•õ4ä4„õBçVæ—VTf÷&ÖG46÷VçGÒVæ—VRf÷&ÖG2‚G´4DÄôuõ5TÔÔ%•õ4ä4„õBæ6öçfW'F–&ÆU6÷W&6Tf÷&ÖG46÷VçGÒ7W÷'FVB6÷W&6Rf÷&ÖG27&÷726FVv÷&–W2’æÀ¢ÒÀ¢&Æös¢°¢F—FÆS¢tf÷&ÖB6öçfW'6–öâwV–FW2bFV6†æ–6Â&ÆörÂ6öçfW'B'—FW2rÀ¢FW67&—F–öã ¢u&7F–6Âf–ÆRÖf÷&ÖBwV–FW26÷fW&–ær6ö×F–&–Æ—G’Â6öçfW'6–öâG&FRÖöfg2ÂæBv÷&¶fÆ÷w2f÷"7W÷'FVBf÷&ÖG2ârÀ¢ƒ¢tf÷&ÖB6öçfW'6–öâwV–FW2bFV6†æ–6Â&ÆörrÀ¢†W&ôÆVC ¢u&7F–6Âf÷&ÖB6ö×&—6öç2ÂVæ6öF–ærG&FRÖöfg2ÂæB7FWÖ'’×7FWv÷&¶fÆ÷w2f÷"7W÷'FVB6öçfW'6–öâ&÷WFW2ârÀ¢ÒÀ¢&—f7“¢°¢F—FÆS¢u&—f7’öÆ–7’Â6öçfW'B'—FW2rÀ¢FW67&—F–öã ¢tÆV&âv†Vâf–ÆW2&R&ö6W76VB–â–÷W"'&÷w6W"Âv†VââWÆöB&WV—&W2&÷fÂÂæB†÷rFV×÷&'’6W'fW"f–ÆW2æB’F÷væÆöBÆ–æ·2&R†æFÆVBârÀ¢ƒ¢u&—f7’öÆ–7’rÀ¢†W&ôÆVC ¢tÆV&â†÷r'&÷w6W"&ö6W76–ærÂ&÷fVB6W'fW"¦ö'2ÂFV×÷&'’f–ÆR6ÆVçWÂæB’F÷væÆöBÖÆ–æ²W‡—'’v÷&²ârÀ¢ÒÀ¢FW&×3¢°¢F—FÆS¢uFW&×2öb6W'f–6RÂ6öçfW'B'—FW2rÀ¢FW67&—F–öã ¢uW6vRFW&×2Â6öæf–wW&&ÆRWÆöB6—¦RÆ–Ö—G2æBWFöÖF–2f–ÆR&WFVçF–öâÂÇW2$U5B’'VÆW2f÷"6öçfW'B'—FW2ârÀ¢ƒ¢uFW&×2öb6W'f–6RrÀ¢†W&ôÆVC ¢uW6vR'VÆW2ÂWÆöB6—¦R&÷VæF&–W2ÂWFöÖF–2f–ÆR×&WFVçF–öâ6WGF–æw2ÂæB$U5Bc"¦ö'2’wV–FVÆ–æW2f÷"6öçfW'B'—FW2ârÀ¢ÒÀ¢6öö¶–W3¢°¢F—FÆS¢t6öö¶–Rb&—f7’&VfW&Væ6W2Â6öçfW'B'—FW2rÀ¢FW67&—F–öã ¢u&Wf–WrW76VçF–Â'&÷w6W"7F÷&vRæBF†R6öö¶–W2F†BF†—&B×'G’GfW'F—6–ær&÷f–FW'2Ö’W6Rv†VâG2&RVæ&ÆVBârÀ¢ƒ¢t6öö¶–Rb&—f7’&VfW&Væ6W2rÀ¢†W&ôÆVC ¢u&Wf–Wr†÷r6öçfW'B'—FW2W6W2'&÷w6W"7F÷&vRæBv†BFòW‡V7Bg&öÒF†—&B×'G’GfW'F—6–ær6öö¶–W2v†VâG2&RVæ&ÆVBârÀ¢ÒÀ¢FÖ6¢°¢F—FÆS¢tDÔ4b6÷—&–v‡BöÆ–7’Â6öçfW'B'—FW2rÀ¢FW67&—F–öã ¢t6÷—&–v‡B6ö×Æ–æ6Ræ÷F–6RÂDÔ4F¶VF÷vâ–ç7G'V7F–öç2ÂæB–æf÷&ÖF–öâ&÷WBWFöÖF–2f–ÆR6ÆVçWf÷"6öçfW'B'—FW2ârÀ¢ƒ¢tDÔ4b6÷—&–v‡BöÆ–7’rÀ¢†W&ôÆVC ¢t6÷—&–v‡B6ö×Æ–æ6Ræ÷F–6RÂDÔ4F¶VF÷vâ&ö6VGW&W2ÂæB–æf÷&ÖF–öâ&÷WBWFöÖF–2f–ÆR6ÆVçWârÀ¢ÒÀ¢–×&–çC¢°¢F—FÆS¢t–×&–çBb÷W&F÷"æ÷F–6RÂ6öçfW'B'—FW2rÀ¢FW67&—F–öã ¢t–æFWVæFVçB÷W&F÷"F—66Æ÷7W&RÂ÷VâÖVæv–æR6W'f–6R66÷RÂæB7W÷'B6öçF7BFWF–Ç2f÷"6öçfW'B'—FW2‡wwræ6öçfW'F"æ6öÒ’ârÀ¢ƒ¢t–×&–çBb–æFWVæFVçB÷W&F÷"æ÷F–6RrÀ¢†W&ôÆVC ¢t–æFWVæFVçB÷W&F÷"F—66Æ÷7W&RÂFöÖ–â÷væW'6†—ÂæB7W÷'B6öçF7BFWF–Ç2f÷"6öçfW'B'—FW2‡wwræ6öçfW'F"æ6öÒ’ârÀ¢ÒÀ¢6öçF7C¢°¢F—FÆS¢t6öçF7B7W÷'BÂ6öçfW'B'—FW2rÀ¢FW67&—F–öã ¢u&V6‚6öçfW'B'—FW27W÷'BB7W÷'D6öçfW'F"æ6öÒ÷"W6RF†RöæÆ–æR6öçF7Bf÷&Òv†VâVÖ–ÂFVÆ—fW'’—26öæf–wW&VBârÀ¢ƒ¢t6öçF7B7W÷'BrÀ¢†W&ôÆVC ¢u7V&Ö—B'Vr&W÷'G2Â6öçfW'6–öâVW7F–öç2Â’–çV—&–W2Â÷"6÷—&–v‡Bæ÷F–6W2F—&V7FÇ’Fò6öçfW'B'—FW27W÷'BârÀ¢ÒÀ¢7FGW3¢°¢F—FÆS¢t6öçfW'6–öâVæv–æR7FGW2Â6öçfW'B'—FW2rÀ¢FW67&—F–öã ¢t6†V6²F†RÆ—fR’†VÇF‚VæGö–çBæB'VçF–ÖR&ö&W2f÷"df×VræB6†'ÂÇW26öæf–wW&F–öâ7FGW2f÷"÷F†W"6öçfW'6–öâFWVæFVæ6–W2ârÀ¢ƒ¢t6öçfW'6–öâVæv–æR7FGW2rÀ¢†W&ôÆVC ¢u6VRÆ—fR'VçF–ÖR6†V6·26W&FVÇ’g&öÒ6öæf–wW&VBÆ–'&&–W2âfW&–g’7W÷'Bf÷"7V6–f–2f–ÆR—"v—F‚6öçfW'6–öâFW7BârÀ¢ÒÀ¢Æöv–ã¢°¢F—FÆS¢u6–vâ–âFò66÷VçBÂ6öçfW'B'—FW2rÀ¢FW67&—F–öã ¢u6–vâ–âFòÖævRFWf–6RÖöæÇ’6öçfW'6–öâ&W6WG2æBW6R÷F–öæÂ6W'fW"×6–FR’æBvV&†öö²FööÇ2âW'6öæÂ6öçfW'6–öâ†—7F÷'’—2æ÷B7F÷&VBârÀ¢ƒ¢u6–vâ–âFò6öçfW'B'—FW2rÀ¢†W&ôÆVC ¢u6–vâ–âFò66W72&W6WG26fVB–âF†—2'&÷w6W"æB÷F–öæÂ’æBvV&†öö²FööÇ2ârÀ¢ÒÀ¢&Vv—7FW#¢°¢F—FÆS¢t7&VFRg&VR66÷VçBÂ6öçfW'B'—FW2rÀ¢FW67&—F–öã ¢t7&VFRg&VR6öçfW'B'—FW266÷VçBFòW6RFWf–6RÖöæÇ’&W6WG2æB÷F–öæÂ6W'fW"×6–FR’æBvV&†öö²FööÇ2âW'6öæÂ6öçfW'6–öâ†—7F÷'’—2æ÷B7F÷&VBârÀ¢ƒ¢t7&VFRg&VR6öçfW'B'—FW266÷VçBrÀ¢†W&ôÆVC ¢t7&VFRg&VR66÷VçBFòW6RÆö6Â6öçfW'6–öâ6†÷'F7WG2æB÷F–öæÂ’æBvV&†öö²fVGW&W2ârÀ¢ÒÀ¢fW&–g”VÖ–Ã¢°¢F—FÆS¢ufW&–g’–÷W"VÖ–ÂÂ6öçfW'B'—FW2rÀ¢FW67&—F–öã ¢t6öæf—&Ò–÷W"VÖ–ÂFG&W72W6–ærF†RfW&–f–6F–öâÆ–æ²÷"bÖF–v—B6öFR6VçBFò–÷W"–æ&÷‚&Vf÷&R÷Væ–ær–÷W"g&VR6öçfW'B'—FW2F6†&ö&BârÀ¢ƒ¢ufW&–g’–÷W"VÖ–ÂFG&W72rÀ¢†W&ôÆVC ¢t6öæf—&Ò–÷W"bÖF–v—BfW&–f–6F–öâ6öFR÷"VÖ–ÂÆ–æ²Fò7F—fFR–÷W"g&VR6öçfW'B'—FW2F6†&ö&BârÀ¢ÒÀ¢F6†&ö&C¢°¢F—FÆS¢t66÷VçBF6†&ö&BÂ6öçfW'B'—FW2rÀ¢FW67&—F–öã ¢tÖævR66÷VçB6WGF–æw2Â’7&VFVçF–Ç2Â6fVB&VfW&Væ6W2ÂæBf–Æ&ÆRFWfVÆ÷W"fVGW&W2g&öÒ–÷W"6öçfW'B'—FW2v÷&·76RârÀ¢ƒ¢uv÷&·76R66÷VçBF6†&ö&BrÀ¢†W&ôÆVC ¢t–ç7V7B–÷W"&V6VçB6öçfW'6–öâ†—7F÷'’Â6fVBf÷&ÖB&W6WG2ÂvV&†öö²VæGö–çG2ÂæBv÷&·76R’¶W—2ârÀ¢ÒÀ¢FÖ–ã¢°¢F—FÆS¢tFÖ–â6öç6öÆRÂ6öçfW'B'—FW2rÀ¢FW67&—F–öã ¢u&W7G&–7FVBÆFf÷&ÒFÖ–æ—7G&F–öâv÷&·76Rf÷"Öæv–ærW6W'2Â&öÆW2Â6öçfW'6–öâVWVW2Â7W&6RWF‚F—&V7F÷'’ÂæB'VçF–ÖRÆ–Ö—G2ârÀ¢ƒ¢uÆFf÷&ÒFÖ–â6öç6öÆRrÀ¢†W&ôÆVC ¢u&W7G&–7FVBFÖ–æ—7G&F–öâv÷&·76Rf÷"ÆFf÷&Ò÷W&F–öç2ÂW6W"F—&V7F÷'’ÖævVÖVçBÂæB'VçF–ÖRÖöæ—F÷&–ærârÀ¢ÒÀ§Ó° ¦W‡÷'B6öç7BT$Ä”5õtUôƒôÔÒ°¢r÷&–6–ærs¢”ädõõtUôÔUDç&–6–æræƒÀ¢rö&÷WBs¢”ädõõtUôÔUDæ&÷WBæƒÀ¢r÷6V7W&—G’s¢”ädõõtUôÔUDç6V7W&—G’æƒÀ¢r÷&—f7’s¢”ädõõtUôÔUDç&—f7’æƒÀ¢r÷FW&×2s¢”ädõõtUôÔUDçFW&×2æƒÀ¢rö6öö¶–W2s¢”ädõõtUôÔUDæ6öö¶–W2æƒÀ¢röFÖ6s¢”ädõõtUôÔUDæFÖ6æƒÀ¢rö6öçF7Bs¢”ädõõtUôÔUDæ6öçF7BæƒÀ¢r÷7FGW2s¢”ädõõtUôÔUDç7FGW2æƒÀ¢rö&Æörs¢”ädõõtUôÔUDæ&ÆöræƒÀ¢rö’s¢”ädõõtUôÔUDæ’æƒÀ§Ò26öç7B6F—6f–W2&V6÷&CÇ7G&–ærÂ7G&–æsã° ¦W‡÷'BgVæ7F–öâvWD–æfõvTÖWF‡vS¢–æfõ&÷WFU6ÇVrÂ•vSó¢•vU&÷WFTÖWF“¢–æfõvTÖWF°¢–b†•vR’°¢&WGW&â°¢F—FÆS¢•vRçF—FÆRÀ¢FW67&—F–öã¢•vRæFW67&—F–öâÀ¢ƒ¢•vRæƒÀ¢†W&ôÆVC¢•vRæ†W&ôÆVBÀ¢Ó°¢Ğ¢&WGW&â”ädõõtUôÔUD·vUÓ°§Ğ ¦W‡÷'B6öç7B”ädõõ$õUDUõD…3¢&V6÷&CÄ–æfõ&÷WFU6ÇVrÂ7G&–æsâÒ°¢&–6–æs¢r÷&–6–ærrÀ¢6V7W&—G“¢r÷6V7W&—G’rÀ¢“¢rö—2öf–ÆRÖ6öçfW'6–öârÀ¢&÷WC¢rö&÷WBrÀ¢&Æös¢rö&ÆörrÀ¢&—f7“¢r÷&—f7’rÀ¢FW&×3¢r÷FW&×2rÀ¢6öö¶–W3¢rö6öö¶–W2rÀ¢FÖ6¢röFÖ6rÀ¢–×&–çC¢rö&÷WB6–×&–çBrÀ¢6öçF7C¢rö6öçF7BrÀ¢7FGW3¢r÷7FGW2rÀ¢Æöv–ã¢röÆöv–ârÀ¢&Vv—7FW#¢r÷&Vv—7FW"rÀ¢fW&–g”VÖ–Ã¢r÷fW&–g’ÖVÖ–ÂrÀ¢F6†&ö&C¢röF6†&ö&BrÀ¢FÖ–ã¢röFÖ–ârÀ§Ó° ¦W‡÷'BG—R&W6öÇfVD&÷WFRĞ¢Â²¶–æC¢v†öÖRs²Fƒ¢ròs²FVfVÇDg&öÓ¢tDô5‚s²FVfVÇEFó¢uDbs²—4fÆÆ&6³ó¢&ööÆVã²6V&6…VW'“ó¢7G&–ærĞ¢Â²¶–æC¢w—"s²Fƒ¢7G&–æs²g&öÓ¢7G&–æs²Fó¢7G&–æs²g&öÔVçG'“ó¢f÷&ÖDVçG'“²FôVçG'“ó¢f÷&ÖDVçG'“²F—&V7E7W÷'FVCó¢&ööÆVâĞ¢Â²¶–æC¢vf÷&ÖBs²Fƒ¢7G&–æs²W‡C¢7G&–æs²VçG'“¢f÷&ÖDVçG'“²FVfVÇDg&öÓ¢7G&–æs²FVfVÇEFó¢7G&–ærĞ¢Â²¶–æC¢v6FVv÷'’s²Fƒ¢7G&–æs²6FVv÷'“¢6FVv÷'•&÷WFTÖWF²FVfVÇDg&öÓ¢7G&–æs²FVfVÇEFó¢7G&–ærĞ¢Â²¶–æC¢wFööÂs²Fƒ¢7G&–æs²FööÃ¢FööÅ&÷WFTÖWF²FVfVÇDg&öÓ¢7G&–æs²FVfVÇEFó¢7G&–ærĞ¢Â°¢¶–æC¢v–æfòs°¢Fƒ¢7G&–æs°¢vS¢–æfõ&÷WFU6ÇVs°¢ÖöFÃó¢7F—fTÖöFÅG—S°¢67&öÆÅF&vWCó¢7G&–æs°¢•vSó¢•vU&÷WFTÖWF°¢Ğ¢Â²¶–æC¢v&Æöt'F–6ÆRs²Fƒ¢7G&–æs²'F–6ÆT–C¢7G&–æs²'F–6ÆS¢&Æöu÷7C²vS¢v&ÆörrĞ¢Â²¶–æC¢v&Æöu—$'F–6ÆRs²Fƒ¢7G&–æs²g&öÓ¢7G&–æs²Fó¢7G&–æs²vS¢v&ÆörrÓ° ¦W‡÷'B–çFW&f6R6Vô†÷uFõ7FW°¢æÖS¢7G&–æs°¢FW‡C¢7G&–æs°§Ğ ¦W‡÷'B–çFW&f6R6Vôf—FVÒ°¢VW7F–öã¢7G&–æs°¢ç7vW#¢7G&–æs°§Ğ ¦W‡÷'BgVæ7F–öâfÆ–FFT§6öäÆB†ö&£¢Væ¶æ÷vâ“¢&ööÆVâ°¢–b‚ö&¢ÇÂG—Vöbö&¢ÓÒvö&¦V7BrÇÂ'&’æ—4'&’†ö&¢’’°¢6öç6öÆRæW'&÷"‚t¥4ôâÔÄBfÆ–FF–öâf–ÆVC¢ö&¦V7B—2çVÆÂÂâ'&’Â÷"æ÷Bâö&¦V7BrÂö&¢“°¢&WGW&âfÇ6S°¢Ğ ¢6öç7B&V6÷&BÒö&¢2&V6÷&CÇ7G&–ærÂVæ¶æ÷vãã°¢6öç7B6öçFW‡BÒ&V6÷&E²t6öçFW‡BuÓ°¢6öç7B66†VÖG—RÒ&V6÷&E²tG—RuÓ°¢–b€¢G—Vöb6öçFW‡BÓÒw7G&–ærrÇÀ¢6öçFW‡BçG&–Ò‚’æÆVæwF‚ÓÓÒÇÀ¢G—Vöb66†VÖG—RÓÒw7G&–ærrÇÀ¢66†VÖG—RçG&–Ò‚’æÆVæwF‚ÓÓÒ ¢’°¢6öç6öÆRæW'&÷"‚t¥4ôâÔÄBfÆ–FF–öâf–ÆVC¢Ö—76–ær6öçFW‡B÷"G—RrÂö&¢“°¢&WGW&âfÇ6S°¢Ğ ¢–b‡66†VÖG—RÓÓÒtdvRr’°¢6öç7BÖ–äVçF—G’Ò&V6÷&E²vÖ–äVçF—G’uÓ°¢–b‚'&’æ—4'&’†Ö–äVçF—G’’ÇÂÖ–äVçF—G’æÆVæwF‚ÓÓÒ’°¢6öç6öÆRæW'&÷"‚tdvR¥4ôâÔÄBfÆ–FF–öâf–ÆVC¢Ö–äVçF—G’'&’—2Ö—76–ær÷"V×G’rÂö&¢“°¢&WGW&âfÇ6S°¢Ğ¢f÷"†6öç7BöbÖ–äVçF—G’’°¢–b‚ÇÂG—VöbÓÒvö&¦V7BrÇÂ'&’æ—4'&’‡’’°¢6öç6öÆRæW'&÷"‚tdvR¥4ôâÔÄBfÆ–FF–öâf–ÆVC¢–çfÆ–BVW7F–öâVçF—G’rÂ“°¢&WGW&âfÇ6S°¢Ğ¢6öç7B&V2Ò2&V6÷&CÇ7G&–ærÂVæ¶æ÷vãã°¢–b€¢&V5²tG—RuÒÓÒuVW7F–öârÇÀ¢G—Vöb&V5²væÖRuÒÓÒw7G&–ærrÇÀ¢&V5²væÖRuÒçG&–Ò‚’æÆVæwF‚ÓÓÒÇÀ¢ö&¦V7Bç&÷F÷G—Ræ†4÷vå&÷W'G’æ6ÆÂ‡&V2Âv66WFVDç7vW"r¢’°¢6öç6öÆRæW'&÷"‚tdvR¥4ôâÔÄBfÆ–FF–öâf–ÆVC¢–çfÆ–BVW7F–öâVçF—G’rÂ“°¢&WGW&âfÇ6S°¢Ğ¢6öç7Bç2Ò&V5²v66WFVDç7vW"uÓ°¢–b‚ç2ÇÂG—Vöbç2ÓÒvö&¦V7BrÇÂ'&’æ—4'&’†ç2’’°¢6öç6öÆRæW'&÷"‚tdvR¥4ôâÔÄBfÆ–FF–öâf–ÆVC¢–çfÆ–Bç7vW"VçF—G’rÂç2“°¢&WGW&âfÇ6S°¢Ğ¢6öç7Bç5&V2Òç22&V6÷&CÇ7G&–ærÂVæ¶æ÷vãã°¢–b€¢ç5&V5²tG—RuÒÓÒtç7vW"rÇÀ¢G—Vöbç5&V5²wFW‡BuÒÓÒw7G&–ærrÇÀ¢ç5&V5²wFW‡BuÒçG&–Ò‚’æÆVæwF‚ÓÓÒ ¢’°¢6öç6öÆRæW'&÷"‚tdvR¥4ôâÔÄBfÆ–FF–öâf–ÆVC¢–çfÆ–Bç7vW"VçF—G’rÂç2“°¢&WGW&âfÇ6S°¢Ğ¢Ğ¢ÒVÇ6R–b‡66†VÖG—RÓÓÒt'&VF7'VÖ$Æ—7Br’°¢–b‚'&’æ—4'&’‡&V6÷&E²v—FVÔÆ—7DVÆVÖVçBuÒ’ÇÂ&V6÷&E²v—FVÔÆ—7DVÆVÖVçBuÒæÆVæwF‚ÓÓÒ’°¢6öç6öÆRæW'&÷"‚t'&VF7'VÖ$Æ—7B¥4ôâÔÄBfÆ–FF–öâf–ÆVC¢—FVÔÆ—7DVÆVÖVçB'&’—2Ö—76–ær÷"V×G’rÂö&¢“°¢&WGW&âfÇ6S°¢Ğ¢ÒVÇ6R–b‡66†VÖG—RÓÓÒt†÷uFòr’°¢–b€¢G—Vöb&V6÷&E²væÖRuÒÓÒw7G&–ærrÇÀ¢&V6÷&E²væÖRuÒçG&–Ò‚’æÆVæwF‚ÓÓÒÇÀ¢'&’æ—4'&’‡&V6÷&E²w7FWuÒ’ÇÀ¢&V6÷&E²w7FWuÒæÆVæwF‚ÓÓÒ ¢’°¢6öç6öÆRæW'&÷"‚t†÷uFò¥4ôâÔÄBfÆ–FF–öâf–ÆVC¢Ö—76–æræÖR÷"æöâÖV×G’7FW'&’rÂö&¢“°¢&WGW&âfÇ6S°¢Ğ¢ÒVÇ6R–b‡66†VÖG—RÓÓÒt&Æöu÷7F–ærr’°¢–b‡G—Vöb&V6÷&E²v†VFÆ–æRuÒÓÒw7G&–ærrÇÂ&V6÷&E²v†VFÆ–æRuÒçG&–Ò‚’æÆVæwF‚ÓÓÒ’°¢6öç6öÆRæW'&÷"‚t&Æöu÷7F–ær¥4ôâÔÄBfÆ–FF–öâf–ÆVC¢Ö—76–ær†VFÆ–æRrÂö&¢“°¢&WGW&âfÇ6S°¢Ğ¢ÒVÇ6R–b€¢66†VÖG—RÓÓÒuvV$Æ–6F–öârÇÀ¢66†VÖG—RÓÓÒt÷&væ—¦F–öârÇÀ¢66†VÖG—RÓÓÒuvV%6—FRrÇÀ¢66†VÖG—RÓÓÒt—FVÔÆ—7BrÇÀ¢66†VÖG—RÓÓÒuvV%vRrÇÀ¢66†VÖG—RÓÓÒt&÷WEvRrÇÀ¢66†VÖG—RÓÓÒt6öçF7EvRp¢’°¢–b‡G—Vöb&V6÷&E²væÖRuÒÓÒw7G&–ærrÇÂ&V6÷&E²væÖRuÒçG&–Ò‚’æÆVæwF‚ÓÓÒ’°¢6öç6öÆRæW'&÷"†G·66†VÖG—WÒ¥4ôâÔÄBfÆ–FF–öâf–ÆVC¢Ö—76–æræÖVÂö&¢“°¢&WGW&âfÇ6S°¢Ğ¢Ğ ¢&WGW&âG'VS°§Ğ ¦W‡÷'BgVæ7F–öâ'V–ÆDfvT§6öäÆB†f—FV×3¢6Vôf—FVÕµÒ“¢&V6÷&CÇ7G&–ærÂVæ¶æ÷vãâÂçVÆÂ°¢–b‚f—FV×2ÇÂf—FV×2æÆVæwF‚ÓÓÒ’°¢&WGW&âçVÆÃ°¢Ğ¢6öç7Bö&¢Ò°¢t6öçFW‡Bs¢v‡GG3¢ò÷66†VÖæ÷&rrÀ¢tG—Rs¢tdvRrÀ¢Ö–äVçF—G“¢f—FV×2æÖ‚†—FVÒ’Óâ‡°¢tG—Rs¢uVW7F–öârÀ¢æÖS¢—FVÒçVW7F–öâÀ¢66WFVDç7vW#¢°¢tG—Rs¢tç7vW"rÀ¢FW‡C¢—FVÒæç7vW"À¢ÒÀ¢Ò’’À¢Ó°¢–b‚fÆ–FFT§6öäÆB†ö&¢’’°¢&WGW&âçVÆÃ°¢Ğ¢&WGW&âö&£°§Ğ ¦W‡÷'B–çFW&f6R6VôÖWFFF°¢F—FÆS¢7G&–æs°¢FW67&—F–öã¢7G&–æs°¢6æöæ–6ÅW&Ã¢7G&–æs°¢öuF—FÆS¢7G&–æs°¢ötFW67&—F–öã¢7G&–æs°¢öuW&Ã¢7G&–æs°¢öuG—S¢wvV'6—FRrÂv'F–6ÆRs°¢öt–ÖvUW&Ãó¢7G&–æs°¢öu6—FTæÖS¢7G&–æs°¢Gv—GFW$6&C¢w7VÖÖ'•öÆ&vUö–ÖvRs°¢Gv—GFW%F—FÆS¢7G&–æs°¢Gv—GFW$FW67&—F–öã¢7G&–æs°¢¶W—v÷&G3ó¢7G&–æuµÓ°¢ƒ¢7G&–æs°¢†W&ôÆVC¢7G&–æs°¢†÷uFõF—FÆS¢7G&–æs°¢†÷uFõ7FW3¢6Vô†÷uFõ7FWµÓ°¢fF—FÆS¢7G&–æs°¢f—FV×3¢6Vôf—FVÕµÓ°¢§6öäÆC¢'&“Å&V6÷&CÇ7G&–ærÂVæ¶æ÷vããã°¢&ö&÷G3ó¢7G&–æs°§Ğ ¦W‡÷'BgVæ7F–öâvWD6FVv÷'•6ÇVr†–C¢f÷&ÖD6FVv÷'”–B“¢7G&–ær°¢&WGW&â4DTtõ%•ô4ôådU%DU%õ$õUDU2æf–æB‚†2’Óâ2æ–BÓÓÒ–B“òç6ÇVróòvFö7VÖVçBÖ6öçfW'FW"s°§Ğ ¦W‡÷'BgVæ7F–öâvWD6FVv÷'•&÷WFTÖWF†–C¢f÷&ÖD6FVv÷'”–B“¢6FVv÷'•&÷WFTÖWF°¢&WGW&â4DTtõ%•ô4ôådU%DU%õ$õUDU2æf–æB‚†2’Óâ2æ–BÓÓÒ–B’óò4DTtõ%•ô4ôådU%DU%õ$õUDU5³Ó°§Ğ ¦W‡÷'BgVæ7F–öâvWDf÷&ÖEF‚†W‡C¢7G&–ær“¢7G&–ær°¢&WGW&âòG¶æ÷&ÖÆ—¦TW‡FVç6–öâ†W‡B’çFôÆ÷vW$66R‚—ÒÖ6öçfW'FW&°§Ğ ¦W‡÷'BgVæ7F–öâvWE—%F‚†g&öÓ¢7G&–ærÂFó¢7G&–ær“¢7G&–ær°¢&WGW&âòG¶æ÷&ÖÆ—¦TW‡FVç6–öâ†g&öÒ’çFôÆ÷vW$66R‚—Ò×FòÒG¶æ÷&ÖÆ—¦TW‡FVç6–öâ‡Fò’çFôÆ÷vW$66R‚—Ö°§Ğ ¦W‡÷'BgVæ7F–öâ&W6öÇfT&÷WFR‡F†æÖS¢7G&–ærÂ6V&6‚ÒrrÂ†6‚Òrr“¢&W6öÇfVD&÷WFR°¢ÆWB6V&6…VW'’Òrs°¢G'’°¢6öç7B&×2ÒæWrU$Å6V&6…&×2‡6V&6‚“°¢6öç7Bg&öÒÒ&×2ævWB‚vg&öÒr“°¢6öç7BFòÒ&×2ævWB‚wFòr“°¢6V&6…VW'’Ò‡&×2ævWB‚wr’ÇÂrr’çG&–Ò‚“°¢–b‡g&öÒbbFò’°¢6öç7Bg&öÒÒæ÷&ÖÆ—¦TW‡FVç6–öâ‡g&öÒ“°¢6öç7BFòÒæ÷&ÖÆ—¦TW‡FVç6–öâ‡Fò“°¢–b†—46öçfW'6–öå7W÷'FVB†g&öÒÂFò’’°¢&WGW&â°¢¶–æC¢w—"rÀ¢Fƒ¢vWE—%F‚†g&öÒÂFò’À¢g&öÒÀ¢FòÀ¢g&öÔVçG'“¢vWE&W6öÇfVDf÷&ÖDVçG'’†g&öÒ’À¢FôVçG'“¢vWE&W6öÇfVDf÷&ÖDVçG'’‡Fò’À¢F—&V7E7W÷'FVC¢G'VRÀ¢Ó°¢Ğ¢Ğ¢Ò6F6‚°¢òò–væ÷&RÖÆf÷&ÖVBVW'’7G&–æw0¢Ğ ¢6öç7B&t†6„g&öÕF‚ÒF†æÖRæ–æ6ÇVFW2‚r2r’òF†æÖRç6Æ–6R‡F†æÖRæ–æFW„öb‚r2r’’¢rs°¢6öç7B6ÆVä†6‚Ò††6‚ÇÂ&t†6„g&öÕF‚’ç&WÆ6R‚õâ2òÂrr’çG&–Ò‚’çFôÆ÷vW$66R‚“°¢6öç7B6ÆVâÒF†æÖRç7Æ—B‚sòr•³Òç7Æ—B‚r2r•³Òç&WÆ6R‚õÂò²BòÂrr’ÇÂròs°¢6öç7BÆ÷vW"Ò6ÆVâçFôÆ÷vW$66R‚“° ¢–b†Æ÷vW"ÓÓÒròr’°¢&WGW&â°¢¶–æC¢v†öÖRrÀ¢Fƒ¢ròrÀ¢FVfVÇDg&öÓ¢tDô5‚rÀ¢FVfVÇEFó¢uDbrÀ¢âââ‡6V&6…VW'’ò²6V&6…VW'’Ò¢·Ò’À¢Ó°¢Ğ ¢òòFVF–6FVBFööÂvW2‚÷6fR×vV'6—FR×FbÂö6ö×&W72×FbÂö6ö×&W72×ærÂâââ¢6öç7BFööÄÖF6‚ÒDôôÅõ$õUDU2æf–æB‚‡B’ÓâBçF‚ÓÓÒÆ÷vW"“°¢–b‡FööÄÖF6‚’°¢&WGW&â°¢¶–æC¢wFööÂrÀ¢Fƒ¢FööÄÖF6‚çF‚À¢FööÃ¢FööÄÖF6‚À¢FVfVÇDg&öÓ¢FööÄÖF6‚æFVfVÇDg&öÒÀ¢FVfVÇEFó¢FööÄÖF6‚æFVfVÇEFòÀ¢Ó°¢Ğ ¢òòFVF–6FVB’Â–çFVw&F–öâÂæBFö72&÷WFW2‚ö—2ò¢Âö–çFVw&F–öç2ÂöÖ7×6W'fW"ÂöFö72¢Âö¦ö"Ö'V–ÆFW"¢6öç7B”ÖF6‚Ò•õtUõ$õUDU2æf–æB‚†’ÓâçF‚ÓÓÒÆ÷vW"“°¢–b†”ÖF6‚’°¢&WGW&â°¢¶–æC¢v–æfòrÀ¢Fƒ¢”ÖF6‚çF‚À¢vS¢v’rÀ¢ÖöFÃ¢v’rÀ¢•vS¢”ÖF6‚À¢Ó°¢Ğ ¢òò—"&÷WFS¢ó¦g&öÒ×FòÓ§Fò÷"ö6öçfW'Bó¦g&öÒ×FòÓ§Fğ¢6öç7B—$ÖF6‚ÒÆ÷vW"æÖF6‚‚õâƒó¥Âö6öçfW'B“õÂò…¶×£Ó•Ò²ƒó¥Âå¶×£Ó•Ò²’¢’×FòÒ…¶×£Ó•Ò²ƒó¥Âå¶×£Ó•Ò²’¢’Bò“°¢–b‡—$ÖF6‚’°¢6öç7Bg&öÒÒæ÷&ÖÆ—¦TW‡FVç6–öâ‡—$ÖF6…³Ò“°¢6öç7BFòÒæ÷&ÖÆ—¦TW‡FVç6–öâ‡—$ÖF6…³%Ò“°¢6öç7Bg&öÔVçG'’ÒvWE&W6öÇfVDf÷&ÖDVçG'’†g&öÒ“°¢6öç7BFôVçG'’ÒvWE&W6öÇfVDf÷&ÖDVçG'’‡Fò“°¢6öç7BF—&V7E7W÷'FVBÒ—46öçfW'6–öå7W÷'FVB†g&öÒÂFò“°¢–b†g&öÒÓÒFòbb‚†g&öÔVçG'’bbFôVçG'’’ÇÂF—&V7E7W÷'FVB’’°¢&WGW&â°¢¶–æC¢w—"rÀ¢Fƒ¢vWE—%F‚†g&öÒÂFò’À¢g&öÒÀ¢FòÀ¢g&öÔVçG'’À¢FôVçG'’À¢F—&V7E7W÷'FVBÀ¢Ó°¢Ğ¢Ğ ¢òò6FVv÷'’6öçfW'FW"&÷WFS¢öFö7VÖVçBÖ6öçfW'FW"Âö–ÖvRÖ6öçfW'FW"Âââà¢6öç7B6ÇVrÒÆ÷vW"ç&WÆ6R‚õåÂòòÂrr“°¢6öç7B6BÒ4DTtõ%•ô4ôådU%DU%õ$õUDU2æf–æB‚†2’Óâ2ç6ÇVrÓÓÒ6ÇVr“°¢–b†6B’°¢&WGW&â°¢¶–æC¢v6FVv÷'’rÀ¢Fƒ¢òG¶6Bç6ÇVwÖÀ¢6FVv÷'“¢6BÀ¢FVfVÇDg&öÓ¢6BæFVfVÇDg&öÒÀ¢FVfVÇEFó¢6BæFVfVÇEFòÀ¢Ó°¢Ğ ¢òòÆ–2&÷WFR÷FòÖ×B&W6öÇf–ærFò6æöæ–6Âö×BÖ6öçfW'FW"v—F‚ÔõbÓâÕB&R×6VÆV7FV@¢–b†Æ÷vW"ÓÓÒr÷FòÖ×Br’°¢6öç7B×DVçG'’ÒvWE&W6öÇfVDf÷&ÖDVçG'’‚tÕBr“°¢–b†×DVçG'’’°¢&WGW&â°¢¶–æC¢vf÷&ÖBrÀ¢Fƒ¢rö×BÖ6öçfW'FW"rÀ¢W‡C¢tÕBrÀ¢VçG'“¢×DVçG'’À¢FVfVÇDg&öÓ¢tÔõbrÀ¢FVfVÇEFó¢tÕBrÀ¢Ó°¢Ğ¢Ğ ¢òò6–ævÆRf÷&ÖB6öçfW'FW"&÷WFS¢÷FbÖ6öçfW'FW"ÂöFö7‚Ö6öçfW'FW"Â÷GFbÖ6öçfW'FW"Âââà¢6öç7Bf×DÖF6‚Ò6ÇVræÖF6‚‚õâ…¶×£Ó•Ò²ƒó¥Âå¶×£Ó•Ò²’¢’Ö6öçfW'FW"Bò“°¢–b†f×DÖF6‚’°¢6öç7BW‡BÒæ÷&ÖÆ—¦TW‡FVç6–öâ†f×DÖF6…³Ò“°¢6öç7BVçG'’ÒvWE&W6öÇfVDf÷&ÖDVçG'’†W‡B“°¢–b†VçG'’’°¢6öç7BFVfVÇDg&öÒÒVçG'’çF&vWG2æÆVæwF‚âòVçG'’æW‡B¢tDô5‚s°¢6öç7BFVfVÇEFòÒVçG'’çF&vWG2æÆVæwF‚âòvWDFVfVÇEF&vWDf÷%6÷W&6R†VçG'’æW‡B’¢uDbs°¢&WGW&â°¢¶–æC¢vf÷&ÖBrÀ¢Fƒ¢vWDf÷&ÖEF‚†VçG'’æW‡B’À¢W‡C¢VçG'’æW‡BÀ¢VçG'’À¢FVfVÇDg&öÒÀ¢FVfVÇEFòÀ¢Ó°¢Ğ¢Ğ ¢òò–æfòbV&Æ–2WF–Æ—G’F‡0¢–b†Æ÷vW"ÓÓÒr÷&–6–ærr’&WGW&â²¶–æC¢v–æfòrÂFƒ¢r÷&–6–ærrÂvS¢w&–6–ærrÓ°¢–b†Æ÷vW"ÓÓÒr÷6V7W&—G’r’&WGW&â²¶–æC¢v–æfòrÂFƒ¢r÷6V7W&—G’rÂvS¢w6V7W&—G’rÓ°¢–b†Æ÷vW"ÓÓÒrö’r’°¢&WGW&â²¶–æC¢v–æfòrÂFƒ¢rö—2öf–ÆRÖ6öçfW'6–öârÂvS¢v’rÂ•vS¢•õtUõ$õUDU5³ÒÓ°¢Ğ¢–b†Æ÷vW"ÓÓÒrö&÷WBrÇÂÆ÷vW"ÓÓÒrö&÷WB×W2r’°¢–b†6ÆVä†6‚ÓÓÒv–×&–çBr’°¢&WGW&â²¶–æC¢v–æfòrÂFƒ¢rö&÷WB6–×&–çBrÂvS¢v–×&–çBrÂ67&öÆÅF&vWC¢v–×&–çBrÓ°¢Ğ¢&WGW&â²¶–æC¢v–æfòrÂFƒ¢rö&÷WBrÂvS¢v&÷WBrÓ°¢Ğ¢–b†Æ÷vW"ÓÓÒrö–×&–çBr’°¢&WGW&â²¶–æC¢v–æfòrÂFƒ¢rö–×&–çBrÂvS¢v–×&–çBrÂ67&öÆÅF&vWC¢v–×&–çBrÓ°¢Ğ¢–b†Æ÷vW"ÓÓÒrö&Æörr’&WGW&â²¶–æC¢v–æfòrÂFƒ¢rö&ÆörrÂvS¢v&ÆörrÓ°¢–b†Æ÷vW"ç7F'G5v—F‚‚rö&Æöròr’’°¢6öç7B6ÇVrÒÆ÷vW"ç6Æ–6Rƒb’ç7Æ—B‚ròr•³ÓòçG&–Ò‚“°¢6öç7B'F–6ÆRÒ$Äôuõõ5E2æf–æB‚‡’Óâæ–BÓÓÒ6ÇVrÇÂç6ÇVrÓÓÒ6ÇVr“°¢–b†'F–6ÆR’°¢&WGW&â²¶–æC¢v&Æöt'F–6ÆRrÂFƒ¢ö&ÆöròG¶'F–6ÆRæ–GÖÂ'F–6ÆT–C¢'F–6ÆRæ–BÂ'F–6ÆRÂvS¢v&ÆörrÓ°¢Ğ¢6öç7B—$ÖF6‚Ò6ÇVræÖF6‚‚õâ…¶×£Ó•Ò²ƒó¥Âå¶×£Ó•Ò²’¢’×FòÒ…¶×£Ó•Ò²ƒó¥Âå¶×£Ó•Ò²’¢’Bò“°¢–b‡—$ÖF6‚’°¢6öç7Bg&öÒÒæ÷&ÖÆ—¦TW‡FVç6–öâ‡—$ÖF6…³Ò“°¢6öç7BFòÒæ÷&ÖÆ—¦TW‡FVç6–öâ‡—$ÖF6…³%Ò“°¢6öç7Bg&öÔVçG'’ÒvWE&W6öÇfVDf÷&ÖDVçG'’†g&öÒ“°¢6öç7BFôVçG'’ÒvWE&W6öÇfVDf÷&ÖDVçG'’‡Fò“°¢–b†g&öÒÓÒFòbb†—46öçfW'6–öå7W÷'FVB†g&öÒÂFò’ÇÂ†g&öÔVçG'’bbFôVçG'’’’’°¢&WGW&â°¢¶–æC¢v&Æöu—$'F–6ÆRrÀ¢Fƒ¢ö&ÆöròG¶g&öÒçFôÆ÷vW$66R‚—Ò×FòÒG·FòçFôÆ÷vW$66R‚—ÖÀ¢g&öÒÀ¢FòÀ¢vS¢v&ÆörrÀ¢Ó°¢Ğ¢Ğ¢&WGW&â²¶–æC¢v–æfòrÂFƒ¢rö&ÆörrÂvS¢v&ÆörrÓ°¢Ğ¢–b†Æ÷vW"ÓÓÒr÷&—f7’rÇÂÆ÷vW"ÓÓÒr÷&—f7’×öÆ–7’r’&WGW&â²¶–æC¢v–æfòrÂFƒ¢r÷&—f7’rÂvS¢w&—f7’rÓ°¢–b†Æ÷vW"ÓÓÒr÷FW&×2rÇÂÆ÷vW"ÓÓÒr÷FW&×2Ööb×6W'f–6Rr’&WGW&â²¶–æC¢v–æfòrÂFƒ¢r÷FW&×2rÂvS¢wFW&×2rÓ°¢–b†Æ÷vW"ÓÓÒrö6öö¶–W2rÇÂÆ÷vW"ÓÓÒrö6öö¶–R×öÆ–7’r’&WGW&â²¶–æC¢v–æfòrÂFƒ¢rö6öö¶–W2rÂvS¢v6öö¶–W2rÓ°¢–b†Æ÷vW"ÓÓÒröFÖ6rÇÂÆ÷vW"ÓÓÒrö6÷—&–v‡Br’&WGW&â²¶–æC¢v–æfòrÂFƒ¢röFÖ6rÂvS¢vFÖ6rÓ°¢–b†Æ÷vW"ÓÓÒrö6öçF7BrÇÂÆ÷vW"ÓÓÒrö6öçF7B×W2r’&WGW&â²¶–æC¢v–æfòrÂFƒ¢rö6öçF7BrÂvS¢v6öçF7BrÓ°¢–b†Æ÷vW"ÓÓÒr÷7FGW2r’&WGW&â²¶–æC¢v–æfòrÂFƒ¢r÷7FGW2rÂvS¢w7FGW2rÓ°¢–b†Æ÷vW"ÓÓÒröÆöv–âr’&WGW&â²¶–æC¢v–æfòrÂFƒ¢röÆöv–ârÂvS¢vÆöv–ârÓ°¢–b†Æ÷vW"ÓÓÒr÷&Vv—7FW"r’&WGW&â²¶–æC¢v–æfòrÂFƒ¢r÷&Vv—7FW"rÂvS¢w&Vv—7FW"rÓ°¢–b†Æ÷vW"ÓÓÒr÷fW&–g’ÖVÖ–Âr’&WGW&â²¶–æC¢v–æfòrÂFƒ¢r÷fW&–g’ÖVÖ–ÂrÂvS¢wfW&–g”VÖ–ÂrÓ°¢–b†Æ÷vW"ÓÓÒröF6†&ö&BrÇÂÆ÷vW"ç7F'G5v—F‚‚röF6†&ö&Bòr’’°¢&WGW&â²¶–æC¢v–æfòrÂFƒ¢röF6†&ö&BrÂvS¢vF6†&ö&BrÓ°¢Ğ¢–b†Æ÷vW"ÓÓÒröFÖ–ârÇÂÆ÷vW"ç7F'G5v—F‚‚röFÖ–âòr’’°¢&WGW&â²¶–æC¢v–æfòrÂFƒ¢röFÖ–ârÂvS¢vFÖ–ârÓ°¢Ğ ¢&WGW&â²¶–æC¢v†öÖRrÂFƒ¢ròrÂFVfVÇDg&öÓ¢tDô5‚rÂFVfVÇEFó¢uDbrÂ—4fÆÆ&6³¢G'VRÓ°§Ğ ¦gVæ7F–öâ6Æ×FW67&—F–öâ‡FW‡C¢7G&–ær“¢7G&–ær°¢–b‡FW‡BæÆVæwF‚ÃÒc’&WGW&âFW‡C°¢6öç7BG'Væ6FVBÒFW‡Bç6Æ–6RƒÂSr“°¢6öç7BÆ7Ev÷&D&÷VæF'’ÒG'Væ6FVBæÆ7D–æFW„öb‚rr“°¢6öç7BW†6W'BÒÆ7Ev÷&D&÷VæF'’â#òG'Væ6FVBç6Æ–6RƒÂÆ7Ev÷&D&÷VæF'’’¢G'Væ6FVC°¢&WGW&âG¶W†6W'BçG&–ÔVæB‚—Òââæ°§Ğ ¦gVæ7F–öâ'6T&ÆötFFUFô—6ò†FFU7G#¢7G&–ær“¢7G&–ær°¢6öç7B'6VBÒæWrFFR†G¶FFU7G'Ò#££tÕF“°¢&WGW&âçVÖ&W"æ—4æâ‡'6VBævWEF–ÖR‚’’òs##bÓÓ#"r¢'6VBçFô•4õ7G&–ær‚’ç6Æ–6RƒÂ“°§Ğ ¦W‡÷'BgVæ7F–öâ'V–ÆE6VôÖWFFF‡&÷WFS¢&W6öÇfVD&÷WFRÂ÷&–v–âÒ%$äEõ4•DUõU$Â“¢6VôÖWFFF°¢6öç7B6ÆVä÷&–v–âÒ÷&–v–âç&WÆ6R‚õÂò²BòÂrr“°¢6öç7B6æöæ–6ÅF‚Ò&÷WFRçF‚ç7Æ—B‚r2r•³ÒÇÂròs°¢6öç7B6æöæ–6ÅW&ÂÒG¶6ÆVä÷&–v–çÒG¶6æöæ–6ÅF‡Ö° ¢6öç7B6FÆöu7FG2ÒvWD6FÆöu7VÖÖ'’‚“° ¢ÆWBF—FÆRÒt6öçfW'B'—FW2(	BöæÆ–æRf–ÆR6öçfW'FW"s°¢ÆWBFW67&—F–öâĞ¢t6öçfW'B7W÷'FVB–ÖvRÂFö7VÖVçBÂVF–òÂæBf–FVòf÷&ÖG2öæÆ–æRâÆö6Â&ö6W76–ær—2f–Æ&ÆRf÷"6VÆV7FVBf÷&ÖG3²6W'fW"WÆöG2&WV—&R&÷fÂâs°¢ÆWBƒÒt6öçfW'Bç’f–ÆRs°¢ÆWB†W&ôÆVBĞ¢t6†ö÷6Rf–ÆRFò6VR6ö×F–&ÆR÷WGWBf÷&ÖG2â6VÆV7FVBf÷&ÖG2'Vâ–â–÷W"'&÷w6W#²6W'fW"&ö6W76–ær7F'G2öæÇ’gFW"–÷R&÷fRâWÆöBâs°¢ÆWBöuG—S¢wvV'6—FRrÂv'F–6ÆRrÒwvV'6—FRs°¢ÆWBöt–ÖvUW&ÂÒG¶6ÆVä÷&–v–çÒöörÖ–ÖvRçæv°¢ÆWB¶W—v÷&G3¢7G&–æuµÒÂVæFVf–æVC° ¢6öç7B'&VF7'VÖ'3¢'&“Ç²æÖS¢7G&–æs²—FVÓ¢7G&–ærÓâÒ°¢²æÖS¢t6öçfW'B'—FW2rÂ—FVÓ¢G¶6ÆVä÷&–v–çÒöÒÀ¢Ó° ¢6öç7B•%õ4TõôõdU%$”DU3¢&V6÷&CÇ7G&–ærÂ²F—FÆS¢7G&–æs²ƒ¢7G&–æs²FW67&—F–öã¢7G&–æs²†W&ôÆVC¢7G&–ærÓâÒ°¢uärÓä¥rs¢°¢F—FÆS¢uärFò¥r6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2rÀ¢ƒ¢uärFò¥r6öçfW'FW"rÀ¢FW67&—F–öã¢t6öçfW'Bär–ÖvW2Fò6ÖÆÆW"¥rf–ÆW2öæÆ–æRâ6†ö÷6R¥TrVÆ—G’æBF–ÖVç6–öç3²¥r—2Æ÷77’æB6ææ÷B¶VWG&ç7&VçB—†VÇ2ârÀ¢†W&ôÆVC¢uGW&âärw&†–72æB†÷F÷2–çFòv–FVÇ’6ö×F–&ÆR¥r–ÖvW2â6WBF†R÷WGWBVÆ—G’æB6—¦RÂæB6†V6²F†RfÆGFVæVB&6¶w&÷VæB&Vf÷&RF÷væÆöF–ærârÀ¢ÒÀ¢tÔµbÓäÕBs¢°¢F—FÆS¢tÔµbFòÕB6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2rÀ¢ƒ¢tÔµbFòÕB6öçfW'FW"rÀ¢FW67&—F–öã¢t6öçfW'BÔµbf–FV÷2FòÕBf÷"'&öFW"FWf–6RæB'&÷w6W"Æ–&6²âW‡÷'B‚ã#cBô2v—F‚F§W7F&ÆR&W6öÇWF–öâÂg&ÖR&FRÂæB6ö×&W76–öâârÀ¢†W&ôÆVC¢tÖ¶RÔµb&V6÷&F–æw2V6–W"FòÆ’–â6öÖÖöâ2'’Væ6öF–ærÕBf–FVòv—F‚‚ã#cBæB2âÆ÷vW"F†R&W6öÇWF–öâ÷"F§W7B6ö×&W76–öâFò&VGV6Rf–ÆR6—¦RârÀ¢ÒÀ¢td’ÓäÕBs¢°¢F—FÆS¢td’FòÕB6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2rÀ¢ƒ¢td’FòÕB6öçfW'FW"rÀ¢FW67&—F–öã¢t6öçfW'Bd’f–FV÷2FòÕBf÷"Æ–&6²öâæWvW"FWf–6W2â6†ö÷6R÷WGWB&W6öÇWF–öâÂg&ÖR&FRÂæB6ö×&W76–öâ6WGF–æw2&Vf÷&RF÷væÆöF–ærârÀ¢†W&ôÆVC¢t6öçfW'Bd’6Æ—2–çFòÕBf–FVòv—F‚‚ã#cBæB2f÷"v–FW"Æ–&6²7W÷'Bâ&RÖVæ6öF–ær6â6†ævRVÆ—G’Â6ò&Wf–WrF†R&W7VÇB&Vf÷&R¶VW–ær—BârÀ¢ÒÀ¢tdÄ2ÓäÕ2s¢°¢F—FÆS¢tdÄ2FòÕ26öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2rÀ¢ƒ¢tdÄ2FòÕ26öçfW'FW"rÀ¢FW67&—F–öã¢t6öçfW'BÆ÷76ÆW72dÄ2VF–òFò6ö×7BÕ2f–ÆW2f÷"v–FW"Æ–&6²7W÷'Bâ6†ö÷6R&—G&FRFò&Ææ6Rf–ÆR6—¦RæB6÷VæBVÆ—G’ârÀ¢†W&ôÆVC¢t7&VFR6ÖÆÆW"Õ26÷–W2g&öÒdÄ2G&6·2f÷"†öæW2ÂÆ–W'2ÂæB6†&–ærâÕ2—2Æ÷77“²¶VWF†RdÄ2÷&–v–æÂ–b–÷RæVVBÆ÷76ÆW72&6†—fRârÀ¢ÒÀ¢u5drÓåärs¢°¢F—FÆS¢u5drFòär6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2rÀ¢ƒ¢u5drFòär6öçfW'FW"rÀ¢FW67&—F–öã¢u&7FW&—¦R5drw&†–722är–ÖvW2v—F‚F§W7F&ÆRF–ÖVç6–öç2æBE’âär7W÷'G2G&ç7&Væ7’f÷"Æöv÷2Â–6öç2ÂæBvV"w&†–72ârÀ¢†W&ôÆVC¢tW‡÷'B66Æ&ÆR5dr'Gv÷&²2ärB6†÷6Vâ6—¦Râär6â¶VWG&ç7&VçB&V2Âv†–ÆR&7FW"÷WGWB†2f—†VB—†VÂ&W6öÇWF–öâârÀ¢ÒÀ¢uDbÓåE…Bs¢°¢F—FÆS¢uDbFòFW‡B6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2rÀ¢ƒ¢uDbFòE…B6öçfW'FW"rÀ¢FW67&—F–öã¢tW‡G&7B6VÆV7F&ÆRFW‡Bg&öÒDbf–ÆW2–çFòÆ–âE…Bf÷"VF—F–æræB6V&6‚â66ææVBvW2v—F†÷WBFW‡BÆ–W"æVVBô5"&Vf÷&RW‡G&7F–öâârÀ¢†W&ôÆVC¢uGW&â6V&6†&ÆRDbFW‡B–çFòÆ–âFW‡Bf–ÆRâF†—2W‡G&7G2W†—7F–ærFW‡C²—BFöW2æ÷B&V6övæ—¦Rv÷&G2g&öÒ66ææVBvR–ÖvW2ârÀ¢ÒÀ¢t55bÓå„Å5‚s¢°¢F—FÆS¢t55bFòW†6VÂ6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2rÀ¢ƒ¢t55bFò„Å5‚6öçfW'FW"rÀ¢FW67&—F–öã¢t6öçfW'B55b&÷w2–çFòâW†6VÂ„Å5‚v÷&·6†VWBf÷"6÷'F–ærÂf–ÇFW&–ærÂæB7&VG6†VWBv÷&¶fÆ÷w2â55bFFFöW2æ÷B–æ6ÇVFRF†R÷&–v–æÂf÷&×VÆ2÷"7G–Æ–ærârÀ¢†W&ôÆVC¢t÷Vâ6öÖÖ×6W&FVBFF2â„Å5‚v÷&¶&öö²â&Wf–WrFFW2ÂÆVF–ær¦W&÷2ÂæB6öÇVÖç2gFW"6öçfW'6–öâ&V6W6R55b7F÷&W2Æ–âfÇVW2&F†W"F†â7&VG6†VWBf÷&ÖGF–ærârÀ¢ÒÀ¢u„Å5‚Óä55bs¢°¢F—FÆS¢tW†6VÂFò55b6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2rÀ¢ƒ¢u„Å5‚Fò55b6öçfW'FW"rÀ¢FW67&—F–öã¢tW‡÷'BF†Rf—'7Bv÷&·6†VWBöbâ„Å5‚v÷&¶&öö²FòÆ–â55bf÷"FFFööÇ2æB–×÷'G2â55b¶VW26VÆÂfÇVW2Âæ÷Bv÷&¶&öö²7G–Æ–ærÂ6†'G2Â÷"f÷&×VÆ2ârÀ¢†W&ôÆVC¢t7&VFRÆ–â55bg&öÒF†Rf—'7Bv÷&·6†VWB–ââW†6VÂf–ÆRâ6†V6²F†RW‡÷'FVB&÷w2æBFVÆ–Ö—FW'3²55bf–ÆR6ææ÷B&WF–âv÷&¶&öö²f÷&ÖGF–ær÷"×VÇF—ÆR6†VWG2ârÀ¢ÒÀ¢t…DÔÂÓåDbs¢°¢F—FÆS¢t…DÔÂFòDb6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2rÀ¢ƒ¢t…DÔÂFòDb6öçfW'FW"rÀ¢FW67&—F–öã¢t6öçfW'B…DÔÂFö7VÖVçG2Fòv–æFVBDbf–ÆW2f÷"6†&–æræB&–çF–ærâF†RW‡÷'Bfö7W6W2öâW‡G&7FVBFW‡C²6ö×ÆW‚552æBvRÆ–÷WBÖ’6†ævRârÀ¢†W&ôÆVC¢t7&VFR6–×ÆRÂv–æFVBDbg&öÒF†RFW‡B–ââ…DÔÂFö7VÖVçBâ6ö×ÆW‚vV"7G–Æ–ærÂ67&—G2ÂæBW†7BvRÆ–÷WB&Ræ÷B&W&öGV6VBârÀ¢ÒÀ¢tôtrÓäÕ2s¢°¢F—FÆS¢tôtrFòÕ26öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2rÀ¢ƒ¢tôtrFòÕ26öçfW'FW"rÀ¢FW67&—F–öã¢t6öçfW'BôtrVF–òFòÕ2f÷"v–FW"FWf–6RæB7W÷'Bâ6WBF†R÷WGWB&—G&FRæB6×ÆR&FS²&RÖVæ6öF–ær6ææ÷B&W7F÷&RÆ÷7BVF–òFWF–ÂârÀ¢†W&ôÆVC¢tÖ¶RôtrVF–òÆ–&ÆR–âÖ÷&R2'’W‡÷'F–ærâÕ26÷’â&÷F‚f÷&ÖG2Ö’W6RÆ÷77’6ö×&W76–öâÂ6ò¶VWF†R6÷W&6R–b—G2÷&–v–æÂVÆ—G’ÖGFW'2ârÀ¢ÒÀ¢t2ÓäÕ2s¢°¢F—FÆS¢t2FòÕ26öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2rÀ¢ƒ¢t2FòÕ26öçfW'FW"rÀ¢FW67&—F–öã¢t6öçfW'B2VF–òFòÕ2f÷"6ö×F–&–Æ—G’v—F‚Ö÷&RÆ–W'2â6†ö÷6R&—G&FRæB6×ÆR&FS²6öçfW'F–ær&WGvVVâÆ÷77’f÷&ÖG26â&VGV6RVÆ—G’ârÀ¢†W&ôÆVC¢tW‡÷'B2&V6÷&F–æw22Õ2f÷"'&öFW"Æ–W"7W÷'Bâ&RÖVæ6öF–ær6âFBVÆ—G’Æ÷72æB6ææ÷B&V6÷fW"FWF–Ç2Ç&VG’&VÖ÷fVBg&öÒF†R6÷W&6RârÀ¢ÒÀ¢t4bÓäÕ2s¢°¢F—FÆS¢t4bFòÕ26öçfW'FW"f÷"ÆRVF–òÂ6öçfW'B'—FW2rÀ¢ƒ¢t4bFòÕ26öçfW'FW"rÀ¢FW67&—F–öã¢t6öçfW'B4b&V6÷&F–ærg&öÒÆR6ögGv&RFòÕ2f÷"Æ–&6²öâv–æF÷w2÷"æG&ö–Bâ6WBF†RÕ2&—G&FRæBF÷væÆöB6÷’v—F†÷WB6–væ–ærWârÀ¢†W&ôÆVC¢tÖ¶R4b&V6÷&F–ærV6–W"FòÆ’æB6†&R÷WG6–FRÆR2â6†ö÷6RâÕ2&—G&FRæB¶VWF†R4bf–ÆR–b–÷RæVVBF†R÷&–v–æÂVF–òârÀ¢ÒÀ¢tÓDÓåtbs¢°¢F—FÆS¢tÓDFòtb6öçfW'FW"f÷"VF–òVF—F–ærÂ6öçfW'B'—FW2rÀ¢ƒ¢tÓDFòtb6öçfW'FW"rÀ¢FW67&—F–öã¢t6öçfW'BÓD&V6÷&F–æw2Fòtbf÷"VF–òVF—F–ærâ6WBF†R6×ÆR&FRæB6†ö÷6RÖöæò÷"7FW&Vò÷WGWBÂF†VâF÷væÆöBv—F†÷WB7&VF–ærâ66÷VçBârÀ¢†W&ôÆVC¢tW‡÷'B–÷W"ÓD&V6÷&F–ær2tbf–ÆRf÷"VF—F–ær–ââF†BW‡V7G24ÒVF–òâtb6âF¶RÖ÷&R76RæB6ææ÷B&W7F÷&RFWF–ÂÆ÷7B–âF†R6÷W&6RârÀ¢ÒÀ¢td”bÓä¥rs¢²'F—FÆR#¢$d”bFò¥r6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2"Â&ƒ#¢$d”bFò¥r6öçfW'FW""Â&FW67&—F–öâ#¢$6öçfW'Bd”b–ÖvW2Fò¥rf÷"V6–W"6†&–æræB6ö×F–&–Æ—G’âF§W7B¥TrVÆ—G’æBF–ÖVç6–öç2ÂF†VâF÷væÆöBv—F†÷WBvFW&Ö&²â"Â&†W&ôÆVB#¢%GW&âd”b–ÖvW2–çFòv–FVÇ’6ö×F–&ÆR¥Tr†÷F÷2â6†ö÷6RF†R÷WGWBVÆ—G’æB6—¦R&Vf÷&R6öçfW'F–æs²¥rW6W2Æ÷77’6ö×&W76–öâæBFöW2æ÷B7W÷'BG&ç7&Væ7’â'ÒÀ¢td”bÓåärs¢²'F—FÆR#¢$d”bFòär6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2"Â&ƒ#¢$d”bFòär6öçfW'FW""Â&FW67&—F–öâ#¢$6öçfW'Bd”b–ÖvW2Fòärf÷"VF—F–æræB6†&–ærâ7&VFRÆ÷76ÆW72är÷WGWBg&öÒFV6öFVB–ÖvW2v—F‚÷F–öæÂ&W6—¦–æræB&÷FF–öââ"Â&†W&ôÆVB#¢$6öçfW'Bd”b–ÖvW2–çFòärf÷"VF—F–ærÂw&†–72æBv–FW"6ö×F–&–Æ—G’âärW6W2Æ÷76ÆW726ö×&W76–öâöbF†RFV6öFVB—†VÇ2ÂÇF†÷Vv‚F†R÷WGWBf–ÆRÖ’&RÆ&vW"F†âF†Rd”b÷&–v–æÂâ'ÒÀ¢tÓDÓäÕ2s¢²'F—FÆR#¢$ÓDFòÕ26öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2"Â&ƒ#¢$ÓDFòÕ26öçfW'FW""Â&FW67&—F–öâ#¢$6öçfW'BÓDVF–òFòÕ2f÷"v–FW"Æ–&6²6ö×F–&–Æ—G’â6†ö÷6R&—G&FRÂ6×ÆR&FRÂÖöæò÷"7FW&VòÂæBG&–ÒF†RVF–ò–bæVVFVBâ"Â&†W&ôÆVB#¢$6öçfW'BÓD&V6÷&F–æw2æB×W6–2–çFòv–FVÇ’Æ–&ÆRÕ2f–ÆW2âF§W7B&—G&FRÂ6×ÆR&FRæB6†ææVÇ2Â÷"G&–ÒF†R6Æ—&Vf÷&R6öçfW'6–öââ&RÖVæ6öF–ær6ææ÷B&V6÷fW"VÆ—G’Ç&VG’Æ÷7Bâ'ÒÀ¢utT$ÒÓäÕBs¢²'F—FÆR#¢%vV$ÒFòÕB6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2"Â&ƒ#¢%vV$ÒFòÕB6öçfW'FW""Â&FW67&—F–öâ#¢$6öçfW'BvV$Òf–FVòFòÕBf÷"6†&–æræBÆ–&6²â6†ö÷6R&W6öÇWF–öâÂg&ÖR&FRÂ6öFV2æB6ö×&W76–öâ6WGF–æw2&Vf÷&RF÷væÆöF–ærâ"Â&†W&ôÆVB#¢$6öçfW'BvV$Ò&V6÷&F–æw2FòÕBf÷"'&öFW"FWf–6RæB6ö×F–&–Æ—G’âW6R‚ã#cBf÷"6öÖÖöâÆ–&6²7W÷'BæBF§W7B&W6öÇWF–öâÂg&ÖR&FR÷"6ö×&W76–öâFò&Ææ6Rf–ÆR6—¦RæBVÆ—G’â'ÒÀ¢tõU2ÓäÕ2s¢²'F—FÆR#¢$÷W2FòÕ26öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2"Â&ƒ#¢$÷W2FòÕ26öçfW'FW""Â&FW67&—F–öâ#¢$6öçfW'B÷W2VF–òFòÕ2f÷"Æ–&6²–âÖ÷&R2æBFWf–6W2âF§W7B&—G&FRÂ6×ÆR&FRæBVF–ò6†ææVÇ2Â÷"G&–Ò&V6÷&F–ær&Vf÷&RW‡÷'Bâ"Â&†W&ôÆVB#¢$6öçfW'B÷W2VF–ò&V6÷&F–æw2FòÕ2f÷"'&öFW"Æ–W"6ö×F–&–Æ—G’â&÷F‚6öFV726â&RÆ÷77’Â6ò6VÆV7Bâ&÷&–FR÷WGWB&—G&FR&F†W"F†âW‡V7F–ærÆ÷7BVF–òFWF–ÂFò&R&W7F÷&VBâ'ÒÀ¢tdÄ2Óåtbs¢²'F—FÆR#¢$dÄ2Fòtb6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2"Â&ƒ#¢$dÄ2Fòtb6öçfW'FW""Â&FW67&—F–öâ#¢$6öçfW'BdÄ2VF–òFò4Òtbf÷"VF—F–ær÷"Æ–&6²â6†ö÷6RF†R6×ÆR&FRæBVF–ò6†ææVÇ2Fò7V—B–÷W"&ö¦V7Bâ"Â&†W&ôÆVB#¢$FV6öFRdÄ2VF–òFòtbf÷"VF–òVF—F÷'2æBÆ–W'2F†B&WV—&R4Òâtbf–ÆW2&RW7VÆÇ’Æ&vW#²6×ÆR&FRÂ6†ææVÇ2æB&—BFWF‚FWFW&Ö–æRF†R÷WGWBâ'ÒÀ¢t¥4ôâÓä55bs¢²'F—FÆR#¢$¥4ôâFò55b6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2"Â&ƒ#¢$¥4ôâFò55b6öçfW'FW""Â&FW67&—F–öâ#¢$6öçfW'B7G'V7GW&VB¥4ôâ&V6÷&G2–çFò55b6öÇVÖç2f÷"W†6VÂÂ7&VG6†VWG2æBFFæÇ—6—2â–ç7V7BF†R÷WGWB&Vf÷&R–×÷'F–ær6ö×ÆW‚æW7FVBö&¦V7G2â"Â&†W&ôÆVB#¢%GW&â¥4ôâ&V6÷&G2–çFò55bF&ÆRf÷"7&VG6†VWBv÷&¶fÆ÷w2â55b—2fÆBÂ6ò6†V6²æW7FVBö&¦V7G2Â'&—2ÂÖ—76–ærf–VÆG2æB6öÇVÖâæÖW2&Vf÷&RW6–ærF†RW‡÷'FVBFFâ'ÒÀ¢t”4òÓåärs¢²'F—FÆR#¢$”4òFòär6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2"Â&ƒ#¢$”4òFòär6öçfW'FW""Â&FW67&—F–öâ#¢$6öçfW'Bv–æF÷w2”4ò–6öç2Fòär–ÖvW2f÷"w&†–72v÷&¶fÆ÷w2â&Wf–WrF†R÷WGWBF–ÖVç6–öç2æBG&ç7&Væ7’gFW"6öçfW'6–öââ"Â&†W&ôÆVB#¢$W‡÷'B”4ò–6öç2Fòärf÷"W6R–âw&†–72VF—F÷'2æBvV'6—FW2â”4ò6öçF–æW'26â6öçF–â6WfW&Â&W6öÇWF–öç2Â6ò–ç7V7BF†R&W7VÇF–ærär6—¦R&Vf÷&RW6–ær—Bâ'ÒÀ¢uD”dbÓåärs¢²'F—FÆR#¢%D”dbFòär6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2"Â&ƒ#¢%D”dbFòär6öçfW'FW""Â&FW67&—F–öâ#¢$6öçfW'BD”db–ÖvW2Fòärf÷"f–Wv–æræBVF—F–ær–â6öÖÖöâÆ–6F–öç2â–ç7V7B÷WGWBF–ÖVç6–öç2Â6öÆ÷'2æBvR6VÆV7F–öâf÷"×VÇF—vRD”dg2â"Â&†W&ôÆVB#¢$6öçfW'BD”dbw&†–72æB66ç2–çFòär–ÖvW2âD”dbÖ’6öçF–â×VÇF—ÆRvW2÷"7V6–Æ—¦VB6öÆ÷"FFÂ6ò6†V6²F†R&W7VÇF–ær–ÖvR&Vf÷&R&VÇ––æröâ—Bf÷"&6†—fÂv÷&²â'ÒÀ¢tÔBÓåDbs¢²'F—FÆR#¢$Ö&¶F÷vâFòDb6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2"Â&ƒ#¢$Ö&¶F÷vâFòDb6öçfW'FW""Â&FW67&—F–öâ#¢$6öçfW'BÖ&¶F÷vâ‚æÖB’Fö7VÖVçG2FòDbf÷"&VF–ærÂ&–çF–æræB6†&–ærâ6VÆV7BBÂÆWGFW"÷"ÆVvÂvR6—¦RæB&Wf–WrF†R&W7VÇBâ"Â&†W&ôÆVB#¢$6öçfW'BÖ&¶F÷vâf–ÆW2FòDbf÷"6†&–æræB&–çF–ærâ6†ö÷6RF†RvR6—¦RæB&Wf–WrF†RvVæW&FVBFö7VÖVçC²Gfæ6VB7G–Æ–æræBW‡FVç6–öç2Ö’&VæFW"F–ffW&VçFÇ’g&öÒ–÷W"Ö&¶F÷vâVF—F÷"â'ÒÀ¢tUT"ÓåDbs¢²'F—FÆR#¢$UT"FòDb6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2"Â&ƒ#¢$UT"FòDb6öçfW'FW""Â&FW67&—F–öâ#¢$6öçfW'B7W÷'FVBVæVæ7'—FVBUT"RÖ&öö·2FòDbf÷"f—†VB×vR&VF–æræB&–çF–ærâ&Wf–WrÆ–÷WBæBvR'&V·2–âF†RW‡÷'FVBFö7VÖVçBâ"Â&†W&ôÆVB#¢$6öçfW'B7W÷'FVBVæVæ7'—FVBUT"f–ÆW2–çFòDbFö7VÖVçG2f÷"f—†VB×vR&VF–ærâUT"6öçFVçBæ÷&ÖÆÇ’&VfÆ÷w2FòF†R67&VVã²DbW6W2f—†VBvW2Â6òÆ–÷WBÖ’6†ævRâ'ÒÀ¢uDbÓäDô5‚s¢°¢F—FÆS¢uDbFòv÷&B6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2rÀ¢ƒ¢uDbFòv÷&B6öçfW'FW"…DbFòDô5‚’rÀ¢FW67&—F–öã ¢t6öçfW'B6VÆV7F&ÆRFW‡B–âDbf–ÆW2–çFòVF—F&ÆRv÷&BDô5‚Fö7VÖVçG2öæÆ–æRâ66ææVBDg2æVVBô5"f—'7BÂæB6ö×ÆW‚vRÆ–÷WG2Ö’6†ævRGW&–ærW‡÷'BârÀ¢†W&ôÆVC ¢tW‡G&7B6VÆV7F&ÆRDbFW‡B–çFòDô5‚&w&‡2f÷"VF—F–ærâF†RW‡÷'BFöW2æ÷B&V7&VFRF†R÷&–v–æÂvRÆ–÷WBÂæB–ÖvRÖöæÇ’66ç2æVVBô5"&Vf÷&R6öçfW'6–öâârÀ¢ÒÀ¢tDô5‚ÓåDbs¢°¢F—FÆS¢uv÷&BFòDb6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2rÀ¢ƒ¢uv÷&BFòDb6öçfW'FW"„Dô5‚FòDb’rÀ¢FW67&—F–öã ¢t6öçfW'Bv÷&BDô5‚FW‡BFòv–æFVBDböæÆ–æRâ6ö×ÆW‚Æ–÷WG2Â–ÖvW2ÂæB7G–ÆW2Ö’6†ævRÂ6ò&Wf–WrF†RW‡÷'FVBvW2&Vf÷&R6†&–ærârÀ¢†W&ôÆVC ¢tW‡÷'BF†RFW‡Bg&öÒDô5‚Fö7VÖVçBFò÷'F&ÆRDbf÷"6†&–æræB&–çF–ærâ&Wf–WrF†R&W7VÇB&V6W6RF†R6öçfW'6–öâÖ’æ÷B&W6W'fRF†R÷&–v–æÂv÷&BÆ–÷WBârÀ¢ÒÀ¢utbÓäÕ2s¢°¢F—FÆS¢utbFòÕ26öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2rÀ¢ƒ¢utbFòÕ26öçfW'FW"rÀ¢FW67&—F–öã ¢t6öçfW'BÆ&vRtbVF–òf–ÆW2Fò6ö×7BÕ2öæÆ–æRg&VRâ6†ö÷6RVF–ò&—G&FRæB6×ÆR&FRFò7&VFRv–FVÇ’6ö×F–&ÆRÕ2G&6·2ârÀ¢†W&ôÆVC ¢t6öçfW'BVæ6ö×&W76VBtbVF–ò–çFò6ÖÆÆW"Õ2f–ÆW2v—F‚F§W7F&ÆR&—G&FRæB6×ÆR×&FR÷F–öç2ârÀ¢ÒÀ¢t¥rÓåärs¢°¢F—FÆS¢t¥rFòär6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2rÀ¢ƒ¢t¥rFòär6öçfW'FW"rÀ¢FW67&—F–öã ¢t6öçfW'B¥r–ÖvW2FòäröæÆ–æRg&VRâ7&VFRÆ÷76ÆW72ärf–ÆW2g&öÒ¥Tr†÷F÷2f÷"VF—F–ærÂ6†&–ærÂæBw&†–72v÷&¶fÆ÷w2v—F‚6öçfW'B'—FW2ârÀ¢†W&ôÆVC ¢uGW&â¥r†÷F÷2–çFòär–ÖvW2öæÆ–æRv—F‚—6öÆFVB&ö6W76–ærâWÆöB–÷W"¥TrÂ6öçfW'B—BÂæBF÷væÆöBF†Rär&W7VÇBârÀ¢ÒÀ¢tÕ2ÓäÕBs¢°¢F—FÆS¢t6öçfW'B'—FW2Õ2FòÕB6öçfW'FW"(	Bg&VRVF–òFòf–FVòrÀ¢ƒ¢tÕ2FòÕB6öçfW'FW"rÀ¢FW67&—F–öã ¢t6öçfW'BÕ2VF–òFòÕBf–FVòv—F‚F†Rf–Æ&ÆR÷WGWB6WGF–æw2â&Wf–WrF†R&W7VÇF–ærf–ÆR&Vf÷&R6†&–ærârÀ¢†W&ôÆVC ¢t6öçfW'BÕ2VF–òFòÕBf–FVòW6–ærF†Rf–Æ&ÆR&ö6W76–ær&÷WFRâÆ–&6²7W÷'BFWVæG2öâF†R÷WGWB6öFV2æBFWf–6RârÀ¢ÒÀ¢tÔõbÓäÕBs¢°¢F—FÆS¢t6öçfW'B'—FW2ÔõbFòÕB6öçfW'FW"(	Bg&VR‚ã#cBf–FVòrÀ¢ƒ¢tÔõbFòÕB6öçfW'FW"rÀ¢FW67&—F–öã ¢t6öçfW'BV–6µF–ÖRÔõbf–FV÷2FòÕBW6–ærF†Rf–Æ&ÆR&ö6W76–ær&÷WFRæBf–FVò÷F–öç2â&Wf–WrF†R&W7VÇBöâF†RF&vWBFWf–6RârÀ¢†W&ôÆVC ¢t6öçfW'BÔõb&V6÷&F–æw2FòÕBW6–ærf–Æ&ÆR6WGF–æw2â6öFV72æBf–ÆR6—¦RÖ’6†ævRGW&–ær6öçfW'6–öâârÀ¢ÒÀ¢uDbÓä¥rs¢°¢F—FÆS¢t6öçfW'B'—FW2DbFò¥r6öçfW'FW"(	Bg&VR†–v‚ÔE’W‡÷'BrÀ¢ƒ¢uDbFò¥r6öçfW'FW"rÀ¢FW67&—F–öã ¢u&VæFW"WfW'’vRöbDbFò7&—7¥r–ÖvW2g&VRv—F‚6öçfW'B'—FW2DbFò¥r6öçfW'FW"â–6²s"ÂSÂ÷"3E’æBW‡÷'B6ÆVâf–ÆW2÷"¤•ârÀ¢†W&ôÆVC ¢uGW&â6–ævÆR÷"×VÇF’×vRDbf–ÆW2–çFò6†'¥r–ÖvW2W6–ær6öçfW'B'—FW2DbFò¥r6öçfW'FW"v—F‚6VÆV7F&ÆRs"ÂSÂ÷"3E’&VæFW&–ærârÀ¢ÒÀ¢tÕBÓäÕ2s¢°¢F—FÆS¢tÕBFòÕ26öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2rÀ¢ƒ¢tÕBFòÕ26öçfW'FW"rÀ¢FW67&—F–öã ¢tW‡G&7B7&—77FW&VòÕ2VF–òg&öÒÕBf–FVòf–ÆW2öæÆ–æRg&VRâ–6²“f²Fò3#²&—G&FRæBCBãóC‚´‡¢6×ÆR&FW2f–'VæFÆVBdf×VrârÀ¢†W&ôÆVC ¢t6öçfW'BÕBFòÕ2öæÆ–æR–â6V6öæG2(	BW‡G&7B†–v‚Ö&—G&FR7FW&VòVF–òg&öÒf–FVò6Æ—2v—F‚6VÆV7F&ÆR#†¾(	33#²Õ2VÆ—G’ârÀ¢ÒÀ¢utT%Óåärs¢°¢F—FÆS¢utT%Fòär6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2rÀ¢ƒ¢utT%Fòär6öçfW'FW"rÀ¢FW67&—F–öã ¢t6öçfW'BtT%–ÖvW2FòÆ÷76ÆW72G&ç7&VçBäröæÆ–æRg&VRâ&W6W'fRÇ†6†ææVÇ2Â&W6—¦RF–ÖVç6–öç2Â÷"&÷FFR–ÖvW2f7Bv—F‚Æ–'f—2ârÀ¢†W&ôÆVC ¢t6öçfW'BtT%FòäröæÆ–æRv—F‚gVÆÂÇ†Ö6†ææVÂG&ç7&Væ7’&W6W'fVB(	B7&—7Æ÷76ÆW72÷WGWB÷vW&VB'’6†'æBÆ–'f—2ârÀ¢ÒÀ¢uärÓåtT%s¢°¢F—FÆS¢uärFòtT%6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2rÀ¢ƒ¢uärFòtT%6öçfW'FW"rÀ¢FW67&—F–öã ¢t6ö×&W72ärFòÆ–v‡GvV–v‡BtT%öæÆ–æRg&VRv†–ÆR¶VW–ærÇ†G&ç7&Væ7’–çF7BâF§W7BVÆ—G’ƒ(	3’æBF–ÖVç6–öç2F—&V7FÇ’–â'&÷w6W"ârÀ¢†W&ôÆVC ¢t6öçfW'BärFòtT%öæÆ–æRFò7WB–ÖvRf–ÆR6—¦RG&7F–6ÆÇ’v†–ÆR¶VW–ær7&—7VFvW2ÂÇ†G&ç7&Væ7’ÂæB7W7FöÒVÆ—G’ârÀ¢ÒÀ¢utT%Óä¥rs¢°¢F—FÆS¢utT%Fò¥r6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2rÀ¢ƒ¢utT%Fò¥r6öçfW'FW"rÀ¢FW67&—F–öã ¢t6öçfW'BtT%–ÖvW2Fò¥ræB6†ö÷6Rf–Æ&ÆR–ÖvR÷F–öç2â¥rFöW2æ÷B&W6W'fRG&ç7&Væ7’ÂæB6ö×F–&–Æ—G’FWVæG2öâFW7F–æF–öâ6ögGv&RârÀ¢†W&ôÆVC ¢t6öçfW'BtT%–ÖvW2Fò¥rv—F‚f–Æ&ÆRVÆ—G’æB–ÖvR6WGF–æw2âG&ç7&VçB&V2Ö’&RfÆGFVæVB–âF†R¥r÷WGWBârÀ¢ÒÀ¢tÕBÓät”bs¢°¢F—FÆS¢tÕBFòt”b6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2rÀ¢ƒ¢tÕBFòt”b6öçfW'FW"rÀ¢FW67&—F–öã ¢t6öçfW'BÕBf–FVò6Æ—2Fò6Öö÷F‚æ–ÖFVBt”g2öæÆ–æRg&VRâ7W7FöÖ—¦Rg&ÖR&FR„e2’æB÷WGWBv–GF‚W6–ærGvò×72df×VrÆWGFR÷F–Ö—¦F–öâârÀ¢†W&ôÆVC ¢t6öçfW'BÕBFòt”böæÆ–æRv—F‚7&—7Gvò×72ÆWGFRF—F†W&–ær(	B7W7FöÖ—¦Re2æB3cóCƒós#F–ÖVç6–öç2öæÆ–æRv—F‚—6öÆFVB6W'fW"×6–FR&ö6W76–ærârÀ¢ÒÀ¢t¤d”bÓä¥rs¢°¢F—FÆS¢t¤d”bFò¥r6öçfW'FW"öæÆ–æRg&VRÂ6öçfW'B'—FW2rÀ¢ƒ¢t¤d”bFò¥r6öçfW'FW"rÀ¢FW67&—F–öã ¢t6öçfW'B¤d”b–ÖvRf–ÆW2Fò7FæF&B¥r†÷F÷2öæÆ–æRg&VRâGVæRVÆ—G’ƒ(	3’Â&W6—¦RF–ÖVç6–öç2ÂæB7G&—U„”bÖWFFFf7Bv—F‚6†'bÆ–'f—2ârÀ¢†W&ôÆVC ¢t6öçfW'B¤d”b–ÖvW2Fò¥rW6–ærf–Æ&ÆR–ÖvR÷F–öç2â&Wf–WrF†R÷WGWBFò6öæf—&ÒVÆ—G’æBÖWFFF†æFÆ–ærârÀ¢ÒÀ¢Ó° ¢6öç7Bdõ$ÔEõ4TõôõdU%$”DU3¢&V6÷&CÇ7G&–ærÂ²F—FÆS¢7G&–æs²ƒ¢7G&–æs²FW67&—F–öã¢7G&–æs²†W&ôÆVC¢7G&–ærÓâÒ°¢Õ3¢°¢F—FÆS¢t6öçfW'B'—FW2Õ26öçfW'FW"(	Bg&VRöæÆ–æRVF–ò6öçfW'FW"rÀ¢ƒ¢t6öçfW'B'—FW2Õ26öçfW'FW"rÀ¢FW67&—F–öã ¢t6öçfW'BtbÂdÄ2ÂÓDÂ2ÂôtrÂ÷"ÕBVF–ò–çFò†–v‚×VÆ—G’Õ2öæÆ–æRg&VRv—F‚7W7FöÒ&—G&FRÂ6×ÆR&FRÂæB6†ææVÂ6öçG&öÇ2ârÀ¢†W&ôÆVC ¢t6öçfW'BtbÂdÄ2ÂÓDÂæBÕBG&6·2v—F‚6öçfW'B'—FW2Õ26öçfW'FW"(	BGVæR“f¾(	33#²&—G&FRÂ6×ÆR&FRÂ÷"W‡÷'BÕ2FòÕBöæÆ–æRârÀ¢ÒÀ¢ÕC¢°¢F—FÆS¢t6öçfW'B'—FW2FòÕBg&VR(	BöæÆ–æRÕBf–FVò6öçfW'FW"rÀ¢ƒ¢t6öçf^=Ó›h‘éì¶»§q«^t…¹¹‘É½¥µ•‘¥„Á±…å•ÉÌ¸œô°(€€€€€€€ìÅÕ•ÍÑ¥½¸è€½•ÌÑ¡”5@ÌÁÉ•Í•ÉÙ”Ñ¡”½É¥¥¹…°…Õ‘¥¼•á…Ñ±äüœ°…¹Íİ•Èè€5@ÌÉ”µ•¹½‘•ÌÑ¡”…Õ‘¥¼İ¥Ñ ±½ÍÍä½µÁÉ•ÍÍ¥½¸¸-••ÀÑ¡”™¥±”¥˜å½Ô¹••Ñ¡”½É¥¥¹…°É•½É‘¥¹œ¸œô°(€€€€€t°(€€€€€€4Ñ´ù]Xœèl(€€€€€€€ìÅÕ•ÍÑ¥½¸è€]¡ä¥ÌÑ¡”]X±…É•ÈÑ¡…¸µä4Ñüœ°…¹Íİ•Èè€]XÑåÁ¥…±±äÍÑ½É•ÌÕ¹½µÁÉ•ÍÍ•A4Í…µÁ±•Ì¸½µÁÉ•ÍÍ•É•½É‘¥¹Ì¥¸…¸4Ñ½¹Ñ…¥¹•ÈÕÍÕ…±±äÑ…­”±•ÍÌÍÁ…”¸œô°(€€€€€€€ìÅÕ•ÍÑ¥½¸è€½•Ì]XÉ•ÍÑ½É”…Õ‘¥¼‘•Ñ…¥°±½ÍĞ¥¸…¸É•½É‘¥¹œüœ°…¹Íİ•Èè€9¼¸]XÁÉ•Í•ÉÙ•ÌÑ¡”‘•½‘•…Õ‘¥¼°‰ÕĞ…¹¹½ĞÉ•½Ù•È¥¹™½Éµ…Ñ¥½¸É•µ½Ù•¥¸•…É±¥•È•¹½‘¥¹œ¸œô°(€€€€€t°(€€€€€€A´ù=`œèl(€€€€€€€ìÅÕ•ÍÑ¥½¸è€…¸Ñ¡¥Ì½¹Ù•ÉĞ„Í…¹¹•AÑ¼•‘¥Ñ…‰±”]½ÉÑ•áĞüœ°…¹Íİ•Èè€Q¡¥ÌÉ½ÕÑ”•áÑÉ…ÑÌ•á¥ÍÑ¥¹œÍ•±•Ñ…‰±”AÑ•áĞ¸%µ…”µ½¹±äÍ…¹Ì¹••=H™¥ÉÍĞìÕÍ”Ñ¡”A=HÑ½½°‰•™½É”½¹Ù•ÉÑ¥¹œ¸œô°(€€€€€€€ìÅÕ•ÍÑ¥½¸è€]¥±°Ñ¡”]½É™¥±”­••ÀÑ¡”•á…ĞA±…å½ÕĞüœ°…¹Íİ•Èè€9¼¸Q•áĞ¥Ì•áÁ½ÉÑ•¥¹Ñ¼•‘¥Ñ…‰±”Á…É…É…Á¡Ì°Í¼½±Õµ¹Ì°Ñ…‰±•Ì°™½¹ÑÌ°…¹Á…”±…å½ÕĞµ…ä¹••µ…¹Õ…°…‘©ÕÍÑµ•¹Ğ¸œô°(€€€€€t°(€€€€€€=`´ùAœèl(€€€€€€€ìÅÕ•ÍÑ¥½¸è€]¥±°Ñ¡”A­••ÀÑ¡”•á…Ğ]½É™½Éµ…ÑÑ¥¹œüœ°…¹Íİ•Èè€9½Ğ…±İ…åÌ¸Q¡”½¹Ù•ÉÍ¥½¸™½ÕÍ•Ì½¸‘½Õµ•¹ĞÑ•áĞìÉ•Ù¥•ÜÁ…”‰É•…­Ì°¥µ…•Ì°Ñ…‰±•Ì°…¹ÍÑå±¥¹œ¥¸Ñ¡”A‰•™½É”Í¡…É¥¹œ¸œô°(€€€€€€€ìÅÕ•ÍÑ¥½¸è€…¸$¡½½Í”„Á…”Í¥é”üœ°…¹Íİ•Èè€e•Ì¸M•±•Ğ…¸…Ù…¥±…‰±”Á…”Í¥é”¥¸Ñ¡”½ÕÑÁÕĞ½ÁÑ¥½¹Ì°Ñ¡•¸ÁÉ•Ù¥•ÜÑ¡”AÑ¼¡•¬¥ÑÌÁ…¥¹…Ñ¥½¸¸œô°(€€€€€t°(€€€€€€A9´ù)Aœèl(€€€€€€€ìÅÕ•ÍÑ¥½¸è€½•ÌA9Ñ¼)A­••ÀÑÉ…¹ÍÁ…É•¹äüœ°…¹Íİ•Èè€9¼¸)A¡…Ì¹¼…±Á¡„¡…¹¹•°¸QÉ…¹ÍÁ…É•¹Ğ…É•…Ì…É”™±…ÑÑ•¹•½¹Ñ¼„İ¡¥Ñ”‰…­É½Õ¹‘ÕÉ¥¹œ½¹Ù•ÉÍ¥½¸¸œô°(€€€€€€€ìÅÕ•ÍÑ¥½¸è€…¸$…‘©ÕÍĞ)AÅÕ…±¥Ñäüœ°…¹Íİ•Èè€e•Ì¸M•ĞÑ¡”)AÅÕ…±¥Ñä¥¸Ñ¡”½ÕÑÁÕĞ½ÁÑ¥½¹Ì¸1½İ•ÈÅÕ…±¥Ñä…¸É•‘Õ”™¥±”Í¥é”‰ÕĞµ…ä…‘Ù¥Í¥‰±”½µÁÉ•ÍÍ¥½¸…ÉÑ¥™…ÑÌ¸œô°(€€€€€t°(€€€€€€5-X´ù5@Ğœèl(€€€€€€€ìÅÕ•ÍÑ¥½¸è€]¡¥ ½‘•Ì…É”ÕÍ•™½È5-XÑ¼5@Ğüœ°…¹Íİ•Èè€Q¡”5@Ğ½ÕÑÁÕĞÕÍ•Ì ¸ÈØĞÙ¥‘•¼…¹…Õ‘¥¼‰ä‘•™…Õ±Ğ™½È‰É½…Á±…å‰…¬ÍÕÁÁ½ÉĞ¸œô°(€€€€€€€ìÅÕ•ÍÑ¥½¸è€…¸$É•‘Õ”Ñ¡”5@Ğ™¥±”Í¥é”üœ°…¹Íİ•Èè€e•Ì¸¡½½Í”„±½İ•È½ÕÑÁÕĞÉ•Í½±ÕÑ¥½¸½È…‘©ÕÍĞ½µÁÉ•ÍÍ¥½¸Í•ÑÑ¥¹Ì°Ñ¡•¸ÁÉ•Ù¥•ÜÑ¡”É•ÍÕ±Ğ™½ÈÅÕ…±¥Ñä¸œô°(€€€€€t°(€€€€€€Y$´ù5@Ğœèl(€€€€€€€ìÅÕ•ÍÑ¥½¸è€]¡ä½¹Ù•ÉĞY$Ñ¼5@Ğüœ°…¹Íİ•Èè€5@Ğİ¥Ñ  ¸ÈØĞÙ¥‘•¼…¹…Õ‘¥¼¥ÌÍÕÁÁ½ÉÑ•‰äµ½É”ÕÉÉ•¹ĞÁ¡½¹•Ì°‰É½İÍ•ÉÌ°…¹µ•‘¥„Á±…å•ÉÌ¸œô°(€€€€€€€ìÅÕ•ÍÑ¥½¸è€½•ÌY$Ñ¼5@ĞÁÉ•Í•ÉÙ”Ñ¡”½É¥¥¹…°ÅÕ…±¥Ñäüœ°…¹Íİ•Èè€I”µ•¹½‘¥¹œ…¸¡…¹”ÅÕ…±¥Ñä¸-••ÀÑ¡”Í½ÕÉ”™¥±”¥˜å½Ô¹••…¸Õ¹Ñ½Õ¡•½Áä¸œô°(€€€€€t°(€€€€€€1´ù5@Ìœèl(€€€€€€€ìÅÕ•ÍÑ¥½¸è€½•Ì1Ñ¼5@ÌÍÑ…ä±½ÍÍ±•ÍÌüœ°…¹Íİ•Èè€9¼¸5@ÌÕÍ•Ì±½ÍÍä½µÁÉ•ÍÍ¥½¸¸-••ÀÑ¡”1½É¥¥¹…°¥˜å½Ô¹••„±½ÍÍ±•ÍÌµ…ÍÑ•È¸œô°(€€€€€€€ìÅÕ•ÍÑ¥½¸è€]¡¥ 5@Ì‰¥ÑÉ…Ñ”Í¡½Õ±$¡½½Í”üœ°…¹Íİ•Èè€¡½½Í”„¡¥¡•È‰¥ÑÉ…Ñ”İ¡•¸…Õ‘¥¼ÅÕ…±¥Ñäµ…ÑÑ•ÉÌµ½É”°½È„±½İ•È‰¥ÑÉ…Ñ”Ñ¼µ…­”„Íµ…±±•È™¥±”¸Q¡”Í½ÕÉ”ÍÑ¥±°Í•ÑÌÑ¡”ÅÕ…±¥Ñä•¥±¥¹œ¸œô°(€€€€€t°(€€€€€€MY´ùA9œèl(€€€€€€€ìÅÕ•ÍÑ¥½¸è€…¸MYÑ¼A9­••À„ÑÉ…¹ÍÁ…É•¹Ğ‰…­É½Õ¹üœ°…¹Íİ•Èè€e•Ì¸A9ÍÕÁÁ½ÉÑÌÑÉ…¹ÍÁ…É•¹ä°…¹ÑÉ…¹ÍÁ…É•¹Ğ…É•…Ì™É½´Ñ¡”MY…¸É•µ…¥¸ÑÉ…¹ÍÁ…É•¹Ğ¥¸Ñ¡”É…ÍÑ•È½ÕÑÁÕĞ¸œô°(€€€€€€€ìÅÕ•ÍÑ¥½¸è€!½Ü‘¼$¡½½Í”Ñ¡”A9‘¥µ•¹Í¥½¹Ìüœ°…¹Íİ•Èè€M•ĞÑ¡”‘•Í¥É•İ¥‘Ñ °¡•¥¡Ğ°½ÈA$¥¸Ñ¡”½ÕÑÁÕĞ½ÁÑ¥½¹Ì¸A9¡…Ì„™¥á•Á¥á•°Í¥é”°Õ¹±¥­”Í…±…‰±”MY¸œô°(€€€€€t°(€€€€€€A´ùQaPœèl(€€€€€€€ìÅÕ•ÍÑ¥½¸è€…¸AÑ¼QaPÉ•…„Í…¹¹•‘½Õµ•¹Ğüœ°…¹Íİ•Èè€=¹±ä¥˜Ñ¡”A…±É•…‘ä½¹Ñ…¥¹ÌÍ•±•Ñ…‰±”Ñ•áĞ¸IÕ¸=H™¥ÉÍĞ™½È„Í…¸Ñ¡…Ğ½¹Ñ…¥¹ÌÁ…”¥µ…•Ì½¹±ä¸œô°(€€€€€€€ìÅÕ•ÍÑ¥½¸è€]¥±°QaP­••ÀAÑ…‰±•Ì…¹Á…”±…å½ÕĞüœ°…¹Íİ•Èè€9¼¸A±…¥¸Ñ•áĞ­••ÁÌ•áÑÉ…Ñ•¡…É…Ñ•ÉÌ…¹±¥¹”‰É•…­Ìİ¡•É”…Ù…¥±…‰±”°¹½ĞÑ¡”AÁ…”‘•Í¥¸½ÈÑ…‰±”™½Éµ…ÑÑ¥¹œ¸œô°(€€€€€t°(€€€€€€MX´ùa1M`œèl(€€€€€€€ìÅÕ•ÍÑ¥½¸è€½•ÌMXÑ¼a1M`É•ÍÑ½É”™½ÉµÕ±…Ì…¹™½Éµ…ÑÑ¥¹œüœ°…¹Íİ•Èè€9¼¸MX½¹Ñ…¥¹ÌÁ±…¥¸‘•±¥µ¥Ñ•Ù…±Õ•Ì°Í¼Ñ¡”¹•Üİ½É­‰½½¬‘½•Ì¹½ĞÉ•½Ù•È™½ÉµÕ±…Ì°ÍÑå±•Ì°½È¡…ÉÑÌÑ¡…Ğİ•É”¹½Ğ¥¸Ñ¡”Í½ÕÉ”¸œô°(€€€€€€€ìÅÕ•ÍÑ¥½¸è€]¡…ĞÍ¡½Õ±$¡•¬…™Ñ•È½¹Ù•ÉÑ¥¹œüœ°…¹Íİ•Èè€I•Ù¥•Ü‘…Ñ•Ì°±•…‘¥¹œé•É½Ì°Í•Á…É…Ñ½ÉÌ°…¹½±Õµ¸ÑåÁ•Ì¥¸á•°‰•…ÕÍ”ÍÁÉ•…‘Í¡••Ğ…ÁÁÌµ…ä¥¹Ñ•ÉÁÉ•ĞMXÙ…±Õ•Ì‘¥™™•É•¹Ñ±ä¸œô°(€€€€€t°(€€€€€€a1M`´ùMXœèl(€€€€€€€ìÅÕ•ÍÑ¥½¸è€½•Ìa1M`Ñ¼MX•áÁ½ÉĞ•Ù•Éäİ½É­Í¡••Ğüœ°…¹Íİ•Èè€Q¡¥Ì½¹Ù•ÉÑ•È•áÁ½ÉÑÌÑ¡”™¥ÉÍĞİ½É­Í¡••Ğ¸MX¥Ì„Í¥¹±”™±…ĞÑ…‰±”…¹…¹¹½Ğ½¹Ñ…¥¸µÕ±Ñ¥Á±”İ½É­‰½½¬Í¡••ÑÌ¸œô°(€€€€€€€ìÅÕ•ÍÑ¥½¸è€]¡…Ğİ½É­‰½½¬‘•Ñ…¥±Ì…É”±½ÍĞ¥¸MXüœ°…¹Íİ•Èè€MX‘½•Ì¹½ĞÍÑ½É”İ½É­‰½½¬ÍÑå±¥¹œ°¡…ÉÑÌ°µÕ±Ñ¥Á±”Í¡••ÑÌ°½È™½ÉµÕ±…Ì…Ì™½ÉµÕ±…Ì¸¡•¬Ñ¡”•áÁ½ÉÑ••±°Ù…±Õ•Ì‰•™½É”¥µÁ½ÉÑ¥¹œÑ¡•´•±Í•İ¡•É”¸œô°(€€€€€t°(€€€€€€!Q50´ùAœèl(€€€€€€€ìÅÕ•ÍÑ¥½¸è€]¥±°!Q50Ñ¼AÉ•ÁÉ½‘Õ”ML…¹İ•ˆ™½¹ÑÌüœ°…¹Íİ•Èè€9¼¸Q¡¥Ì½¹Ù•ÉÍ¥½¸µ…­•Ì„Í¥µÁ±”Á…¥¹…Ñ•A™É½´•áÑÉ…Ñ•‘½Õµ•¹ĞÑ•áĞì½µÁ±•àML…¹•á…Ğİ•ˆ±…å½ÕĞ…É”¹½ĞÉ•¹‘•É•¸œô°(€€€€€€€ìÅÕ•ÍÑ¥½¸è€…¸$¡½½Í”„AÁ…”Í¥é”üœ°…¹Íİ•Èè€¡½½Í”…¸…Ù…¥±…‰±”Á…”Í¥é”¥¸Ñ¡”½ÕÑÁÕĞ½ÁÑ¥½¹Ì°Ñ¡•¸É•Ù¥•ÜÑ¡”•¹•É…Ñ•Á…•Ì™½È±¥¹”‰É•…­Ì…¹Á…¥¹…Ñ¥½¸¸œô°(€€€€€t°(€€€€€€=´ù5@Ìœèl(€€€€€€€ìÅÕ•ÍÑ¥½¸è€]¥±°=Ñ¼5@Ì¥µÁÉ½Ù”…Õ‘¥¼ÅÕ…±¥Ñäüœ°…¹Íİ•Èè€9¼¸	½Ñ ™½Éµ…ÑÌ…¸‰”±½ÍÍä°…¹É”µ•¹½‘¥¹œ…¹¹½ĞÉ•ÍÑ½É”…Õ‘¥¼‘•Ñ…¥°±½ÍĞ¥¸Ñ¡”Í½ÕÉ”¸œô°(€€€€€€€ìÅÕ•ÍÑ¥½¸è€…¸$Í•ĞÑ¡”5@Ì‰¥ÑÉ…Ñ”üœ°…¹Íİ•Èè€e•Ì¸¡½½Í”…¸…Ù…¥±…‰±”‰¥ÑÉ…Ñ”…¹Í…µÁ±”É…Ñ”¥¸Ñ¡”…Õ‘¥¼½ÕÑÁÕĞ½ÁÑ¥½¹ÌÑ¼‰…±…¹”Í¥é”…¹ÅÕ…±¥Ñä¸œô°(€€€€€t°(€€€€€€´ù5@Ìœèl(€€€€€€€ìÅÕ•ÍÑ¥½¸è€½•Ì½¹Ù•ÉÑ¥¹œÑ¼5@Ì­••ÀÑ¡”½É¥¥¹…°…Õ‘¥¼ÅÕ…±¥Ñäüœ°…¹Íİ•Èè€9½Ğ•á…Ñ±ä¸	½Ñ ™½Éµ…ÑÌ…¸‰”±½ÍÍä°Í¼É”µ•¹½‘¥¹œµ…äÉ•‘Õ”ÅÕ…±¥Ñä…¹…¹¹½ĞÉ•ÍÑ½É”µ¥ÍÍ¥¹œ‘•Ñ…¥°¸œô°(€€€€€€€ìÅÕ•ÍÑ¥½¸è€…¸$¡½½Í”Ñ¡”5@Ì‰¥ÑÉ…Ñ”üœ°…¹Íİ•Èè€e•Ì¸UÍ”Ñ¡”…Õ‘¥¼½ÕÑÁÕĞ½ÁÑ¥½¹ÌÑ¼¡½½Í”…¸…Ù…¥±…‰±”‰¥ÑÉ…Ñ”…¹Í…µÁ±”É…Ñ”™½ÈÑ¡”5@Ì™¥±”¸œô°(€€€€€t°(€€€ôì(€€€½¹ÍĞÁ…¥ÉMÁ•¥™¥…ÅÌèI•½ÉñÍÑÉ¥¹œ°M•½…Å%Ñ•µmtø€ôì‰Y%´ù)Aˆémì‰ÅÕ•ÍÑ¥½¸ˆè‰]¥±°Y%Ñ¼)AÁÉ•Í•ÉÙ”ÑÉ…¹ÍÁ…É•¹äüˆ°‰…¹Íİ•Èˆè‰9¼¸)A¡…Ì¹¼…±Á¡„¡…¹¹•°¸UÍ”A9¥˜ÑÉ…¹ÍÁ…É•¹ä¥Ì¥µÁ½ÉÑ…¹Ğ¸‰ô±ì‰ÅÕ•ÍÑ¥½¸ˆè‰]¡…Ğ)AÅÕ…±¥ÑäÍ¡½Õ±$¡½½Í”üˆ°‰…¹Íİ•Èˆè‰QÉä€à×ŠLäÔ™½ÈÁ¡½Ñ½Ìİ¡•É”‘•Ñ…¥°µ…ÑÑ•ÉÌ°½È„±½İ•ÈÍ•ÑÑ¥¹œ™½ÈÍµ…±±•È™¥±•Ì¸)AÉ”µ•¹½‘¥¹œ¥Ì±½ÍÍä¸‰õt°‰Y%´ùA9ˆémì‰ÅÕ•ÍÑ¥½¸ˆè‰%ÌY%Ñ¼A9±½ÍÍ±•ÍÌüˆ°‰…¹Íİ•Èˆè‰A9ÍÑ½É•Ì‘•½‘•Á¥á•±Ì±½ÍÍ±•ÍÍ±ä°‰ÕĞ…¹¹½ĞÉ•ÍÑ½É”‘•Ñ…¥±Ì±½ÍĞ‘ÕÉ¥¹œÑ¡”½É¥¥¹…°Y%•¹½‘¥¹œ¸‰ô±ì‰ÅÕ•ÍÑ¥½¸ˆè‰]¡ä¥ÌÑ¡”A9™¥±”±…É•Èüˆ°‰…¹Íİ•Èˆè‰Y%¥Ì‘•Í¥¹•™½È•™™¥¥•¹Ğ½µÁÉ•ÍÍ¥½¸°İ¡¥±”A9ÕÍ•Ì±½ÍÍ±•ÍÌ½µÁÉ•ÍÍ¥½¸¸A¡½Ñ½Ìµ…ä‰•½µ”ÍÕ‰ÍÑ…¹Ñ¥…±±ä±…É•È¸‰õt°‰4Ñ´ù5@Ìˆémì‰ÅÕ•ÍÑ¥½¸ˆè‰]¡¥ 5@Ì‰¥ÑÉ…Ñ”Í¡½Õ±$¡½½Í”üˆ°‰…¹Íİ•Èˆè‰½ÈÍÁ•• °€äÛŠLÄÈà­‰ÁÌµ…ä‰”•¹½Õ ¸½ÈµÕÍ¥Œ°ÑÉä€ÄäËŠLÌÈÀ­‰ÁÌ‘•Á•¹‘¥¹œ½¸Ñ¡”Í½ÕÉ”…¹Í¥é”É•ÅÕ¥É•µ•¹ÑÌ¸‰ô±ì‰ÅÕ•ÍÑ¥½¸ˆè‰½•Ì½¹Ù•ÉÍ¥½¸¥µÁÉ½Ù”…Õ‘¥¼ÅÕ…±¥Ñäüˆ°‰…¹Íİ•Èˆè‰9¼¸½¹Ù•ÉÑ¥¹œ…¸…±É•…‘ä½µÁÉ•ÍÍ•É•½É‘¥¹œÑ¼5@Ì…¹¹½ĞÉ•ÍÑ½É”±½ÍĞ…Õ‘¥¼‘•Ñ…¥°¸‰õt°‰]	4´ù5@Ğˆémì‰ÅÕ•ÍÑ¥½¸ˆè‰]¡¥ Ù¥‘•¼½‘•ŒÍ¡½Õ±$¡½½Í”üˆ°‰…¹Íİ•Èˆè‰ ¸ÈØĞ¥Ì„ÁÉ…Ñ¥…°¡½¥”™½È‰É½…Á±…å‰…¬½µÁ…Ñ¥‰¥±¥Ñä¸=Ñ¡•È½‘•Ì…¸¡…Ù”‘¥™™•É•¹Ğ‘•Ù¥”ÍÕÁÁ½ÉĞ¸‰ô±ì‰ÅÕ•ÍÑ¥½¸ˆè‰!½Ü‘¼$É•‘Õ”5@Ğ™¥±”Í¥é”üˆ°‰…¹Íİ•Èˆè‰1½İ•ÈÉ•Í½±ÕÑ¥½¸½È¥¹É•…Í”½µÁÉ•ÍÍ¥½¸¸AÉ•Ù¥•ÜÑ¡”É•ÍÕ±Ğ‰•…ÕÍ”Íµ…±±•È™¥±•Ì…¸±½Í”‘•Ñ…¥°¸‰õt°‰=AUL´ù5@Ìˆémì‰ÅÕ•ÍÑ¥½¸ˆè‰…¸$½¹Ù•ÉĞ„Ù½¥”¹½Ñ”Ñ¼5@Ìüˆ°‰…¹Íİ•Èˆè‰%˜Ñ¡”É•½É‘¥¹œ¥Ì…¸Õ¹•¹ÉåÁÑ•ÍÕÁÁ½ÉÑ•=ÁÕÌ™¥±”°¡½½Í”5@Ì…ÌÑ¡”½ÕÑÁÕĞ™½Éµ…Ğ¸‰ô±ì‰ÅÕ•ÍÑ¥½¸ˆè‰½•Ì„¡¥¡•È5@Ì‰¥ÑÉ…Ñ”É•ÍÑ½É”ÅÕ…±¥Ñäüˆ°‰…¹Íİ•Èˆè‰9¼¸¡¥¡•È‰¥ÑÉ…Ñ”µ…äÉ•‘Õ”…‘‘¥Ñ¥½¹…°•¹½‘¥¹œ±½ÍÍ•Ì°‰ÕĞ…¹¹½ĞÉ•½Ù•È‘•Ñ…¥±Ì±½ÍĞ¥¸Ñ¡”Í½ÕÉ”¸‰õt°‰1´ù]Xˆémì‰ÅÕ•ÍÑ¥½¸ˆè‰%Ì1Ñ¼]X…±İ…åÌ‰¥ĞµÁ•É™•Ğüˆ°‰…¹Íİ•Èˆè‰9½Ğ¹••ÍÍ…É¥±ä¸Q¡”]X•¹½‘•ÈÕÍ•Ì€ÄØµ‰¥ĞA4°…¹¡…¹¥¹œÍ…µÁ±”É…Ñ”½È¡…¹¹•±Ì…¸…±Ñ•ÈÑ¡”…Õ‘¥¼¸‰ô±ì‰ÅÕ•ÍÑ¥½¸ˆè‰]¡ä¥Ì]X±…É•ÈÑ¡…¸1üˆ°‰…¹Íİ•Èˆè‰1½µÁÉ•ÍÍ•Ì…Õ‘¥¼±½ÍÍ±•ÍÍ±ä°İ¡•É•…ÌA4]XÑåÁ¥…±±äÍÑ½É•ÌÍ…µÁ±•Ìİ¥Ñ¡½ÕĞ½µÁÉ•ÍÍ¥½¸¸‰õt°‰)M=8´ùMXˆémì‰ÅÕ•ÍÑ¥½¸ˆè‰]¡…Ğ)M=8İ½É­Ì‰•ÍĞ™½ÈMXüˆ°‰…¹Íİ•Èˆè‰±¥ÍĞ½˜½‰©•ÑÌİ¥Ñ ½¹Í¥ÍÑ•¹Ğ­•åÌ¥Ì„½½ÍÑ…ÉÑ¥¹œÁ½¥¹Ğ¸… É•½É‰•½µ•Ì„É½Ü…¹­•åÌ‰•½µ”½±Õµ¹Ì¸‰ô±ì‰ÅÕ•ÍÑ¥½¸ˆè‰…¸MXÉ•ÁÉ•Í•¹Ğ¹•ÍÑ•)M=8üˆ°‰…¹Íİ•Èˆè‰MX‘½•Ì¹½ĞÁÉ•Í•ÉÙ”Ñ¡”)M=8ÑÉ•”ÍÑÉÕÑÕÉ”¸±…ÑÑ•¸½µÁ±•àÉ•½É‘Ì™¥ÉÍĞ½ÈÉ•Ù¥•Ü¡½Ü¹•ÍÑ•™¥•±‘Ì…É”É•ÁÉ•Í•¹Ñ•¥¸Ñ¡”É•ÍÕ±Ğ¸‰õt°‰%<´ùA9ˆémì‰ÅÕ•ÍÑ¥½¸ˆè‰…¸…¸%<½¹Ñ…¥¸µ½É”Ñ¡…¸½¹”¥µ…”üˆ°‰…¹Íİ•Èˆè‰e•Ì¸¸%<…¸½¹Ñ…¥¸Í•Ù•É…°¥½¸Í¥é•Ì…¹‰¥Ğ‘•ÁÑ¡Ì¸Í¥¹±”A9‘½•Ì¹½Ğ…ÕÑ½µ…Ñ¥…±±äÁÉ•Í•ÉÙ”•Ù•Éä•µ‰•‘‘•¥½¸¸‰ô±ì‰ÅÕ•ÍÑ¥½¸ˆè‰…¸A9ÍÕÁÁ½ÉĞÑÉ…¹ÍÁ…É•¹Ğ¥½¹Ìüˆ°‰…¹Íİ•Èˆè‰e•Ì°A9ÍÕÁÁ½ÉÑÌ…±Á¡„ÑÉ…¹ÍÁ…É•¹ä¸%¹ÍÁ•ĞÑ¡”½ÕÑÁÕĞÑ¼½¹™¥É´Ñ¡…ĞÑ¡”Í½ÕÉ”ÑÉ…¹ÍÁ…É•¹äİ…Ì‘•½‘•½ÉÉ•Ñ±ä¸‰õt°‰Q%´ùA9ˆémì‰ÅÕ•ÍÑ¥½¸ˆè‰½•ÌA9ÍÕÁÁ½ÉĞµÕ±Ñ¥Á±”Q%Á…•Ìüˆ°‰…¹Íİ•Èˆè‰¹½Éµ…°A9¥Ì„Í¥¹±”¥µ…”¸¡•¬Ñ¡”½ÕÑÁÕĞ™½ÈµÕ±Ñ¥Á…”Q%ÌÉ…Ñ¡•ÈÑ¡…¸…ÍÍÕµ¥¹œ•Ù•ÉäÁ…”¥Ì•áÁ½ÉÑ•¸‰ô±ì‰ÅÕ•ÍÑ¥½¸ˆè‰%ÌA9½µÁÉ•ÍÍ¥½¸±½ÍÍ±•ÍÌüˆ°‰…¹Íİ•Èˆè‰e•Ì™½ÈÑ¡”ÍÑ½É•‘•½‘•Á¥á•±Ì°‰ÕĞ¡…¹¥¹œ‰¥Ğ‘•ÁÑ °½±½ÈÍÁ…”½È‘¥µ•¹Í¥½¹Ì…¸ÍÑ¥±°…±Ñ•ÈÑ¡”½É¥¥¹…°‘…Ñ„¸‰õt°‰5´ùAˆémì‰ÅÕ•ÍÑ¥½¸ˆè‰…¸$½¹Ù•ÉĞ„€¹µ™¥±”Ñ¼Aüˆ°‰…¹Íİ•Èˆè‰e•Ì¸M•±•Ğå½ÕÈ5…É­‘½İ¸™¥±”…¹A…ÌÑ¡”½ÕÑÁÕĞ™½Éµ…Ğ¸‰ô±ì‰ÅÕ•ÍÑ¥½¸ˆè‰]¥±°½µÁ±•à5…É­‘½İ¸ÍÑå±¥¹œ±½½¬¥‘•¹Ñ¥…°üˆ°‰…¹Íİ•Èˆè‰9½Ğ¹••ÍÍ…É¥±ä¸ÕÍÑ½´ML°‘¥…É…µÌ°µ…Ñ …¹…‘Ù…¹••áÑ•¹Í¥½¹Ìµ…äÉ•ÅÕ¥É”„‘•‘¥…Ñ•É•¹‘•É•Èì¡•¬Ñ¡”•áÁ½ÉÑ•A¸‰õt°‰AU´ùAˆémì‰ÅÕ•ÍÑ¥½¸ˆè‰…¸$½¹Ù•ÉĞI4µÁÉ½Ñ•Ñ•AU‰½½­Ìüˆ°‰…¹Íİ•Èˆè‰9¼¸AÉ½Ñ•Ñ•‰½½­Ì…É”¹½ĞÍÕÁÁ½ÉÑ•ìÕÍ”…¸Õ¹•¹ÉåÁÑ•™¥±”å½Ô…É”…ÕÑ¡½É¥é•Ñ¼½¹Ù•ÉĞ¸‰ô±ì‰ÅÕ•ÍÑ¥½¸ˆè‰]¥±°Ñ¡”A±…å½ÕĞµ…Ñ Ñ¡”AUüˆ°‰…¹Íİ•Èˆè‰9½Ğ¹••ÍÍ…É¥±ä¸I•™±½İ…‰±”Ñ•áĞ°™½¹ÑÌ…¹Á…¥¹…Ñ¥½¸µ…ä¡…¹”İ¡•¸•áÁ½ÉÑ•Ñ¼™¥á•AÁ…•Ì¸‰õuôì(€€€¥˜€¡É½ÕÑ”¹‘¥É•ÑMÕÁÁ½ÉÑ•€ôôô™…±Í”¤ì(€€€€€¡½İQ½Q¥Ñ±”€ô€‘íÉ½ÕÑ”¹™É½µôÑ¼€‘íÉ½ÕÑ”¹Ñ½ô½µÁ…Ñ¥‰¥±¥Ñå€ì(€€€€€¡½İQ½MÑ•ÁÌ€ômtì(€€€€€™…Å%Ñ•µÌ€ôl(€€€€€€€ìÅÕ•ÍÑ¥½¸è…¸$½¹Ù•ÉĞ€‘íÉ½ÕÑ”¹™É½µôÑ¼€‘íÉ½ÕÑ”¹Ñ½ô¡•É”ı€°…¹Íİ•Èè€¥É•Ğ½¹Ù•ÉÍ¥½¸™½ÈÑ¡¥ÌÁ…¥È¥Ì¹½ĞÕÉÉ•¹Ñ±ä…Ù…¥±…‰±”¸É¡¥Ù”Á…­…¥¹œ‘½•Ì¹½Ğ¡…¹”Ñ¡”½É¥¥¹…°™¥±”™½Éµ…Ğ¸œô°(€€€€€€€ìÅÕ•ÍÑ¥½¸è€]¡¥ …±Ñ•É¹…Ñ¥Ù•Ì…É”…Ù…¥±…‰±”üœ°…¹Íİ•Èè€¡•¬Ñ¡”ÍÕÁÁ½ÉÑ•½ÕÑÁÕĞ™½Éµ…ÑÌ±¥ÍÑ•™½Èå½ÕÈÍ½ÕÉ”™¥±”‰•™½É”ÍÑ…ÉÑ¥¹œ„©½ˆ¸œô°(€€€€€tì(€€€ô•±Í”ì(€€€€€½¹ÍĞÁ…¥É-•ä€ô€‘íÉ½ÕÑ”¹™É½µô´ø‘íÉ½ÕÑ”¹Ñ½õ€ì(€€€€€½¹ÍĞÍÁ•¥™¥Œ€ô¡¥¡%¹Ñ•¹ÑA…¥É…ÅÍmÁ…¥É-•åtñğÁ…¥ÉMÁ•¥™¥…ÅÍmÁ…¥É-•åtì(€€€€€¥˜€¡ÍÁ•¥™¥Œ¤™…Å%Ñ•µÌ€ôl¸¸¹ÍÁ•¥™¥Œ°€¸¸¹™…Å%Ñ•µÌ¹Í±¥” Ä¥tì(€€€€€•±Í”™…Å%Ñ•µÍlÁt€ôì(€€€€€€€ÅÕ•ÍÑ¥½¸è]¥±°€‘íÉ½ÕÑ”¹™É½µôÑ¼€‘íÉ½ÕÑ”¹Ñ½ôÁÉ•Í•ÉÙ”Ñ¡”½É¥¥¹…°ÅÕ…±¥Ñäı€°(€€€€€€€…¹Íİ•Èè€=ÕÑÁÕĞÅÕ…±¥Ñä‘•Á•¹‘Ì½¸Ñ¡”Í½ÕÉ”…¹‘•ÍÑ¥¹…Ñ¥½¸™½Éµ…ÑÌ…¹Í•±•Ñ•½ÁÑ¥½¹Ì¸1½ÍÍä™½Éµ…ÑÌµ…ä‘¥Í…É¥¹™½Éµ…Ñ¥½¸ì½¹Ù•ÉÍ¥½¸…¹¹½ĞÉ•ÍÑ½É”‘•Ñ…¥±Ì…±É•…‘ä±½ÍĞ¸œ°(€€€€€ôì(€€€ô(€ô•±Í”¥˜€¡É½ÕÑ”¹­¥¹€ôôô€™½Éµ…Ğœ¤ì(€€€¡½İQ½Q¥Ñ±”€ô!½ÜÑ¼½¹Ù•ÉĞ€‘íÉ½ÕÑ”¹•áÑô¥±•Ì=¹±¥¹•€ì(€€€¡½İQ½MÑ•ÁÌ€ôl(€€€€€ì(€€€€€€€¹…µ”èUÁ±½…å½ÕÈ€‘íÉ½ÕÑ”¹•áÑô™¥±•€°(€€€€€€€Ñ•áĞèÉ½À½¹”½Èµ½É”€‘íÉ½ÕÑ”¹•áÑô€ ‘íÉ½ÕÑ”¹•¹ÑÉä¹¹…µ•ô¤™¥±•Ì½È¥µÁ½ÉĞÙ¥„ÁÕ‰±¥ŒUI0¹€°(€€€€€ô°(€€€€€ì(€€€€€€€¹…µ”èA¥¬„Ñ…É•Ğ™½Éµ…Ğ™É½´€‘íÉ½ÕÑ”¹•áÑõ€°(€€€€€€€Ñ•áĞè¡½½Í”€‘íÉ½ÕÑ”¹•¹ÑÉä¹Ñ…É•ÑÌ¹Í±¥” À°€Ğ¤¹©½¥¸ œ°€œ¤ñğ€i%@°QH°Qhô…¹Ñ…¥±½ÈÅÕ…±¥Ñä°A$°½È½µÁÉ•ÍÍ¥½¸Á…É…µ•Ñ•ÉÌ¹€°(€€€€€ô°(€€€€€ì(€€€€€€€¹…µ”è€½¹Ù•ÉĞ…¹‘½İ¹±½…Ñ¡”É•ÍÕ±Ğœ°(€€€€€€€Ñ•áĞè€MÑ…ÉĞÑ¡”©½ˆ°É•Ù¥•ÜÑ¡”É•ÍÕ±Ğİ¡•¸„ÁÉ•Ù¥•Ü¥Ì…Ù…¥±…‰±”°…¹‘½İ¹±½…Ñ¡”½¹Ù•ÉÑ•™¥±”¸œ°(€€€€€ô°(€€€tì(€€€™…ÅQ¥Ñ±”€ô€‘íÉ½ÕÑ”¹•áÑô½¹Ù•ÉÑ•ÈE€ì(€€€™…Å%Ñ•µÌ€ôl(€€€€€ì(€€€€€€€ÅÕ•ÍÑ¥½¸è]¡…Ğ¥Ì„€‘íÉ½ÕÑ”¹•áÑô€ ‘íÉ½ÕÑ”¹•¹ÑÉä¹¹…µ•ô¤™¥±”ı€°(€€€€€€€…¹Íİ•Èè€‘íÉ½ÕÑ”¹•¹ÑÉä¹‘•ÍÉ¥ÁÑ¥½¹ô‘íÉ½ÕÑ”¹•¹ÑÉä¹•¹¥¹”€ü€!…¹‘±•¥¸Ñ¡¥Ìİ½É­ÍÁ…”‰ä€‘íÉ½ÕÑ”¹•¹ÑÉä¹•¹¥¹•ô¹€€è€œõ€°(€€€€€ô°(€€€€€ì(€€€€€€€ÅÕ•ÍÑ¥½¸è]¡…Ğ™½Éµ…ÑÌ…¸$½¹Ù•ÉĞ€‘íÉ½ÕÑ”¹•áÑô¥¹Ñ¼ı€°(€€€€€€€…¹Íİ•Èè(€€€€€€€€€É½ÕÑ”¹•¹ÑÉä¹Ñ…É•ÑÌ¹±•¹Ñ €ø€À(€€€€€€€€€€€€üe½Ô…¸‘¥É•Ñ±ä½¹Ù•ÉĞ€‘íÉ½ÕÑ”¹•áÑôÑ¼€‘íÉ½ÕÑ”¹•¹ÑÉä¹Ñ…É•ÑÌ¹©½¥¸ œ°€œ¥ôİ¥Ñ Á•Èµ©½ˆÅÕ…±¥Ñä…¹•¹½‘¥¹œ½¹ÑÉ½±Ì¹€(€€€€€€€€€€€€è¥É•Ğ½‘•Œ‘•½‘¥¹œ™½È€‘íÉ½ÕÑ”¹•áÑô¥ÌÕ¹…Ù…¥±…‰±”¡•É”°Í¼€‘íÉ½ÕÑ”¹•áÑô™¥±•Ì…¸‰”Í…™•±äÁ…­…•¥¹Ñ¼i%@°QH°½ÈQh…É¡¥Ù•Ì¹€°(€€€€€ô°(€€€€€ì(€€€€€€€ÅÕ•ÍÑ¥½¸è!½ÜµÕ ‘½•ÌÑ¡”€‘íÉ½ÕÑ”¹•áÑô½¹Ù•ÉÑ•È½ÍĞı€°(€€€€€€€…¹Íİ•Èè€Q¡”ÁÕ‰±¥Œİ•‰Í¥Ñ”½¹Ù•ÉÑ•È¥ÌÕÉÉ•¹Ñ±ä…Ù…¥±…‰±”İ¥Ñ¡½ÕĞ„ÍÕ‰ÍÉ¥ÁÑ¥½¸¸AÉ½•ÍÍ¥¹œÍÕÁÁ½ÉĞ…¹™¥±”µÍ¥é”±¥µ¥ÑÌÙ…Éä‰ä™½Éµ…Ğ…¹É½ÕÑ”¸œ°(€€€€€ô°(€€€€€ì(€€€€€€€ÅÕ•ÍÑ¥½¸è!½ÜÍ•ÕÉ”¥Ì€‘íÉ½ÕÑ”¹•áÑô™¥±”ÁÉ½•ÍÍ¥¹œı€°(€€€€€€€…¹Íİ•Èè€]•‰Í¥Ñ”½¹Ù•ÉÍ¥½¹ÌÑ¡…Ğ¹••„Í•ÉÙ•ÈÕÍ”Ñ•µÁ½É…Éä™¥±•Ì…¹±•…¸ÕÀ…™Ñ•È‘•±¥Ù•Éä¸A$‘½İ¹±½…±¥¹­Ì•áÁ¥É”…™Ñ•ÈÑ¡”½¹™¥ÕÉ•É•Ñ•¹Ñ¥½¸Á•É¥½¸œ°(€€€€€ô°(€€€tì(€ô•±Í”¥˜€¡É½ÕÑ”¹­¥¹€ôôô€…Ñ•½Éäœ¤ì(€€€¡½İQ½Q¥Ñ±”€ô!½ÜÑ¼UÍ”Ñ¡”=¹±¥¹”€‘íÉ½ÕÑ”¹…Ñ•½Éä¹Ñ¥Ñ±•õ€ì(€€€¡½İQ½MÑ•ÁÌ€ôl(€€€€€ì(€€€€€€€¹…µ”èUÁ±½…€‘íÉ½ÕÑ”¹…Ñ•½Éä¹±…‰•°¹Ñ½1½İ•É…Í” ¥ô™¥±•Í€°(€€€€€€€Ñ•áĞèM•±•Ğ½È‘É…œµ…¹µ‘É½À€‘íÉ½ÕÑ”¹…Ñ•½Éä¹±…‰•°¹Ñ½1½İ•É…Í” ¥ô™¥±•Ì€¡ÍÕ …Ì€‘íÉ½ÕÑ”¹‘•™…Õ±ÑÉ½µô¤¥¹Ñ¼Ñ¡”ÅÕ•Õ”¹€°(€€€€€ô°(€€€€€ì(€€€€€€€¹…µ”è€A¥¬Ñ…É•Ğ™½Éµ…Ğ…¹½ÁÑ¥½¹Ìœ°(€€€€€€€Ñ•áĞè¡½½Í”å½ÕÈ‘•ÍÑ¥¹…Ñ¥½¸™½Éµ…Ğ€¡ÍÕ …Ì€‘íÉ½ÕÑ”¹‘•™…Õ±ÑQ½ô¤…¹½¹™¥ÕÉ”ÅÕ…±¥Ñä°½‘•Œ°‰¥ÑÉ…Ñ”°½ÈA$¹€°(€€€€€ô°(€€€€€ì(€€€€€€€¹…µ”è€½¹Ù•ÉĞ…¹Í…Ù”™¥±•Ìœ°(€€€€€€€Ñ•áĞè€AÉ½•ÍÌÑ¡”™¥±•ÌÕÍ¥¹œÑ¡”…Ù…¥±…‰±”½¹Ù•ÉÍ¥½¸É½ÕÑ”¸I•Ù¥•ÜÑ¡”ÕÁ±½…ÁÉ½µÁĞ¥˜Í•ÉÙ•ÈÁÉ½•ÍÍ¥¹œ¥ÌÉ•ÅÕ¥É•°Ñ¡•¸‘½İ¹±½…½µÁ±•Ñ•É•ÍÕ±ÑÌ¸œ°(€€€€€ô°(€€€tì(€€€™…ÅQ¥Ñ±”€ô€‘íÉ½ÕÑ”¹…Ñ•½Éä¹Ñ¥Ñ±•ôE€ì(€€€™…Å%Ñ•µÌ€ôl(€€€€€ì(€€€€€€€ÅÕ•ÍÑ¥½¸è]¡¥ €‘íÉ½ÕÑ”¹…Ñ•½Éä¹±…‰•°¹Ñ½1½İ•É…Í” ¥ô™½Éµ…ÑÌ…É”ÍÕÁÁ½ÉÑ•ı€°(€€€€€€€…¹Íİ•Èè=ÕÈ€‘íÉ½ÕÑ”¹…Ñ•½Éä¹Ñ¥Ñ±•ô¥¹±Õ‘•Ì±¥Ù”•¹¥¹•ÌÍÑ…ÉÑ¥¹œİ¥Ñ €‘íÉ½ÕÑ”¹‘•™…Õ±ÑÉ½µôÑ¼€‘íÉ½ÕÑ”¹‘•™…Õ±ÑQ½ô…¹½Ù•ÉÌ•Ù•Éäµ…©½È€‘íÉ½ÕÑ”¹…Ñ•½Éä¹±…‰•°¹Ñ½1½İ•É…Í” ¥ôÍÑ…¹‘…É±¥ÍÑ•¥¸Ñ¡”…Ñ…±½œ‰•±½Ü¹€°(€€€€€ô°(€€€€€ì(€€€€€€€ÅÕ•ÍÑ¥½¸è¼$¹••Ñ¼¥¹ÍÑ…±°Í½™Ñİ…É”™½È€‘íÉ½ÕÑ”¹…Ñ•½Éä¹±…‰•°¹Ñ½1½İ•É…Í” ¥ô½¹Ù•ÉÍ¥½¹Ìı€°(€€€€€€€…¹Íİ•Èè€9¼¥¹ÍÑ…±±…Ñ¥½¸¥Ì¹••‘•™½ÈÍÕÁÁ½ÉÑ•‰É½İÍ•È½¹Ù•ÉÍ¥½¹Ì¸%˜„™½Éµ…Ğ¹••‘ÌÍ•ÉÙ•ÈÁÉ½•ÍÍ¥¹œ°Ñ¡”Í¥Ñ”…Í­Ì‰•™½É”ÕÁ±½…‘¥¹œÑ¡”™¥±”¸œ°(€€€€€ô°(€€€€€ì(€€€€€€€ÅÕ•ÍÑ¥½¸è€…¸$‰…Ñ µ½¹Ù•ÉĞ…¹…‘©ÕÍĞ•¹½‘¥¹œÍ•ÑÑ¥¹Ìüœ°(€€€€€€€…¹Íİ•Èè€e•Ì¸EÕ•Õ”µÕ±Ñ¥Á±”™¥±•Ì…Ğ½¹”…¹½Á•¸Ñ¡”İÉ•¹ =ÁÑ¥½¹Ìµ½‘…°½¸…¹ä¥Ñ•´Ñ¼ÕÍÑ½µ¥é”ÅÕ…±¥Ñä°A$°‰¥ÑÉ…Ñ”°½ÈÉ•Í½±ÕÑ¥½¸¸œ°(€€€€€ô°(€€€€€ì(€€€€€€€ÅÕ•ÍÑ¥½¸è€]¡•¸…É”½¹Ù•ÉÑ•™¥±•Ì‘•±•Ñ•üœ°(€€€€€€€…¹Íİ•Èè€]•‰Í¥Ñ”Í•ÉÙ•È½¹Ù•ÉÍ¥½¹Ì±•…¸ÕÀÑ•µÁ½É…Éä™¥±•Ì…™Ñ•È‘•±¥Ù•Éä¸A$‘½İ¹±½…±¥¹­Ì•áÁ¥É”…™Ñ•ÈÑ¡”½¹™¥ÕÉ•É•Ñ•¹Ñ¥½¸Á•É¥½¸œ°(€€€€€ô°(€€€tì(€ô•±Í”¥˜€¡É½ÕÑ”¹­¥¹€ôôô€Ñ½½°œ¤ì(€€€¡½İQ½Q¥Ñ±”€ô!½ÜÑ¼UÍ”€‘íÉ½ÕÑ”¹Ñ½½°¹ Åõ€ì(€€€¡½İQ½MÑ•ÁÌ€ôl(€€€€€ì(€€€€€€€¹…µ”èÉ½ÕÑ”¹Ñ½½°¹½Á•¹UÉ±%µÁ½ÉĞ€ü€¹Ñ•È„İ•‰Á…”UI0½ÈÕÁ±½…!Q50œ€èUÁ±½…å½ÕÈ€‘íÉ½ÕÑ”¹‘•™…Õ±ÑÉ½µô™¥±•€°(€€€€€€€Ñ•áĞèÉ½ÕÑ”¹Ñ½½°¹¡•É½1•…°(€€€€€ô°(€€€€€ì(€€€€€€€¹…µ”è€ÕÍÑ½µ¥é”½ÕÑÁÕĞÁ…É…µ•Ñ•ÉÌœ°(€€€€€€€Ñ•áĞèQ…É•Ğ€‘íÉ½ÕÑ”¹‘•™…Õ±ÑQ½ô½ÕÑÁÕĞ…¹½Á•¸=ÁÑ¥½¹ÌÑ¼ÑÕ¹”½µÁÉ•ÍÍ¥½¸°É•Í½±ÕÑ¥½¸°‰¥ÑÉ…Ñ”°½ÈA$¹€°(€€€€€ô°(€€€€€ì(€€€€€€€¹…µ”è½İ¹±½…±•…¸€‘íÉ½ÕÑ”¹‘•™…Õ±ÑQ½ô½ÕÑÁÕÑ€°(€€€€€€€Ñ•áĞè€M…Ù”å½ÕÈÉ•ÍÕ±Ğ½¹”½¹Ù•ÉÍ¥½¸™¥¹¥Í¡•Ì¸]•‰Í¥Ñ”Í•ÉÙ•È½¹Ù•ÉÍ¥½¹Ì±•…¸ÕÀÑ¡•¥ÈÑ•µÁ½É…Éäİ½É­ÍÁ…”…™Ñ•È‘•±¥Ù•Éä¸œ°(€€€€€ô°(€€€tì(€€€™…ÅQ¥Ñ±”€ô€‘íÉ½ÕÑ”¹Ñ½½°¹ ÅôE€ì(€€€™…Å%Ñ•µÌ€ôl(€€€€€ì(€€€€€€€ÅÕ•ÍÑ¥½¸è½•Ì€‘íÉ½ÕÑ”¹Ñ½½°¹ ÅôÉ•ÅÕ¥É”„ÍÕ‰ÍÉ¥ÁÑ¥½¸ı€°(€€€€€€€…¹Íİ•ÈèQ¡”ÁÕ‰±¥Œİ•‰Í¥Ñ”½¹Ù•ÉÑ•È¥ÌÕÉÉ•¹Ñ±ä…Ù…¥±…‰±”İ¥Ñ¡½ÕĞ„ÍÕ‰ÍÉ¥ÁÑ¥½¸¸½Õ¹ĞÉ•ÅÕ¥É•µ•¹ÑÌ…¹ÍÕÁÁ½ÉÑ•½ÁÑ¥½¹Ì‘•Á•¹½¸Ñ¡”™•…ÑÕÉ”å½ÔÕÍ”¹€°(€€€€€ô°(€€€€€ì(€€€€€€€ÅÕ•ÍÑ¥½¸è€]¡…Ğ¥ÌÑ¡”µ…á¥µÕ´™¥±”Í¥é”ÍÕÁÁ½ÉÑ•üœ°(€€€€€€€…¹Íİ•Èè€	É½İÍ•Èµ½¹±ä½¹Ù•ÉÍ¥½¹Ì‘•Á•¹½¸Ñ¡”™½Éµ…Ğ…¹‘•Ù¥”µ•µ½Éä¸¥É•ĞÍ•ÉÙ•ÈµÕÁ±½…±¥µ¥ÑÌ‘•Á•¹½¸Ñ¡”…Ñ¥Ù”‘•Á±½åµ•¹ĞìÁÕ‰±¥ŒUI0¥µÁ½ÉÑÌ™½±±½ÜÑ¡”½¹™¥ÕÉ•±¥µ¥Ğ¸œ°(€€€€€ô°(€€€€€ì(€€€€€€€ÅÕ•ÍÑ¥½¸è€…¸$ÁÉ•Ù¥•Ü½ÕÑÁÕÑÌ‰•™½É”‘½İ¹±½…‘¥¹œüœ°(€€€€€€€…¹Íİ•Èè€e•Ì¸MÕÁÁ½ÉÑ•¥µ…•Ì°…Õ‘¥¼°Ù¥‘•¼°AÌ°…¹Ñ•áĞ™½Éµ…ÑÌ…¸‰”¥¹ÍÁ•Ñ•¥¹Í¥‘”Ñ¡”‰Õ¥±Ğµ¥¸‰É½İÍ•ÈÁÉ•Ù¥•Üµ½‘…°¸œ°(€€€€€ô°(€€€€€ì(€€€€€€€ÅÕ•ÍÑ¥½¸è€!½Ü¥ÌµäÁÉ¥Ù…äÁÉ½Ñ•Ñ•üœ°(€€€€€€€…¹Íİ•Èè€MÕÁÁ½ÉÑ•½¹Ù•ÉÍ¥½¹ÌÉÕ¸¥¸å½ÕÈ‰É½İÍ•È¸ÁÁÉ½Ù•İ•‰Í¥Ñ”ÕÁ±½…‘ÌÕÍ”„Ñ•µÁ½É…ÉäÍ•ÉÙ•Èİ½É­ÍÁ…”Ñ¡…Ğ¥Ì±•…¹•ÕÀ…™Ñ•È‘•±¥Ù•Éä¸œ°(€€€€€ô°(€€€tì(€ô(€±•Ğ‰±½!…Í¥É•Ñ¹¥¹”€ôÑÉÕ”ì(€¥˜€¡É½ÕÑ”¹­¥¹€ôôô€‰±½ÉÑ¥±”œñğÉ½ÕÑ”¹­¥¹€ôôô€‰±½A…¥ÉÉÑ¥±”œ¤ì(€€€½¹ÍĞ™Õ±±ÉÑ¥±”€ô(€€€€€É½ÕÑ”¹­¥¹€ôôô€‰±½ÉÑ¥±”œ€üÉ½ÕÑ”¹…ÉÑ¥±”€è‰Õ¥±‘A…¥É	±½ÉÑ¥±”¡É½ÕÑ”¹™É½´°É½ÕÑ”¹Ñ¼¤ì(€€€‰±½!…Í¥É•Ñ¹¥¹”€ô	½½±•…¸ (€€€€€™Õ±±ÉÑ¥±”¹™É½´€˜˜™Õ±±ÉÑ¥±”¹Ñ¼€˜˜¥Í¥É•ÑA…¥É½¹Ù•ÉÍ¥½¸¡™Õ±±ÉÑ¥±”¹™É½´°™Õ±±ÉÑ¥±”¹Ñ¼¤(€€€€¤ì(€€€½¹ÍĞ±…‰•°€ô™Õ±±ÉÑ¥±”¹™É½´€˜˜™Õ±±ÉÑ¥±”¹Ñ¼€ü€‘í™Õ±±ÉÑ¥±”¹™É½µôÑ¼€‘í™Õ±±ÉÑ¥±”¹Ñ½õ€€è™Õ±±ÉÑ¥±”¹Ñ¥Ñ±”ì(€€€¥˜€¡‰±½!…Í¥É•Ñ¹¥¹”¤ì(€€€€€¡½İQ½Q¥Ñ±”€ô!½ÜÑ¼½¹Ù•ÉĞ€‘í±…‰•±ô=¹±¥¹•€ì(€€€€€¡½İQ½MÑ•ÁÌ€ôl(€€€€€€€ì(€€€€€€€€€¹…µ”èUÁ±½…å½ÕÈ€‘í™Õ±±ÉÑ¥±”¹™É½´ñğ€Í½ÕÉ”ô™¥±•€°(€€€€€€€€€Ñ•áĞèÉ½Àå½ÕÈ€‘í™Õ±±ÉÑ¥±”¹™É½´ñğ€Í½ÕÉ”ô™¥±”½È¥µÁ½ÉĞ¥Ğ™É½´„ÁÕ‰±¥ŒUI0¸	É½İÍ•Èµ½¹±ä½¹Ù•ÉÍ¥½¸‘•Á•¹‘Ì½¸™½Éµ…Ğ…¹‘•Ù¥”µ•µ½ÉäìY•É•°‘¥É•ĞÍ•ÉÙ•ÈÕÁ±½…‘Ì…É”±¥µ¥Ñ•Ñ¼€Ğ5°…¹UI0¥µÁ½ÉÑÌ™½±±½ÜÑ¡”½¹™¥ÕÉ•±¥µ¥Ğ¹€°(€€€€€€€ô°(€€€€€€€ì(€€€€€€€€€¹…µ”è‘©ÕÍĞ€‘í™Õ±±ÉÑ¥±”¹Ñ¼ñğ€½ÕÑÁÕĞôÅÕ…±¥Ñä…¹½ÁÑ¥½¹Í€°(€€€€€€€€€Ñ•áĞèM•±•Ğ€‘í™Õ±±ÉÑ¥±”¹Ñ¼ñğ€Ñ¡”Ñ…É•Ğ™½Éµ…Ğô…¹ÑÕ¹”A$°ÅÕ…±¥Ñä°½‘•Œ°‰¥ÑÉ…Ñ”°½È‘¥µ•¹Í¥½¹Ì¥¸=ÁÑ¥½¹Ì¹€°(€€€€€€€ô°(€€€€€€€ì(€€€€€€€€€¹…µ”è½İ¹±½…±•…¸€‘í™Õ±±ÉÑ¥±”¹Ñ¼ñğ€½¹Ù•ÉÑ•ô½ÕÑÁÕÑ€°(€€€€€€€€€Ñ•áĞè€½¹Ù•ÉĞÑ¡”™¥±”°ÁÉ•Ù¥•ÜÑ¡”É•ÍÕ±Ğİ¡•É”ÍÕÁÁ½ÉÑ•°…¹‘½İ¹±½…„½Áä¸œ°(€€€€€€€ô°(€€€€€tì(€€€ô•±Í”ì(€€€€€¡½İQ½Q¥Ñ±”€ô€‘í±…‰•±ô½µÁ…Ñ¥‰¥±¥Ñä€˜É¡¥Ù”Õ¥‘…¹•€ì(€€€€€¡½İQ½MÑ•ÁÌ€ômtì(€€€ô(€€€™…ÅQ¥Ñ±”€ô€‘í±…‰•±ôEÕ•ÍÑ¥½¹Ì€˜¹Íİ•ÉÍ€ì(€€€™…Å%Ñ•µÌ€ô™Õ±±ÉÑ¥±”¹™…ÅÌ¹µ…À ¡˜¤€ôø€¡ìÅÕ•ÍÑ¥½¸è˜¹ÅÕ•ÍÑ¥½¸°…¹Íİ•Èè˜¹…¹Íİ•Èô¤¤ì(€ô((€½¹ÍĞİ•‰ÁÁ1èI•½ÉñÍÑÉ¥¹œ°Õ¹­¹½İ¸ø€ôì(€€€€½¹Ñ•áĞœè€¡ÑÑÁÌè¼½Í¡•µ„¹½Éœœ°(€€€€ÑåÁ”œè€]•‰ÁÁ±¥…Ñ¥½¸œ°(€€€¹…µ”èÉ½ÕÑ”¹­¥¹€ôôô€¡½µ”œ€ü	I9}95€è Ä°(€€€…±Ñ•É¹…Ñ•9…µ”èÉ½ÕÑ”¹­¥¹€ôôô€¡½µ”œ€ü€½¹Ù•ÉĞ	åÑ•Ìè¥±”½¹Ù•ÉÑ•Èœ€èÕ¹‘•™¥¹•°(€€€ÕÉ°è…¹½¹¥…±UÉ°°(€€€…ÁÁ±¥…Ñ¥½¹…Ñ•½Éäè€UÑ¥±¥Ñ¥•ÍÁÁ±¥…Ñ¥½¸œ°(€€€½Á•É…Ñ¥¹MåÍÑ•´è€±°œ°(€€€‰É½İÍ•ÉI•ÅÕ¥É•µ•¹ÑÌè€I•ÅÕ¥É•Ì)…Ù…MÉ¥ÁĞ¸5½‘•É¸!Q50Ô	É½İÍ•È¸œ°(€€€¥¹1…¹Õ…”è€•¸œ°(€€€¥Í•ÍÍ¥‰±•½ÉÉ•”èÑÉÕ”°(€€€ÁÕ‰±¥Í¡•Èèì€¥œè€‘í±•…¹=É¥¥¹ô¼½É…¹¥é…Ñ¥½¹€ô°(€€€‘•ÍÉ¥ÁÑ¥½¸°(€€€™•…ÑÕÉ•1¥ÍĞèl(€€€€€É•”½¹±¥¹”½¹Ù•ÉÍ¥½¸…É½ÍÌ€ÈÀÀ¬™½Éµ…ÑÌ€ ‘í…Ñ…±½MÑ…ÑÌ¹½¹Ù•ÉÑ¥‰±•M½ÕÉ•½Éµ…ÑÍ½Õ¹Ñô±¥Ù”Í½ÕÉ”•¹¥¹•Ì°€‘í…Ñ…±½MÑ…ÑÌ¹Õ¹¥ÅÕ•½Éµ…ÑÍ½Õ¹ÑôÕ¹¥ÅÕ”…Ñ…±½•™½Éµ…ÑÌ¥€°(€€€€€€½Õµ•¹ÑÌ°¥µ…•Ì°Ù¥‘•¼°…Õ‘¥¼°ÍÁÉ•…‘Í¡••ÑÌ°ÁÉ•Í•¹Ñ…Ñ¥½¹Ì°”µ‰½½­Ì°…É¡¥Ù•Ì°Ù•Ñ½È°°…¹™½¹ÑÌœ°(€€€€€€i•É¼µÕÁ±½…±½…°‰É½İÍ•È¥µ…”½¹Ù•ÉÍ¥½¸Á±ÕÌµÁ•œÙ¥‘•¼½…Õ‘¥¼ÑÉ¥´…¹ÕÍÑ½´ÅÕ…±¥Ñä°A$°½‘•Œ°I°‰¥ÑÉ…Ñ”½ÁÑ¥½¹Ìœ°(€€€€€€	É½İÍ•È½¹Ù•ÉÍ¥½¸…¹IMPØÈ)½‰ÌA$€ ½…Á¤½ØÈ½©½‰Ì¤İ¥Ñ •áÁ¥É¥¹œ‘½İ¹±½…±¥¹­Ìœ°(€€€t°(€€€½™™•ÉÌèì(€€€€€€ÑåÁ”œè€=™™•Èœ°(€€€€€ÁÉ¥”è€œÀœ°(€€€€€ÁÉ¥•ÕÉÉ•¹äè€UMœ°(€€€ô°(€ôì((€½¹ÍĞ©Í½¹1èÉÉ…äñI•½ÉñÍÑÉ¥¹œ°Õ¹­¹½İ¸øø€ômtì(€¥˜€¡É½ÕÑ”¹­¥¹€ôôô€¡½µ”œ€˜˜€…É½ÕÑ”¹¥Í…±±‰…¬¤ì(€€€©Í½¹1¹ÁÕÍ ¡ì(€€€€€€½¹Ñ•áĞœè€¡ÑÑÁÌè¼½Í¡•µ„¹½Éœœ°(€€€€€€ÑåÁ”œè€=É…¹¥é…Ñ¥½¸œ°(€€€€€€¥œè€‘í±•…¹=É¥¥¹ô¼½É…¹¥é…Ñ¥½¹€°(€€€€€¹…µ”è	I9}95°(€€€€€…±Ñ•É¹…Ñ•9…µ”è€İİÜ¹½¹Ù•ÉÑˆ¹½´œ°(€€€€€ÕÉ°è€‘í±•…¹=É¥¥¹ô½€°(€€€€€±½¼èì(€€€€€€€€ÑåÁ”œè€%µ…•=‰©•Ğœ°(€€€€€€€ÕÉ°è€‘í±•…¹=É¥¥¹ô½½œµ¥µ…”¹Á¹€°(€€€€€€€İ¥‘Ñ è€ÄÈÀÀ°(€€€€€€€¡•¥¡Ğè€ØÌÀ°(€€€€€ô°(€€€€€½¹Ñ…ÑA½¥¹Ğèì(€€€€€€€€ÑåÁ”œè€½¹Ñ…ÑA½¥¹Ğœ°(€€€€€€€½¹Ñ…ÑQåÁ”è€ÕÍÑ½µ•ÈÍÕÁÁ½ÉĞœ°(€€€€€€€•µ…¥°è	I9}MUAA=IQ}5%0°(€€€€€€€ÕÉ°è€‘í±•…¹=É¥¥¹ô½½¹Ñ…Ñ€°(€€€€€ô°(€€€ô¤ì(€€€©Í½¹1¹ÁÕÍ ¡ì(€€€€€€½¹Ñ•áĞœè€¡ÑÑÁÌè¼½Í¡•µ„¹½Éœœ°(€€€€€€ÑåÁ”œè€]•‰M¥Ñ”œ°(€€€€€€¥œè€‘í±•…¹=É¥¥¹ô¼İ•‰Í¥Ñ•€°(€€€€€¹…µ”è	I9}95°(€€€€€…±Ñ•É¹…Ñ•9…µ”èl½¹Ù•ÉĞ	åÑ•Ìœ°€İİÜ¹½¹Ù•ÉÑˆ¹½´œ°€½¹Ù•ÉÑˆ¹½´t°(€€€€€ÕÉ°è€‘í±•…¹=É¥¥¹ô½€°(€€€€€ÁÕ‰±¥Í¡•Èèì€¥œè€‘í±•…¹=É¥¥¹ô¼½É…¹¥é…Ñ¥½¹€ô°(€€€€€Á½Ñ•¹Ñ¥…±Ñ¥½¸èì(€€€€€€€€ÑåÁ”œè€M•…É¡Ñ¥½¸œ°(€€€€€€€Ñ…É•Ğè€‘í±•…¹=É¥¥¹ô¼ıÄõíÍ•…É¡}Ñ•Éµ}ÍÑÉ¥¹õ€°(€€€€€€€€ÅÕ•Éäµ¥¹ÁÕĞœè€É•ÅÕ¥É•¹…µ”õÍ•…É¡}Ñ•Éµ}ÍÑÉ¥¹œœ°(€€€€€ô°(€€€ô¤ì(€ô(€¥˜€¡É½ÕÑ”¹­¥¹€„ôô€‰±½ÉÑ¥±”œ€˜˜É½ÕÑ”¹­¥¹€„ôô€‰±½A…¥ÉÉÑ¥±”œ¤ì(€€€©Í½¹1¹ÁÕÍ ¡İ•‰ÁÁ1¤ì(€ô(€¥˜€¡É½ÕÑ”¹­¥¹€ôôô€¡½µ”œ€˜˜€…É½ÕÑ”¹¥Í…±±‰…¬¤ì(€€€©Í½¹1¹ÁÕÍ ¡ì(€€€€€€½¹Ñ•áĞœè€¡ÑÑÁÌè¼½Í¡•µ„¹½Éœœ°(€€€€€€ÑåÁ”œè€%Ñ•µ1¥ÍĞœ°(€€€€€¹…µ”è€A½ÁÕ±…È¥±”½¹Ù•ÉÑ•ÉÌœ°(€€€€€¥Ñ•µ1¥ÍÑ±•µ•¹ĞèQUI}M%Q1%9-L¹Í±¥” À°€ÄÈ¤¹µ…À ¡¥Ñ•´°¥¹‘•à¤€ôø€¡ì(€€€€€€€€ÑåÁ”œè€M¥Ñ•9…Ù¥…Ñ¥½¹±•µ•¹Ğœ°(€€€€€€€Á½Í¥Ñ¥½¸è¥¹‘•à€¬€Ä°(€€€€€€€¹…µ”è¥Ñ•´¹±…‰•°°(€€€€€€€ÕÉ°è€‘í±•…¹=É¥¥¹ô‘í¥Ñ•´¹¡É•™õ€°(€€€€€ô¤¤°(€€€ô¤ì(€ô(€¥˜€¡É½ÕÑ”¹­¥¹€ôôô€¥¹™¼œ€˜˜€…¥Í9½¥¹‘•à¤ì(€€€½¹ÍĞ¥¹™½1‘QåÁ”€ô(€€€€€É½ÕÑ”¹Á…”€ôôô€…‰½ÕĞœñğÉ½ÕÑ”¹Á…”€ôôô€¥µÁÉ¥¹Ğœ(€€€€€€€€ü€‰½ÕÑA…”œ(€€€€€€€€èÉ½ÕÑ”¹Á…”€ôôô€½¹Ñ…Ğœ(€€€€€€€€€€ü€½¹Ñ…ÑA…”œ(€€€€€€€€€€è€]•‰A…”œì(€€€©Í½¹1¹ÁÕÍ ¡ì(€€€€€€½¹Ñ•áĞœè€¡ÑÑÁÌè¼½Í¡•µ„¹½Éœœ°(€€€€€€ÑåÁ”œè¥¹™½1‘QåÁ”°(€€€€€¹…µ”è Ä°(€€€€€¡•…‘±¥¹”è Ä°(€€€€€‘•ÍÉ¥ÁÑ¥½¸°(€€€€€ÕÉ°è…¹½¹¥…±UÉ°°(€€€€€¥¹1…¹Õ…”è€•¸œ°(€€€€€¥ÍA…ÉÑ=˜èì€¥œè€‘í±•…¹=É¥¥¹ô¼İ•‰Í¥Ñ•€ô°(€€€ô¤ì(€ô(€¥˜€¡‰É•…‘ÉÕµ‰Ì¹±•¹Ñ €ø€Ä¤ì(€€€©Í½¹1¹ÁÕÍ ¡ì(€€€€€€½¹Ñ•áĞœè€¡ÑÑÁÌè¼½Í¡•µ„¹½Éœœ°(€€€€€€ÑåÁ”œè€	É•…‘ÉÕµ‰1¥ÍĞœ°(€€€€€¥Ñ•µ1¥ÍÑ±•µ•¹Ğè‰É•…‘ÉÕµ‰Ì¹µ…À ¡ˆ°¤¤€ôø€¡ì(€€€€€€€€ÑåÁ”œè€1¥ÍÑ%Ñ•´œ°(€€€€€€€Á½Í¥Ñ¥½¸è¤€¬€Ä°(€€€€€€€¹…µ”èˆ¹¹…µ”°(€€€€€€€¥Ñ•´èˆ¹¥Ñ•´°(€€€€€ô¤¤°(€€€ô¤ì(€ô(€¥˜€ …¥Í9½¥¹‘•à€˜˜É½ÕÑ”¹­¥¹€„ôô€¥¹™¼œ¤ì(€€€¥˜€¡¡½İQ½MÑ•ÁÌ¹±•¹Ñ €ø€À€˜˜‰±½!…Í¥É•Ñ¹¥¹”¤ì(€€€€€©Í½¹1¹ÁÕÍ ¡ì(€€€€€€€€½¹Ñ•áĞœè€¡ÑÑÁÌè¼½Í¡•µ„¹½Éœœ°(€€€€€€€€ÑåÁ”œè€!½İQ¼œ°(€€€€€€€¹…µ”è¡½İQ½Q¥Ñ±”°(€€€€€€€‘•ÍÉ¥ÁÑ¥½¸°(€€€€€€€ÍÑ•Àè¡½İQ½MÑ•ÁÌ¹µ…À ¡Ì°¥‘à¤€ôø€¡ì(€€€€€€€€€€ÑåÁ”œè€!½İQ½MÑ•Àœ°(€€€€€€€€€Á½Í¥Ñ¥½¸è¥‘à€¬€Ä°(€€€€€€€€€¹…µ”èÌ¹¹…µ”°(€€€€€€€€€Ñ•áĞèÌ¹Ñ•áĞ°(€€€€€€€ô¤¤°(€€€€€ô¤ì(€€€ô(€€€¥˜€¡™…Å%Ñ•µÌ¹±•¹Ñ €ø€À¤ì(€€€€€½¹ÍĞ™…Å1€ô‰Õ¥±‘…ÅA…•)Í½¹1¡™…Å%Ñ•µÌ¤ì(€€€€€¥˜€¡™…Å1¤ì(€€€€€€€©Í½¹1¹ÁÕÍ ¡™…Å1¤ì(€€€€€ô(€€€ô(€ô((€¥˜€¡É½ÕÑ”¹­¥¹€ôôô€‰±½ÉÑ¥±”œñğÉ½ÕÑ”¹­¥¹€ôôô€‰±½A…¥ÉÉÑ¥±”œ¤ì(€€€½¹ÍĞ™Õ±±ÉÑ¥±”€ô(€€€€€É½ÕÑ”¹­¥¹€ôôô€‰±½ÉÑ¥±”œ€üÉ½ÕÑ”¹…ÉÑ¥±”€è‰Õ¥±‘A…¥É	±½ÉÑ¥±”¡É½ÕÑ”¹™É½´°É½ÕÑ”¹Ñ¼¤ì(€€€½¹ÍĞ™Õ±±Q•áĞ€ôl(€€€€€™Õ±±ÉÑ¥±”¹¥¹ÑÉ¼°(€€€€€€¸¸¹™Õ±±ÉÑ¥±”¹Í•Ñ¥½¹Ì¹™±…Ñ5…À ¡Ì¤€ôøl¸¸¹Ì¹Á…É…É…Á¡Ì°€¸¸¸¡Ì¹‰Õ±±•ÑÌñğmt¥t¤°(€€€t¹©½¥¸ œ€œ¤ì(€€€½¹ÍĞİ½É‘½Õ¹Ğ€ô™Õ±±Q•áĞ¹ÑÉ¥´ ¤¹ÍÁ±¥Ğ ½qÌ¬¼¤¹±•¹Ñ ì(€€€©Í½¹1¹ÁÕÍ ¡ì(€€€€€€½¹Ñ•áĞœè€¡ÑÑÁÌè¼½Í¡•µ„¹½Éœœ°(€€€€€€ÑåÁ”œè€	±½A½ÍÑ¥¹œœ°(€€€€€¡•…‘±¥¹”è™Õ±±ÉÑ¥±”¹Ñ¥Ñ±”°(€€€€€‘•ÍÉ¥ÁÑ¥½¸°(€€€€€¥µ…”èì(€€€€€€€€ÑåÁ”œè€%µ…•=‰©•Ğœ°(€€€€€€€ÕÉ°è½%µ…•UÉ°°(€€€€€€€İ¥‘Ñ è€ÄÈÀÀ°(€€€€€€€¡•¥¡Ğè€ØÌÀ°(€€€€€ô°(€€€€€­•åİ½É‘Ìè™Õ±±ÉÑ¥±”¹­•åİ½É‘Ì¹©½¥¸ œ°€œ¤°(€€€€€…ÉÑ¥±•M•Ñ¥½¸è™Õ±±ÉÑ¥±”¹…Ñ•½Éä°(€€€€€İ½É‘½Õ¹Ğ°(€€€€€¥¹1…¹Õ…”è€•¸œ°(€€€€€‘…Ñ•AÕ‰±¥Í¡•èÁ…ÉÍ•	±½…Ñ•Q½%Í¼¡™Õ±±ÉÑ¥±”¹‘…Ñ”¤°(€€€€€‘…Ñ•5½‘¥™¥•èÁ…ÉÍ•	±½…Ñ•Q½%Í¼¡™Õ±±ÉÑ¥±”¹‘…Ñ”¤°(€€€€€µ…¥¹¹Ñ¥Ñå=™A…”èì(€€€€€€€€ÑåÁ”œè€]•‰A…”œ°(€€€€€€€€¥œè…¹½¹¥…±UÉ°°(€€€€€ô°(€€€€€…ÕÑ¡½Èèì(€€€€€€€€ÑåÁ”œè€=É…¹¥é…Ñ¥½¸œ°(€€€€€€€¹…µ”è€½¹Ù•ÉĞ	åÑ•Ì‘¥Ñ½É¥…°œ°(€€€€€€€ÕÉ°è€‘í±•…¹=É¥¥¹ô½…‰½ÕÑ€°(€€€€€ô°(€€€€€ÁÕ‰±¥Í¡•Èèì(€€€€€€€€ÑåÁ”œè€=É…¹¥é…Ñ¥½¸œ°(€€€€€€€¹…µ”è	I9}95°(€€€€€€€±½¼èì(€€€€€€€€€€ÑåÁ”œè€%µ…•=‰©•Ğœ°(€€€€€€€€€ÕÉ°è€‘í±•…¹=É¥¥¹ô½½œµ¥µ…”¹Á¹€°(€€€€€€€ô°(€€€€€ô°(€€€ô¤ì(€ô((€É•ÑÕÉ¸ì(€€€Ñ¥Ñ±”°(€€€‘•ÍÉ¥ÁÑ¥½¸°(€€€…¹½¹¥…±UÉ°°(€€€½Q¥Ñ±”èÑ¥Ñ±”°(€€€½•ÍÉ¥ÁÑ¥½¸è‘•ÍÉ¥ÁÑ¥½¸°(€€€½UÉ°è…¹½¹¥…±UÉ°°(€€€½QåÁ”°(€€€½%µ…•UÉ°°(€€€½M¥Ñ•9…µ”è	I9}95°(€€€Ñİ¥ÑÑ•É…Éè€ÍÕµµ…Éå}±…É•}¥µ…”œ°(€€€Ñİ¥ÑÑ•ÉQ¥Ñ±”èÑ¥Ñ±”°(€€€Ñİ¥ÑÑ•É•ÍÉ¥ÁÑ¥½¸è‘•ÍÉ¥ÁÑ¥½¸°(€€€­•åİ½É‘Ì°(€€€ Ä°(€€€¡•É½1•…°(€€€¡½İQ½Q¥Ñ±”°(€€€¡½İQ½MÑ•ÁÌ°(€€€™…ÅQ¥Ñ±”°(€€€™…Å%Ñ•µÌ°(€€€©Í½¹1°(€€€É½‰½ÑÌ°(€ôì)ô()™Õ¹Ñ¥½¸•Í…Á•!Ñµ±ÑÑÈ¡Ù…±Õ”èÍÑÉ¥¹œ¤èÍÑÉ¥¹œì(€É•ÑÕÉ¸Ù…±Õ”(€€€€¹É•Á±…” ¼˜½œ°€œ™…µÀìœ¤(€€€€¹É•Á±…” ¼ˆ½œ°€œ™ÅÕ½Ğìœ¤(€€€€¹É•Á±…” ¼ğ½œ°€œ™±Ğìœ¤(€€€€¹É•Á±…” ¼ø½œ°€œ™Ğìœ¤ì)ô()™Õ¹Ñ¥½¸•Í…Á•!Ñµ±Q•áĞ¡Ù…±Õ”èÍÑÉ¥¹œ¤èÍÑÉ¥¹œì(€É•ÑÕÉ¸Ù…±Õ”¹É•Á±…” ¼˜½œ°€œ™…µÀìœ¤¹É•Á±…” ¼ğ½œ°€œ™±Ğìœ¤¹É•Á±…” ¼ø½œ°€œ™Ğìœ¤ì)ô()•áÁ½ÉĞ½¹ÍĞQUI}M%Q1%9-LèÉÉ…äñì¡É•˜èÍÑÉ¥¹œì±…‰•°èÍÑÉ¥¹œìÍÕµµ…ÉäèÍÑÉ¥¹œôø€ôl(€ì¡É•˜è€œ½©™¥˜µÑ¼µ©Áœœ°±…‰•°è€)%Ñ¼)A½¹Ù•ÉÑ•Èœ°ÍÕµµ…Éäè€½¹Ù•ÉĞ)%¥µ…•ÌÑ¼ÍÑ…¹‘…É)AÁ¡½Ñ½Ì½¹±¥¹”İ¥Ñ ÕÍÑ½´ÅÕ…±¥Ñä¸œô°(€ì¡É•˜è€œ½…Ù¥˜µÑ¼µ©Áœœ°±…‰•°è€Y%Ñ¼)A½¹Ù•ÉÑ•Èœ°ÍÕµµ…Éäè€½¹Ù•ÉĞY%Á¡½Ñ½ÌÑ¼)A™½È…ÁÁÌ…¹‘•Ù¥•ÌÑ¡…Ğ‘¼¹½Ğ½Á•¸Y%¸œô°(€ì¡É•˜è€œ½…Ù¥˜µÑ¼µÁ¹œœ°±…‰•°è€Y%Ñ¼A9½¹Ù•ÉÑ•Èœ°ÍÕµµ…Éäè€½¹Ù•ÉĞY%Ñ¼A9İ¡•¸å½Ô¹••Ñ¼­••À„ÑÉ…¹ÍÁ…É•¹Ğ‰…­É½Õ¹¸œô°(€ì¡É•˜è€œ½İ•‰ÀµÑ¼µÁ¹œœ°±…‰•°è€]	@Ñ¼A9½¹Ù•ÉÑ•Èœ°ÍÕµµ…Éäè€=Á•¸]•‰@É…Á¡¥Ì¥¸A9µ½¹±ä•‘¥Ñ½ÉÌ…¹­••ÀÍÕÁÁ½ÉÑ•ÑÉ…¹ÍÁ…É•¹ä¸œô°(€ì¡É•˜è€œ½µÀĞµÑ¼µµÀÌœ°±…‰•°è€5@ĞÑ¼5@Ì½¹Ù•ÉÑ•Èœ°ÍÕµµ…Éäè€áÑÉ…ĞÉ¥ÍÀ5@Ì…Õ‘¥¼™É½´5@ĞÙ¥‘•¼™¥±•ÌÙ¥„‰Õ¹‘±•µÁ•œ¸œô°(€ì¡É•˜è€œ½¥µ…”µ½¹Ù•ÉÑ•Èœ°±…‰•°è€%µ…”½¹Ù•ÉÑ•Èœ°ÍÕµµ…Éäè€½¹Ù•ÉĞA9°)A°]	@°%°Y%°Q%°MY°…¹)%¥µ…•Ì½¹±¥¹”¸œô°(€ì¡É•˜è€œ½µ½ØµÑ¼µµÀĞœ°±…‰•°è€5=XÑ¼5@Ğ½¹Ù•ÉÑ•Èœ°ÍÕµµ…Éäè€½¹Ù•ÉĞEÕ¥­Q¥µ”5=XÙ¥‘•½ÌÑ¼Õ¹¥Ù•ÉÍ…° ¸ÈØĞ5@Ğ™É•”¸œô°(€ì¡É•˜è€œ½Á‘˜µ½¹Ù•ÉÑ•Èœ°±…‰•°è€A½¹Ù•ÉÑ•Èœ°ÍÕµµ…Éäè€½¹Ù•ÉĞA‘½Õµ•¹ÑÌÑ¼)A°=`°QaP°A9°½È5…É­‘½İ¸™É•”¸œô°(€ì¡É•˜è€œ½Á‘˜µÑ¼µ©Áœœ°±…‰•°è€AÑ¼)A½¹Ù•ÉÑ•Èœ°ÍÕµµ…Éäè€I•¹‘•ÈAÁ…•ÌÑ¼¡¥ µA$)A¥µ…•Ì±•…¹±ä½¹±¥¹”¸œô°(€ì¡É•˜è€œ½½µÁÉ•ÍÌµÙ¥‘•¼œ°±…‰•°è€½µÁÉ•ÍÌY¥‘•¼œ°ÍÕµµ…Éäè€M¡É¥¹¬5@Ğ°5=X°…¹5-X±¥ÁÌİ¥Ñ €ÜÈÁÀ¼ĞàÁÀÍ…±¥¹œ…¹I½¹ÑÉ½°¸œô°(€ì¡É•˜è€œ½Í…Ù”µİ•‰Í¥Ñ”µÁ‘˜œ°±…‰•°è€M…Ù”]•‰Í¥Ñ”…ÌAœ°ÍÕµµ…Éäè€QÕÉ¸ÁÕ‰±¥Œİ•ˆÁ…•Ì…¹!Q50µ…É­ÕÀ¥¹Ñ¼ÁÉ¥¹Ñ…‰±”A‘½Õµ•¹ÑÌ¸œô°(€ì¡É•˜è€œ½½µÁÉ•ÍÌµÁ¹œœ°±…‰•°è€½µÁÉ•ÍÌA9œ°ÍÕµµ…Éäè€I•‘Õ”A9Í¥é”ÕÍ¥¹œ±½ÍÍ±•ÍÌ½ÁÑ¥µ¥é…Ñ¥½¸½È]	@•¹½‘¥¹œ¸œô°(€ì¡É•˜è€œ½½µÁÉ•ÍÌµ©Áœœ°±…‰•°è€½µÁÉ•ÍÌ)Aœ°ÍÕµµ…Éäè€=ÁÑ¥µ¥é”)AÁ¡½Ñ½Ìİ¥Ñ ÅÕ…±¥ÑäÑÕ¹¥¹œ…¹a%µ•Ñ…‘…Ñ„ÍÑÉ¥ÁÁ¥¹œ¸œô°(€ì¡É•˜è€œ½Ù¥‘•¼µ½¹Ù•ÉÑ•Èœ°±…‰•°è€Y¥‘•¼½¹Ù•ÉÑ•Èœ°ÍÕµµ…Éäè€QÉ…¹Í½‘”5@Ğ°5=X°5-X°]	4°Y$°…¹…¹¥µ…Ñ•%±¥ÁÌ¸œô°(€ì¡É•˜è€œ½…Õ‘¥¼µ½¹Ù•ÉÑ•Èœ°±…‰•°è€Õ‘¥¼½¹Ù•ÉÑ•Èœ°ÍÕµµ…Éäè€½¹Ù•ÉĞ5@Ì°]X°1°°=°…¹4ÑÑÉ…­Ìİ¥Ñ ÕÍÑ½´‰¥ÑÉ…Ñ”¸œô°(€ì¡É•˜è€œ½‘½Õµ•¹Ğµ½¹Ù•ÉÑ•Èœ°±…‰•°è€½Õµ•¹Ğ½¹Ù•ÉÑ•Èœ°ÍÕµµ…Éäè€½¹Ù•ÉĞA°=`°!Q50°5…É­‘½İ¸°QaP°IQ°…¹=P‘½Õµ•¹ÑÌ¸œô°(€ì¡É•˜è€œ½…Á¥Ì½™¥±”µ½¹Ù•ÉÍ¥½¸œ°±…‰•°è€¥±”½¹Ù•ÉÍ¥½¸A$œ°ÍÕµµ…Éäè€ÕÑ½µ…Ñ”½¹Ù•ÉÍ¥½¸İ½É­™±½İÌÕÍ¥¹œA=MP€½…Á¤½ØÈ½©½‰Ì¸œô°)tì()•áÁ½ÉĞ™Õ¹Ñ¥½¸•ÑI•±…Ñ•‘%µ…•½¹Ù•ÉÑ•ÉÌ¡Á…Ñ èÍÑÉ¥¹œ¤ì(€½¹ÍĞ±¥¹­Ì€ôl(€€€ì¡É•˜è€œ½©™¥˜µÑ¼µ©Áœœ°±…‰•°è€)%Ñ¼)Aœ°‘•Ñ…¥°è€M…Ù”)%Á¡½Ñ½Ìİ¥Ñ Ñ¡”İ¥‘•±äÉ•½¹¥é•€¹©Áœ•áÑ•¹Í¥½¸¸œô°(€€€ì¡É•˜è€œ½…Ù¥˜µÑ¼µ©Áœœ°±…‰•°è€Y%Ñ¼)Aœ°‘•Ñ…¥°è€¡½½Í”)A™½È•…Í¥•ÈÁ¡½Ñ¼Í¡…É¥¹œ…É½ÍÌ…ÁÁÌ¸œô°(€€€ì¡É•˜è€œ½…Ù¥˜µÑ¼µÁ¹œœ°±…‰•°è€Y%Ñ¼A9œ°‘•Ñ…¥°è€¡½½Í”A9İ¡•¸…¸Y%¥µ…”¡…Ì„ÑÉ…¹ÍÁ…É•¹Ğ‰…­É½Õ¹¸œô°(€€€ì¡É•˜è€œ½İ•‰ÀµÑ¼µÁ¹œœ°±…‰•°è€]•‰@Ñ¼A9œ°‘•Ñ…¥°è€=Á•¸]•‰@É…Á¡¥Ì¥¸•‘¥Ñ½ÉÌÑ¡…Ğ…•ÁĞA9¸œô°(€tì(€É•ÑÕÉ¸±¥¹­Ì¹Í½µ” ¡±¥¹¬¤€ôø±¥¹¬¹¡É•˜€ôôôÁ…Ñ ¤€ü±¥¹­Ì¹™¥±Ñ•È ¡±¥¹¬¤€ôø±¥¹¬¹¡É•˜€„ôôÁ…Ñ ¤€èmtì)ô()•áÁ½ÉĞ½¹ÍĞA=AU1I}=9YIM%=9}1%9-LèI•…‘½¹±åÉÉ…äñì¡É•˜èÍÑÉ¥¹œì±…‰•°èÍÑÉ¥¹œôø€ôl(€ì¡É•˜è€œ½Á‘˜µÑ¼µ‘½àœ°±…‰•°è€AÑ¼]½É€¡=`¤œô°(€ì¡É•˜è€œ½‘½àµÑ¼µÁ‘˜œ°±…‰•°è€]½É€¡=`¤Ñ¼Aœô°(€ì¡É•˜è€œ½İ…ØµÑ¼µµÀÌœ°±…‰•°è€]XÑ¼5@Ìœô°(€ì¡É•˜è€œ½µÀĞµÑ¼µµÀÌœ°±…‰•°è€5@ĞÑ¼5@Ìœô°(€ì¡É•˜è€œ½©ÁœµÑ¼µÁ¹œœ°±…‰•°è€)AÑ¼A9œô°(€ì¡É•˜è€œ½İ•‰ÀµÑ¼µ©Áœœ°±…‰•°è€]	@Ñ¼)Aœô°(€ì¡É•˜è€œ½Á¹œµÑ¼µ©Áœœ°±…‰•°è€A9Ñ¼)Aœô°(€ì¡É•˜è€œ½Á¹œµÑ¼µİ•‰Àœ°±…‰•°è€A9Ñ¼]	@œô°(€ì¡É•˜è€œ½İ•‰ÀµÑ¼µÁ¹œœ°±…‰•°è€]	@Ñ¼A9œô°(€ì¡É•˜è€œ½Á‘˜µÑ¼µ©Áœœ°±…‰•°è€AÑ¼)Aœô°(€ì¡É•˜è€œ½µ½ØµÑ¼µµÀĞœ°±…‰•°è€5=XÑ¼5@Ğœô°(€ì¡É•˜è€œ½µÀĞµÑ¼µ¥˜œ°±…‰•°è€5@ĞÑ¼%œô°(€ì¡É•˜è€œ½µÀÌµÑ¼µµÀĞœ°±…‰•°è€5@ÌÑ¼5@Ğœô°(€ì¡É•˜è€œ½µ­ØµÑ¼µµÀĞœ°±…‰•°è€5-XÑ¼5@Ğœô°(€ì¡É•˜è€œ½…Ù¤µÑ¼µµÀĞœ°±…‰•°è€Y$Ñ¼5@Ğœô°(€ì¡É•˜è€œ½™±…ŒµÑ¼µµÀÌœ°±…‰•°è€1Ñ¼5@Ìœô°(€ì¡É•˜è€œ½´Ñ„µÑ¼µµÀÌœ°±…‰•°è€4ÑÑ¼5@Ìœô°(€ì¡É•˜è€œ½…Ù¥˜µÑ¼µ©Áœœ°±…‰•°è€Y%Ñ¼)Aœô°(€ì¡É•˜è€œ½…Ù¥˜µÑ¼µÁ¹œœ°±…‰•°è€Y%Ñ¼A9œô°(€ì¡É•˜è€œ½©™¥˜µÑ¼µ©Áœœ°±…‰•°è€)%Ñ¼)Aœô°(€ì¡É•˜è€œ½ÍÙœµÑ¼µÁ¹œœ°±…‰•°è€MYÑ¼A9œô°(€ì¡É•˜è€œ½Á‘˜µÑ¼µÑáĞœ°±…‰•°è€AÑ¼QaPœô°(€ì¡É•˜è€œ½ÍØµÑ¼µá±Íàœ°±…‰•°è€MXÑ¼a1M`œô°(€ì¡É•˜è€œ½á±ÍàµÑ¼µÍØœ°±…‰•°è€a1M`Ñ¼MXœô°(€ì¡É•˜è€œ½©Í½¸µÑ¼µÍØœ°±…‰•°è€)M=8Ñ¼MXœô°(€ì¡É•˜è€œ½µµÑ¼µÁ‘˜œ°±…‰•°è€5Ñ¼Aœô°(€ì¡É•˜è€œ½¡Ñµ°µÑ¼µÁ‘˜œ°±…‰•°è€!Q50Ñ¼Aœô°(€ì¡É•˜è€œ½•ÁÕˆµÑ¼µÁ‘˜œ°±…‰•°è€AUÑ¼Aœô°(€ì¡É•˜è€œ½Ñ¥™˜µÑ¼µÁ¹œœ°±…‰•°è€Q%Ñ¼A9œô°(€ì¡É•˜è€œ½İ•‰´µÑ¼µµÀĞœ°±…‰•°è€]	4Ñ¼5@Ğœô°(€ì¡É•˜è€œ½½œµÑ¼µµÀÌœ°±…‰•°è€=Ñ¼5@Ìœô°(€ì¡É•˜è€œ½……ŒµÑ¼µµÀÌœ°±…‰•°è€Ñ¼5@Ìœô°)tì()™Õ¹Ñ¥½¸‰Õ¥±‘É…İ±…‰±•MÍÉM¡•±°¡Í•¼èM•½5•Ñ…‘…Ñ„°É½ÕÑ”èI•Í½±Ù•‘ÁÁI½ÕÑ”¤èÍÑÉ¥¹œì(€¥˜€ (€€€É½ÕÑ”¹­¥¹€ôôô€¥¹™¼œ€˜˜(€€€€¡É½ÕÑ”¹Á…”€ôôô€‘…Í¡‰½…Éœñğ(€€€€€É½ÕÑ”¹Á…”€ôôô€…‘µ¥¸œñğ(€€€€€É½ÕÑ”¹Á…”€ôôô€±½¥¸œñğ(€€€€€É½ÕÑ”¹Á…”€ôôô€É•¥ÍÑ•Èœñğ(€€€€€É½ÕÑ”¹Á…”€ôôô€Ù•É¥™åµ…¥°œ¤(€€¤ì(€€€É•ÑÕÉ¸€ñµ…¥¸øñ Äø‘í•Í…Á•!Ñµ±Q•áĞ¡Í•¼¹ Ä¥ôğ½ ÄøñÀø‘í•Í…Á•!Ñµ±Q•áĞ¡Í•¼¹‘•ÍÉ¥ÁÑ¥½¸¥ôğ½Àøğ½µ…¥¸ù€ì(€ô((€¥˜€¡É½ÕÑ”¹­¥¹€ôôô€‰±½ÉÑ¥±”œñğÉ½ÕÑ”¹­¥¹€ôôô€‰±½A…¥ÉÉÑ¥±”œ¤ì(€€€½¹ÍĞ…ÉÑ¥±”€ô(€€€€€É½ÕÑ”¹­¥¹€ôôô€‰±½ÉÑ¥±”œ(€€€€€€€€üÉ•Í½±Ù•	±½ÉÑ¥±•	åM±Õœ¡É½ÕÑ”¹…ÉÑ¥±”¹¥¤ñğÉ½ÕÑ”¹…ÉÑ¥±”(€€€€€€€€è‰Õ¥±‘A…¥É	±½ÉÑ¥±”¡É½ÕÑ”¹™É½´°É½ÕÑ”¹Ñ¼¤ì((€€€½¹ÍĞÍ•Ñ¥½¹Í!Ñµ°€ô…ÉÑ¥±”¹Í•Ñ¥½¹Ì(€€€€€€¹µ…À ¡Í•Œ¤€ôøì(€€€€€€€½¹ÍĞÁ…É…Ì€ôÍ•Œ¹Á…É…É…Á¡Ì¹µ…À ¡À¤€ôø€ñÀø‘í•Í…Á•!Ñµ±Q•áĞ¡À¥ôğ½Àù€¤¹©½¥¸ œœ¤ì(€€€€€€€½¹ÍĞ‰Õ±±•ÑÌ€ô(€€€€€€€€€Í•Œ¹‰Õ±±•ÑÌ€˜˜Í•Œ¹‰Õ±±•ÑÌ¹±•¹Ñ €ø€À(€€€€€€€€€€€€ü€ñÕ°ø‘íÍ•Œ¹‰Õ±±•ÑÌ¹µ…À ¡ˆ¤€ôø€ñ±¤ø‘í•Í…Á•!Ñµ±Q•áĞ¡ˆ¥ôğ½±¤ù€¤¹©½¥¸ œœ¥ôğ½Õ°ù€(€€€€€€€€€€€€è€œœì(€€€€€€€É•ÑÕÉ¸€ñÍ•Ñ¥½¸øñ Èø‘í•Í…Á•!Ñµ±Q•áĞ¡Í•Œ¹¡•…‘¥¹œ¥ôğ½ Èø‘íÁ…É…Íô‘í‰Õ±±•ÑÍôğ½Í•Ñ¥½¸ù€ì(€€€€€ô¤(€€€€€€¹©½¥¸ œœ¤ì((€€€½¹ÍĞÑ…‰±•I½İÍ!Ñµ°€ô…ÉÑ¥±”¹½µÁ…É¥Í½¹I½İÌ(€€€€€€¹µ…À (€€€€€€€€¡É½Ü¤€ôø(€€€€€€€€€€ñÑÈøñÑ ø‘í•Í…Á•!Ñµ±Q•áĞ¡É½Ü¹±…‰•°¥ôğ½Ñ øñÑø‘í•Í…Á•!Ñµ±Q•áĞ¡É½Ü¹™É½µY…±Õ”¥ôğ½ÑøñÑø‘í•Í…Á•!Ñµ±Q•áĞ¡É½Ü¹Ñ½Y…±Õ”¥ôğ½Ñøğ½ÑÈù€(€€€€€€¤(€€€€€€¹©½¥¸ œœ¤ì((€€€½¹ÍĞ½µÁ…É¥Í½¹!Ñµ°€ô…ÉÑ¥±”¹½µÁ…É¥Í½¹Q…‰±”(€€€€€€ü€ñÍ•Ñ¥½¸øñ ÈùM•ÉÙ¥”½µÁ…É¥Í½¸ğ½ ÈøñÑ…‰±”øñÑ¡•…øñÑÈøñÑ ù]¡…ĞÑ¼½µÁ…É”ğ½Ñ ø‘í…ÉÑ¥±”¹½µÁ…É¥Í½¹Q…‰±”¹½±Õµ¹Ì¹µ…À ¡½±Õµ¸¤€ôø€ñÑ ø‘í•Í…Á•!Ñµ±Q•áĞ¡½±Õµ¸¥ôğ½Ñ ù€¤¹©½¥¸ œœ¥ôğ½ÑÈøğ½Ñ¡•…øñÑ‰½‘äø‘í…ÉÑ¥±”¹½µÁ…É¥Í½¹Q…‰±”¹É½İÌ¹µ…À ¡É½Ü¤€ôø€ñÑÈøñÑ ø‘í•Í…Á•!Ñµ±Q•áĞ¡É½Ü¹±…‰•°¥ôğ½Ñ ø‘íÉ½Ü¹Ù…±Õ•Ì¹µ…À ¡Ù…±Õ”¤€ôø€ñÑø‘í•Í…Á•!Ñµ±Q•áĞ¡Ù…±Õ”¥ôğ½Ñù€¤¹©½¥¸ œœ¥ôğ½ÑÈù€¤¹©½¥¸ œœ¥ôğ½Ñ‰½‘äøğ½Ñ…‰±”øğ½Í•Ñ¥½¸ù€(€€€€€€è…ÉÑ¥±”¹½µÁ…É¥Í½¹I½İÌ¹±•¹Ñ €ø€À(€€€€€€€€ü€ñÍ•Ñ¥½¸øñ Èø‘í•Í…Á•!Ñµ±Q•áĞ¡…ÉÑ¥±”¹™É½´ñğ€M½ÕÉ”œ¥ôÙÌ€‘í•Í…Á•!Ñµ±Q•áĞ¡…ÉÑ¥±”¹Ñ¼ñğ€Q…É•Ğœ¥ô½µÁ…É¥Í½¸ğ½ ÈøñÑ…‰±”øñÑ¡•…øñÑÈøñÑ ùMÁ•¥™¥…Ñ¥½¸ğ½Ñ øñÑ ø‘í•Í…Á•!Ñµ±Q•áĞ¡…ÉÑ¥±”¹™É½´ñğ€M½ÕÉ”œ¥ôğ½Ñ øñÑ ø‘í•Í…Á•!Ñµ±Q•áĞ¡…ÉÑ¥±”¹Ñ¼ñğ€Q…É•Ğœ¥ôğ½Ñ øğ½ÑÈøğ½Ñ¡•…øñÑ‰½‘äø‘íÑ…‰±•I½İÍ!Ñµ±ôğ½Ñ‰½‘äøğ½Ñ…‰±”øğ½Í•Ñ¥½¸ù€(€€€€€€€€è€œœì((€€€½¹ÍĞ™…Å!Ñµ°€ô€ñÍ•Ñ¥½¸øñ ÈùÉ•ÅÕ•¹Ñ±äÍ­•EÕ•ÍÑ¥½¹Ìğ½ Èøñ‘°ø‘í…ÉÑ¥±”¹™…ÅÌ(€€€€€€¹µ…À ¡˜¤€ôø€ñ‘Ğø‘í•Í…Á•!Ñµ±Q•áĞ¡˜¹ÅÕ•ÍÑ¥½¸¥ôğ½‘Ğøñ‘ø‘í•Í…Á•!Ñµ±Q•áĞ¡˜¹…¹Íİ•È¥ôğ½‘ù€¤(€€€€€€¹©½¥¸ œœ¥ôğ½‘°øğ½Í•Ñ¥½¸ù€ì((€€€½¹ÍĞÉ•±…Ñ•‘!Ñµ°€ô€ñ¹…Ø…É¥„µ±…‰•°ô‰I•±…Ñ•½Éµ…ĞÕ¥‘•Ìˆøñ ÈùI•±…Ñ•½Éµ…ĞÕ¥‘•Ìğ½ ÈøñÕ°ø‘í…ÉÑ¥±”¹É•±…Ñ•‘A…¥ÉÌ(€€€€€€¹µ…À ¡È¤€ôø€ñ±¤øñ„¡É•˜ôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡È¹¡É•˜¥ôˆø‘í•Í…Á•!Ñµ±Q•áĞ¡È¹±…‰•°¥ôğ½„øğ½±¤ù€¤(€€€€€€¹©½¥¸ œœ¥ôğ½Õ°øğ½¹…Øù€ì(€€€½¹ÍĞÍ½ÕÉ•Í!Ñµ°€ô…ÉÑ¥±”¹Í½ÕÉ•Ì€˜˜…ÉÑ¥±”¹Í½ÕÉ•Ì¹±•¹Ñ €ø€À(€€€€€€ü€ñÍ•Ñ¥½¸øñ ÈùM½ÕÉ•Ìğ½ ÈøñÕ°ø‘í…ÉÑ¥±”¹Í½ÕÉ•Ì¹µ…À ¡Í½ÕÉ”¤€ôø€ñ±¤øñ„¡É•˜ôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡Í½ÕÉ”¹¡É•˜¥ôˆÉ•°ô‰¹½½Á•¹•È¹½É•™•ÉÉ•Èˆø‘í•Í…Á•!Ñµ±Q•áĞ¡Í½ÕÉ”¹±…‰•°¥ôğ½„øğ½±¤ù€¤¹©½¥¸ œœ¥ôğ½Õ°øğ½Í•Ñ¥½¸ù€(€€€€€€è€œœì((€€€É•ÑÕÉ¸l(€€€€€€ñ‘¥ØÍÑå±”ô‰™½¹Ğµ™…µ¥±äè4M…¹Ìœ±ÍåÍÑ•´µÕ¤°µ…ÁÁ±”µÍåÍÑ•´±Í…¹ÌµÍ•É¥˜íµ…àµİ¥‘Ñ èäÀÁÁàíµ…É¥¸èÀ…ÕÑ¼íÁ…‘‘¥¹œèÌÙÁà€ÈÁÁàí½±½Èè”Õ”Õ”Ôí‰…­É½Õ¹èŒÄĞÄĞÄĞí±¥¹”µ¡•¥¡ĞèÄ¸Üˆù€°(€€€€€€ñ¡•…‘•ÈÍÑå±”ô‰µ…É¥¸µ‰½ÑÑ½´èÈÑÁàí‰½É‘•Èµ‰½ÑÑ½´èÅÁàÍ½±¥€ŒÈØÈØÈØíÁ…‘‘¥¹œµ‰½ÑÑ½´èÄÑÁàˆøñ„¡É•˜ôˆ¼ˆÍÑå±”ô‰½±½Èè™™™™™˜í™½¹Ğµİ•¥¡ĞèÜÀÀíÑ•áĞµ‘•½É…Ñ¥½¸é¹½¹”í™½¹ĞµÍ¥é”èÄáÁàˆù½¹Ù•ÉĞ	åÑ•Ìğ½„øƒ
+Ü€ñ„¡É•˜ôˆ½‰±½œˆÍÑå±”ô‰½±½Èè”ÀÕˆÔÜíÑ•áĞµ‘•½É…Ñ¥½¸é¹½¹”ˆù	±½œğ½„øğ½¡•…‘•Èù€°(€€€€€€ñµ…¥¸ù€°(€€€€€€ñ…ÉÑ¥±”ù€°(€€€€€€ñÀÍÑå±”ô‰™½¹ĞµÍ¥é”èÄÍÁàí½±½Èè„Í„Í„Ìˆø‘í•Í…Á•!Ñµ±Q•áĞ¡…ÉÑ¥±”¹‘…Ñ”¥ôƒ
+Ü€‘í•Í…Á•!Ñµ±Q•áĞ¡…ÉÑ¥±”¹…Ñ•½Éä¥ôƒ
+Ü€‘í•Í…Á•!Ñµ±Q•áĞ¡…ÉÑ¥±”¹É•…‘Q¥µ”¥ôğ½Àù€°(€€€€€€ñ Äø‘í•Í…Á•!Ñµ±Q•áĞ¡…ÉÑ¥±”¹Ñ¥Ñ±”¥ôğ½ Äù€°(€€€€€€ñÀø‘í•Í…Á•!Ñµ±Q•áĞ¡…ÉÑ¥±”¹ÍÕµµ…Éä¥ôğ½Àù€°(€€€€€€ñ¥µœÍÉŒôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡…ÉÑ¥±”¹¥µ…•UÉ°¥ôˆ…±Ğôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡…ÉÑ¥±”¹¥µ…•±Ğ¥ôˆİ¥‘Ñ ôˆÄÈÀÀˆ¡•¥¡ĞôˆØÌÀˆÍÑå±”ô‰µ…àµİ¥‘Ñ èÄÀÀ”í¡•¥¡Ğé…ÕÑ¼í‰½É‘•ÈµÉ…‘¥ÕÌèÄÉÁàˆ€¼ù€°(€€€€€€ñÀø‘í•Í…Á•!Ñµ±Q•áĞ¡…ÉÑ¥±”¹¥¹ÑÉ¼¥ôğ½Àù€°(€€€€€½µÁ…É¥Í½¹!Ñµ°°(€€€€€Í•Ñ¥½¹Í!Ñµ°°(€€€€€™…Å!Ñµ°°(€€€€€Í½ÕÉ•Í!Ñµ°°(€€€€€€ñÀøñ„¡É•˜ôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡…ÉÑ¥±”¹Ñ…!É•˜¥ôˆÍÑå±”ô‰½±½Èè”ÀÕˆÔÜí™½¹Ğµİ•¥¡ĞèÜÀÀˆø‘í•Í…Á•!Ñµ±Q•áĞ¡…ÉÑ¥±”¹Ñ…1…‰•°¥ôğ½„øğ½Àù€°(€€€€€É•±…Ñ•‘!Ñµ°°(€€€€€€ğ½…ÉÑ¥±”ù€°(€€€€€€ğ½µ…¥¸ù€°(€€€€€€ğ½‘¥Øù€°(€€€t¹©½¥¸ œœ¤ì(€ô((€½¹ÍĞ¹…Ù1¥¹­Ì€ôQUI}M%Q1%9-L¹Í±¥” À°€ÄÈ¤¹µ…À (€€€€¡¥Ñ•´¤€ôø(€€€€€€ñ±¤øñ„¡É•˜ôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡¥Ñ•´¹¡É•˜¥ôˆø‘í•Í…Á•!Ñµ±Q•áĞ¡¥Ñ•´¹±…‰•°¥ôğ½„øƒŠP€‘í•Í…Á•!Ñµ±Q•áĞ¡¥Ñ•´¹ÍÕµµ…Éä¥ôğ½±¤ù€(€€¤¹©½¥¸ œœ¤ì((€½¹ÍĞÉ•±…Ñ•‘%µ…•1¥¹­Ì€ô•ÑI•±…Ñ•‘%µ…•½¹Ù•ÉÑ•ÉÌ¡É½ÕÑ”¹Á…Ñ ¤(€€€€¹µ…À ¡±¥¹¬¤€ôø€ñ±¤øñ„¡É•˜ôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡±¥¹¬¹¡É•˜¥ôˆø‘í•Í…Á•!Ñµ±Q•áĞ¡±¥¹¬¹±…‰•°¥ôğ½„øƒŠP€‘í•Í…Á•!Ñµ±Q•áĞ¡±¥¹¬¹‘•Ñ…¥°¥ôğ½±¤ù€¤(€€€€¹©½¥¸ œœ¤ì((€½¹ÍĞ‰±½¥É•Ñ½Éå1¥¹­Ì€ô(€€€É½ÕÑ”¹­¥¹€ôôô€¥¹™¼œ€˜˜É½ÕÑ”¹Á…”€ôôô€‰±½œœ(€€€€€€ü€ñÍ•Ñ¥½¸øñ Èù•…ÑÕÉ•½Éµ…Ğ½¹Ù•ÉÍ¥½¸Õ¥‘•Ìğ½ ÈøñÕ°ø‘í	1=}A=MQL¹µ…À (€€€€€€€€€€¡À¤€ôø€ñ±¤øñ„¡É•˜ôˆ½‰±½œ¼‘í•Í…Á•!Ñµ±ÑÑÈ¡À¹¥¥ôˆø‘í•Í…Á•!Ñµ±Q•áĞ¡À¹Ñ¥Ñ±”¥ôğ½„øğ½±¤ù€(€€€€€€€€¤¹©½¥¸ œœ¥ôğ½Õ°øñ Èù¥É•Ğ½¹Ù•ÉÍ¥½¸A…¥ÈÕ¥‘•Ì%¹‘•àğ½ ÈøñÕ°ø‘í•Ñ±±A…¥É	±½¹ÑÉ¥•Ì ¤(€€€€€€€€€€¹Í±¥” À°€ØÀ¤(€€€€€€€€€€¹µ…À ¡”¤€ôø€ñ±¤øñ„¡É•˜ôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡”¹¡É•˜¥ôˆø‘í•Í…Á•!Ñµ±Q•áĞ¡”¹Ñ¥Ñ±”¥ôğ½„øğ½±¤ù€¤(€€€€€€€€€€¹©½¥¸ œœ¥ôğ½Õ°øğ½Í•Ñ¥½¸ù€(€€€€€€è€œœì((€±•Ğ½¹Ñ•áÑÕ…±1¥¹­Í!Ñµ°€ô€œœì(€¥˜€¡É½ÕÑ”¹­¥¹€ôôô€Á…¥Èœ€˜˜¥Í¥É•ÑA…¥É½¹Ù•ÉÍ¥½¸¡É½ÕÑ”¹™É½´°É½ÕÑ”¹Ñ¼¤¤ì(€€€½¹ÍĞ…Ğ€ôÉ½ÕÑ”¹™É½µ¹ÑÉä€ü•Ñ…Ñ•½ÉåI½ÕÑ•5•Ñ„¡É½ÕÑ”¹™É½µ¹ÑÉä¹…Ñ•½Éä¤€è¹Õ±°ì(€€€½¹ÍĞÕ¥‘•!É•˜€ô€½‰±½œ¼‘íÉ½ÕÑ”¹™É½´¹Ñ½1½İ•É…Í” ¥ôµÑ¼´‘íÉ½ÕÑ”¹Ñ¼¹Ñ½1½İ•É…Í” ¥õ€ì(€€€½¹Ñ•áÑÕ…±1¥¹­Í!Ñµ°€ô€ñÍ•Ñ¥½¸øñ Èø‘í•Í…Á•!Ñµ±Q•áĞ¡É½ÕÑ”¹™É½´¥ôÑ¼€‘í•Í…Á•!Ñµ±Q•áĞ¡É½ÕÑ”¹Ñ¼¥ôI•Í½ÕÉ•Ìğ½ ÈøñÕ°øñ±¤øñ„¡É•˜ôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡Õ¥‘•!É•˜¥ôˆùI•…Ñ¡”€‘í•Í…Á•!Ñµ±Q•áĞ¡É½ÕÑ”¹™É½´¥ôÙÌ€‘í•Í…Á•!Ñµ±Q•áĞ¡É½ÕÑ”¹Ñ¼¥ô½Éµ…ĞÕ¥‘”ğ½„øğ½±¤øñ±¤øñ„¡É•˜ôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡•Ñ½Éµ…ÑA…Ñ ¡É½ÕÑ”¹™É½´¤¥ôˆø‘í•Í…Á•!Ñµ±Q•áĞ¡É½ÕÑ”¹™É½´¥ô½¹Ù•ÉÑ•È!Õˆğ½„øğ½±¤ø‘í…Ğ€ü€ñ±¤øñ„¡É•˜ôˆ¼‘í•Í…Á•!Ñµ±ÑÑÈ¡…Ğ¹Í±Õœ¥ôˆø‘í•Í…Á•!Ñµ±Q•áĞ¡…Ğ¹Ñ¥Ñ±”¥ôğ½„øğ½±¤ù€€è€œôğ½Õ°øğ½Í•Ñ¥½¸ù€ì(€ô•±Í”¥˜€¡É½ÕÑ”¹­¥¹€ôôô€™½Éµ…Ğœ¤ì(€€€½¹ÍĞ…Ğ€ô•Ñ…Ñ•½ÉåI½ÕÑ•5•Ñ„¡É½ÕÑ”¹•¹ÑÉä¹…Ñ•½Éä¤ì(€€€½¹ÍĞÁ…¥ÉQ…É•ÑÌ€ôÉ½ÕÑ”¹•¹ÑÉä¹Ñ…É•ÑÌ¹™¥±Ñ•È ¡Ğ¤€ôøĞ€„ôôÉ½ÕÑ”¹•áĞ¤¹Í±¥” À°€Ø¤ì(€€€½¹ÍĞÕ¥‘•%Ñ•µÌ€ôÁ…¥ÉQ…É•ÑÌ(€€€€€€¹µ…À (€€€€€€€€¡Ğ¤€ôø(€€€€€€€€€€ñ±¤øñ„¡É•˜ôˆ½‰±½œ¼‘í•Í…Á•!Ñµ±ÑÑÈ¡É½ÕÑ”¹•áĞ¹Ñ½1½İ•É…Í” ¤¥ôµÑ¼´‘í•Í…Á•!Ñµ±ÑÑÈ¡Ğ¹Ñ½1½İ•É…Í” ¤¥ôˆø‘í•Í…Á•!Ñµ±Q•áĞ¡É½ÕÑ”¹•áĞ¥ôÑ¼€‘í•Í…Á•!Ñµ±Q•áĞ¡Ğ¥ôÕ¥‘”ğ½„øƒ
+Ü€ñ„¡É•˜ôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡•ÑA…¥ÉA…Ñ ¡É½ÕÑ”¹•áĞ°Ğ¤¥ôˆù½¹Ù•ÉĞ€‘í•Í…Á•!Ñµ±Q•áĞ¡É½ÕÑ”¹•áĞ¥ôÑ¼€‘í•Í…Á•!Ñµ±Q•áĞ¡Ğ¥ôğ½„øğ½±¤ù€(€€€€€€¤(€€€€€€¹©½¥¸ œœ¤ì(€€€½¹Ñ•áÑÕ…±1¥¹­Í!Ñµ°€ô€ñÍ•Ñ¥½¸øñ Èø‘í•Í…Á•!Ñµ±Q•áĞ¡É½ÕÑ”¹•áĞ¥ôMÁ•¥™¥…Ñ¥½¹Ì€™…µÀì¥É•ĞÕ¥‘•Ìğ½ ÈøñÀø‘í•Í…Á•!Ñµ±Q•áĞ¡É½ÕÑ”¹•¹ÑÉä¹‘•ÍÉ¥ÁÑ¥½¸¥ô‘íÉ½ÕÑ”¹•¹ÑÉä¹•¹¥¹”€ü€¹¥¹”è€‘í•Í…Á•!Ñµ±Q•áĞ¡É½ÕÑ”¹•¹ÑÉä¹•¹¥¹”¥ô¹€€è€œôğ½Àø‘íÕ¥‘•%Ñ•µÌ€ü€ñÕ°ø‘íÕ¥‘•%Ñ•µÍôğ½Õ°ù€€è€œôñÀøñ„¡É•˜ôˆ¼‘í•Í…Á•!Ñµ±ÑÑÈ¡…Ğ¹Í±Õœ¥ôˆù	…¬Ñ¼€‘í•Í…Á•!Ñµ±Q•áĞ¡…Ğ¹Ñ¥Ñ±”¥ôğ½„øğ½Àøğ½Í•Ñ¥½¸ù€ì(€ô•±Í”¥˜€¡É½ÕÑ”¹­¥¹€ôôô€…Ñ•½Éäœ¤ì(€€€½¹ÍĞ…Ñ¹ÑÉ¥•Ì€ô•Ñ±±A…¥É	±½¹ÑÉ¥•Ì ¤(€€€€€€¹™¥±Ñ•È ¡”¤€ôø”¹…Ñ•½Éå%€ôôôÉ½ÕÑ”¹…Ñ•½Éä¹¥¤(€€€€€€¹Í±¥” À°€ÄÀ¤ì(€€€½¹ÍĞÕ¥‘•1¥¹­Ì€ô…Ñ¹ÑÉ¥•Ì(€€€€€€¹µ…À (€€€€€€€€¡”¤€ôø(€€€€€€€€€€ñ±¤øñ„¡É•˜ôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡”¹¡É•˜¥ôˆø‘í•Í…Á•!Ñµ±Q•áĞ¡”¹™É½´¥ôÙÌ€‘í•Í…Á•!Ñµ±Q•áĞ¡”¹Ñ¼¥ôÕ¥‘”ğ½„ø€ ñ„¡É•˜ôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡”¹Ñ½½±!É•˜¥ôˆù½¹Ù•ÉÑ•Èğ½„ø¤ğ½±¤ù€(€€€€€€¤(€€€€€€¹©½¥¸ œœ¤ì(€€€½¹Ñ•áÑÕ…±1¥¹­Í!Ñµ°€ôÕ¥‘•1¥¹­Ì(€€€€€€ü€ñÍ•Ñ¥½¸øñ ÈùA½ÁÕ±…È€‘í•Í…Á•!Ñµ±Q•áĞ¡É½ÕÑ”¹…Ñ•½Éä¹±…‰•°¥ô½¹Ù•ÉÍ¥½¸Õ¥‘•Ì€™…µÀìA…¥ÉÌğ½ ÈøñÕ°ø‘íÕ¥‘•1¥¹­Íôğ½Õ°øğ½Í•Ñ¥½¸ù€(€€€€€€è€œœì(€ô((€½¹ÍĞ¡½İQ½1¥ÍĞ€ô(€€€É½ÕÑ”¹­¥¹€„ôô€¥¹™¼œ€˜˜Í•¼¹¡½İQ½MÑ•ÁÌ¹±•¹Ñ €ø€À(€€€€€€ü€ñÍ•Ñ¥½¸øñ Èø‘í•Í…Á•!Ñµ±Q•áĞ¡Í•¼¹¡½İQ½Q¥Ñ±”¥ôğ½ Èøñ½°ø‘íÍ•¼¹¡½İQ½MÑ•ÁÌ(€€€€€€€€€€¹µ…À ¡Ì¤€ôø€ñ±¤øñÍÑÉ½¹œø‘í•Í…Á•!Ñµ±Q•áĞ¡Ì¹¹…µ”¥ôèğ½ÍÑÉ½¹œø€‘í•Í…Á•!Ñµ±Q•áĞ¡Ì¹Ñ•áĞ¥ôğ½±¤ù€¤(€€€€€€€€€€¹©½¥¸ œœ¥ôğ½½°øğ½Í•Ñ¥½¸ù€(€€€€€€è€œœì((€½¹ÍĞ™…Å1¥ÍĞ€ô(€€€É½ÕÑ”¹­¥¹€„ôô€¥¹™¼œ€˜˜Í•¼¹™…Å%Ñ•µÌ¹±•¹Ñ €ø€À(€€€€€€ü€ñÍ•Ñ¥½¸øñ Èø‘í•Í…Á•!Ñµ±Q•áĞ¡Í•¼¹™…ÅQ¥Ñ±”¥ôğ½ Èøñ‘°ø‘íÍ•¼¹™…Å%Ñ•µÌ(€€€€€€€€€€¹µ…À ¡˜¤€ôø€ñ‘Ğø‘í•Í…Á•!Ñµ±Q•áĞ¡˜¹ÅÕ•ÍÑ¥½¸¥ôğ½‘Ğøñ‘ø‘í•Í…Á•!Ñµ±Q•áĞ¡˜¹…¹Íİ•È¥ôğ½‘ù€¤(€€€€€€€€€€¹©½¥¸ œœ¥ôğ½‘°øğ½Í•Ñ¥½¸ù€(€€€€€€è€œœì((€½¹ÍĞÁ½ÁÕ±…É½¹Ù•ÉÍ¥½¹9…Ù1¥¹­Ì€ôA=AU1I}=9YIM%=9}1%9-L¹µ…À (€€€€¡¥Ñ•´¤€ôø€ñ„¡É•˜ôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡¥Ñ•´¹¡É•˜¥ôˆÍÑå±”ô‰µ…É¥¸µÉ¥¡ĞèÄÉÁàí½±½ÈèÑÑĞˆø‘í•Í…Á•!Ñµ±Q•áĞ¡¥Ñ•´¹±…‰•°¥ôğ½„ù€(€€¤¹©½¥¸ œœ¤ì((€É•ÑÕÉ¸l(€€€€ñ‘¥ØÍÑå±”ô‰™½¹Ğµ™…µ¥±äè4M…¹Ìœ±ÍåÍÑ•´µÕ¤°µ…ÁÁ±”µÍåÍÑ•´±Í…¹ÌµÍ•É¥˜íµ…àµİ¥‘Ñ èÄÄĞÁÁàíµ…É¥¸èÀ…ÕÑ¼íÁ…‘‘¥¹œèÌÙÁà€ÈÁÁàí½±½Èè”Õ”Õ”Ôí‰…­É½Õ¹èŒÄĞÄĞÄĞí±¥¹”µ¡•¥¡ĞèÄ¸Øˆù€°(€€€€ñ¡•…‘•ÈÍÑå±”ô‰µ…É¥¸µ‰½ÑÑ½´èÈÑÁàí‰½É‘•Èµ‰½ÑÑ½´èÅÁàÍ½±¥€ŒÈØÈØÈØíÁ…‘‘¥¹œµ‰½ÑÑ½´èÄÑÁàˆøñ„¡É•˜ôˆ¼ˆÍÑå±”ô‰½±½Èè™™™™™˜í™½¹Ğµİ•¥¡ĞèÜÀÀíÑ•áĞµ‘•½É…Ñ¥½¸é¹½¹”í™½¹ĞµÍ¥é”èÄáÁàˆù½¹Ù•ÉĞ	åÑ•Ìğ½„øƒ
+Ü€ñ„¡É•˜ôˆ½‰±½œˆÍÑå±”ô‰½±½Èè”ÀÕˆÔÜíÑ•áĞµ‘•½É…Ñ¥½¸é¹½¹”ˆù	±½œğ½„øğ½¡•…‘•Èù€°(€€€€ñµ…¥¸ù€°(€€€€ñ‘¥ØÍÑå±”ô‰™½¹ĞµÍ¥é”èÌÉÁàí½±½Èè™™™™™˜íµ…É¥¸èÀ€À€ÄÉÁàí™½¹Ğµİ•¥¡ĞèÜÀÀˆøñ Äø‘í•Í…Á•!Ñµ±Q•áĞ¡Í•¼¹ Ä¥ôğ½ Äøğ½‘¥Øù€°(€€€€ñÀÍÑå±”ô‰½±½ÈèˆÍˆÍˆÌíµ…É¥¸èÀ€À€ÄÉÁàˆø‘í•Í…Á•!Ñµ±Q•áĞ¡Í•¼¹¡•É½1•…¥ôğ½Àù€°(€€€€ñÀÍÑå±”ô‰½±½ÈèŒå„Í…˜íµ…É¥¸èÀ€À€ÈÑÁàˆø‘í•Í…Á•!Ñµ±Q•áĞ¡Í•¼¹‘•ÍÉ¥ÁÑ¥½¸¥ôğ½Àù€°(€€€‰±½¥É•Ñ½Éå1¥¹­Ì°(€€€½¹Ñ•áÑÕ…±1¥¹­Í!Ñµ°°(€€€É•±…Ñ•‘%µ…•1¥¹­Ì€ü€ñ¹…Ø…É¥„µ±…‰•°ô‰I•±…Ñ•¥µ…”½¹Ù•ÉÑ•ÉÌˆøñÕ°ø‘íÉ•±…Ñ•‘%µ…•1¥¹­Íôğ½Õ°øğ½¹…Øù€€è€œœ°(€€€¡½İQ½1¥ÍĞ°(€€€™…Å1¥ÍĞ°(€€€€ñ¹…Ø…É¥„µ±…‰•°ô‰A½ÁÕ±…È¥±”½¹Ù•ÉÑ•ÉÌˆÍÑå±”ô‰µ…É¥¸µÑ½ÀèÈáÁàˆøñ ÈùA½ÁÕ±…È½¹Ù•ÉÑ•ÉÌğ½ ÈøñÕ°ø‘í¹…Ù1¥¹­Íôğ½Õ°øğ½¹…Øù€°(€€€€ñ¹…Ø…É¥„µ±…‰•°ô‰A½ÁÕ±…È½¹Ù•ÉÍ¥½¹ÌˆÍÑå±”ô‰µ…É¥¸µÑ½ÀèÈÁÁàˆøñ ÈùA½ÁÕ±…È½¹Ù•ÉÍ¥½¹Ìğ½ Èøñ‘¥Øø‘íÁ½ÁÕ±…É½¹Ù•ÉÍ¥½¹9…Ù1¥¹­Íôğ½‘¥Øøğ½¹…Øù€°(€€€€ñ™½½Ñ•ÈÍÑå±”ô‰µ…É¥¸µÑ½ÀèÌÉÁàíÁ…‘‘¥¹œµÑ½ÀèÄÙÁàí‰½É‘•ÈµÑ½ÀèÅÁàÍ½±¥€ŒÈØÈØÈØí™½¹ĞµÍ¥é”èÄÍÁàˆøñ„¡É•˜ôˆ½…‰½ÕĞˆÍÑå±”ô‰½±½Èè”ÀÕˆÔÜíµ…É¥¸µÉ¥¡ĞèÄÙÁàˆù‰½ÕĞğ½„øñ„¡É•˜ôˆ½ÁÉ¥¥¹œˆÍÑå±”ô‰½±½Èè”ÀÕˆÔÜíµ…É¥¸µÉ¥¡ĞèÄÙÁàˆùAÉ¥¥¹œğ½„øñ„¡É•˜ôˆ½Í•ÕÉ¥ÑäˆÍÑå±”ô‰½±½Èè”ÀÕˆÔÜíµ…É¥¸µÉ¥¡ĞèÄÙÁàˆùM•ÕÉ¥Ñäğ½„øñ„¡É•˜ôˆ½ÁÉ¥Ù…äˆÍÑå±”ô‰½±½Èè”ÀÕˆÔÜíµ…É¥¸µÉ¥¡ĞèÄÙÁàˆùAÉ¥Ù…äA½±¥äğ½„øñ„¡É•˜ôˆ½Ñ•ÉµÌˆÍÑå±”ô‰½±½Èè”ÀÕˆÔÜíµ…É¥¸µÉ¥¡ĞèÄÙÁàˆùQ•ÉµÌ½˜M•ÉÙ¥”ğ½„øñ„¡É•˜ôˆ½½½­¥•ÌˆÍÑå±”ô‰½±½Èè”ÀÕˆÔÜíµ…É¥¸µÉ¥¡ĞèÄÙÁàˆù½½­¥”A½±¥äğ½„øñ„¡É•˜ôˆ½‘µ„ˆÍÑå±”ô‰½±½Èè”ÀÕˆÔÜíµ…É¥¸µÉ¥¡ĞèÄÙÁàˆù5ğ½„øñ„¡É•˜ôˆ½½¹Ñ…ĞˆÍÑå±”ô‰½±½Èè”ÀÕˆÔÜˆù½¹Ñ…Ğğ½„øğ½™½½Ñ•Èù€°(€€€€ğ½µ…¥¸ù€°(€€€€ğ½‘¥Øù€°(€t¹©½¥¸ œœ¤ì)ô()•áÁ½ÉĞ™Õ¹Ñ¥½¸É•Í½±Ù•M¥Ñ•=É¥¥¸¡½¹™¥ÕÉ•‘=É¥¥¸üèÍÑÉ¥¹œ¤èÍÑÉ¥¹œì(€ÑÉäì(€€€½¹ÍĞÕÉ°€ô¹•ÜUI0¡½¹™¥ÕÉ•‘=É¥¥¸ñğ€œœ¤ì(€€€¥˜€ ¡ÕÉ°¹ÁÉ½Ñ½½°€ôôô€¡ÑÑÁÌèœñğÕÉ°¹ÁÉ½Ñ½½°€ôôô€¡ÑÑÀèœ¤€˜˜€…ÕÉ°¹ÕÍ•É¹…µ”€˜˜€…ÕÉ°¹Á…ÍÍİ½É¤ì(€€€€€É•ÑÕÉ¸ÕÉ°¹½É¥¥¸ì(€€€ô(€ô…Ñ ì(€€€€¼¼UÍ”Ñ¡”ÁÕ‰±¥Œ‘½µ…¥¸İ¡•¸Ñ¡”‘•Á±½åµ•¹Ğ¡…Ì¹¼Ù…±¥Í¥Ñ”UI0¸(€ô(€É•ÑÕÉ¸€¡ÑÑÁÌè¼½İİÜ¹½¹Ù•ÉÑˆ¹½´œì)ô()•áÁ½ÉĞ™Õ¹Ñ¥½¸¥¹©•ÑM•½%¹Ñ½!Ñµ°¡¡Ñµ°èÍÑÉ¥¹œ°É½ÕÑ”èI•Í½±Ù•‘ÁÁI½ÕÑ”°½É¥¥¸èÍÑÉ¥¹œ°¹½¥¹‘•á•Á±½åµ•¹Ğ€ô™…±Í”¤èÍÑÉ¥¹œì(€½¹ÍĞ±•…¹=É¥¥¸€ô½É¥¥¸¹É•Á±…” ½p¼¬¼°€œœ¤ì(€½¹ÍĞÍ•¼€ô‰Õ¥±‘M•½5•Ñ…‘…Ñ„¡É½ÕÑ”°±•…¹=É¥¥¸¤ì(€±•Ğ½ÕĞ€ô¡Ñµ°ì((€½ÕĞ€ô½ÕĞ¹É•Á±…” ¼ñÑ¥Ñ±”ùmqÍqMt¨üñp½Ñ¥Ñ±”ø½¤°€ñÑ¥Ñ±”ø‘í•Í…Á•!Ñµ±Q•áĞ¡Í•¼¹Ñ¥Ñ±”¥ôğ½Ñ¥Ñ±”ù€¤ì(€½ÕĞ€ô½ÕĞ¹É•Á±…” (€€€€¼ñµ•Ñ…qÌ­¹…µ”õlˆu‘•ÍÉ¥ÁÑ¥½¹lˆumqÍqMt¨ıp¼ø½¤°(€€€€ñµ•Ñ„¹…µ”ô‰‘•ÍÉ¥ÁÑ¥½¸ˆ½¹Ñ•¹Ğôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡Í•¼¹‘•ÍÉ¥ÁÑ¥½¸¥ôˆ€¼ù€(€€¤ì(€½ÕĞ€ô½ÕĞ¹É•Á±…” (€€€€¼ñµ•Ñ…qÌ­ÁÉ½Á•ÉÑäõlˆu½œéÑ¥Ñ±•lˆumqÍqMt¨ıp¼ø½¤°(€€€€ñµ•Ñ„ÁÉ½Á•ÉÑäô‰½œéÑ¥Ñ±”ˆ½¹Ñ•¹Ğôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡Í•¼¹½Q¥Ñ±”¥ôˆ€¼ù€(€€¤ì(€½ÕĞ€ô½ÕĞ¹É•Á±…” (€€€€¼ñµ•Ñ…qÌ­ÁÉ½Á•ÉÑäõlˆu½œé‘•ÍÉ¥ÁÑ¥½¹lˆumqÍqMt¨ıp¼ø½¤°(€€€€ñµ•Ñ„ÁÉ½Á•ÉÑäô‰½œé‘•ÍÉ¥ÁÑ¥½¸ˆ½¹Ñ•¹Ğôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡Í•¼¹½•ÍÉ¥ÁÑ¥½¸¥ôˆ€¼ù€(€€¤ì((€€¼¼MÑÉ¥ÀÁÉ•Ù¥½ÕÍ±ä¥¹©•Ñ•‘å¹…µ¥ŒM<Ñ…Ì¥˜ÁÉ•Í•¹Ğ°Ñ¡•¸¥¹Í•ÉĞ±•…¸…¹½¹¥…°½½œéÕÉ°½½œé¥µ…”½Ñİ¥ÑÑ•È½©Í½¸µ±‰•™½É”€ğ½¡•…ø(€½ÕĞ€ô½ÕĞ¹É•Á±…” ½qÌ¨ñ±¥¹­qÌ­É•°õlˆu…¹½¹¥…±lˆumxùt¨ø½¤°€œœ¤ì(€½ÕĞ€ô½ÕĞ¹É•Á±…” ½qÌ¨ñ±¥¹­qÌ­É•°õlˆu…±Ñ•É¹…Ñ•lˆumxùt©¡É•™±…¹mxùt¨ø½¤°€œœ¤ì(€½ÕĞ€ô½ÕĞ¹É•Á±…” ½qÌ¨ñµ•Ñ…qÌ­¹…µ”õlˆu…ÁÁ±¥…Ñ¥½¸µ¹…µ•lˆumxùt¨ø½¤°€œœ¤ì(€½ÕĞ€ô½ÕĞ¹É•Á±…” ½qÌ¨ñµ•Ñ…qÌ­¹…µ”õlˆu­•åİ½É‘Ílˆumxùt¨ø½¤°€œœ¤ì(€½ÕĞ€ô½ÕĞ¹É•Á±…” ½qÌ¨ñµ•Ñ…qÌ­ÁÉ½Á•ÉÑäõlˆu½œè üéÑåÁ•ñÕÉ±ñÍ¥Ñ•}¹…µ•ñ¥µ…•ñ¥µ…”éİ¥‘Ñ¡ñ¥µ…”é¡•¥¡Ññ¥µ…”é…±Ğ¥lˆumxùt¨ø½¤°€œœ¤ì(€½ÕĞ€ô½ÕĞ¹É•Á±…” ½qÌ¨ñµ•Ñ…qÌ­¹…µ”õlˆuÑİ¥ÑÑ•Èè üéÑ¥Ñ±•ñ‘•ÍÉ¥ÁÑ¥½¹ñ¥µ…•ñ¥µ…”é…±Ğ¥lˆumxùt¨ø½¤°€œœ¤ì(€½ÕĞ€ô½ÕĞ¹É•Á±…” ½qÌ¨ñµ•Ñ…qÌ­¹…µ”õlˆuÉ½‰½ÑÍlˆumxùt¨ø½¤°€œœ¤ì(€½ÕĞ€ô½ÕĞ¹É•Á±…” ½qÌ¨ñÍÉ¥ÁÑmxùt©¥õlˆuŒµ©Í½¹±‘lˆumxùt¨ùmqÍqMt¨üñp½ÍÉ¥ÁĞø½¤°€œœ¤ì((€½¹ÍĞ½%µ…•UÉ°€ôÍ•¼¹½%µ…•UÉ°ñğ€‘í±•…¹=É¥¥¹ô½½œµ¥µ…”¹Á¹€ì(€½¹ÍĞÙ…±¥‘)Í½¹1€ôÍ•¼¹©Í½¹1¹™¥±Ñ•È ¡¥Ñ•´¤€ôøÙ…±¥‘…Ñ•)Í½¹1¡¥Ñ•´¤¤ì(€½¹ÍĞ©Í½¹1‘A…å±½…€ô(€€€Ù…±¥‘)Í½¹1¹±•¹Ñ €ø€À(€€€€€€ü)M=8¹ÍÑÉ¥¹¥™ä¡Ù…±¥‘)Í½¹1¹±•¹Ñ €ôôô€Ä€üÙ…±¥‘)Í½¹1‘lÁt€èÙ…±¥‘)Í½¹1¤¹É•Á±…” ¼ğ½œ°€qqÔÀÀÍŒœ¤(€€€€€€è€œœì(€½¹ÍĞ•™™•Ñ¥Ù•I½‰½ÑÌ€ô¹½¥¹‘•á•Á±½åµ•¹Ğ€ü€¹½¥¹‘•à°¹½™½±±½Üœ€èÍ•¼¹É½‰½ÑÌì(€½¹ÍĞ¥Í%¹‘•á…‰±”€ô	½½±•…¸¡•™™•Ñ¥Ù•I½‰½ÑÌ€˜˜€…•™™•Ñ¥Ù•I½‰½ÑÌ¹ÍÑ…ÉÑÍ]¥Ñ  ¹½¥¹‘•àœ¤¤ì(€½¹ÍĞ¡•…‘‘‘¥Ñ¥½¹Í1¥ÍĞ€ôl(€€€€¸¸¸¡•™™•Ñ¥Ù•I½‰½ÑÌ€üm€€€€€ñµ•Ñ„¹…µ”ô‰É½‰½ÑÌˆ½¹Ñ•¹Ğôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡•™™•Ñ¥Ù•I½‰½ÑÌ¥ôˆ€¼ùt€èmt¤°(€€€€¸¸¸¡Í•¼¹­•åİ½É‘Ì€˜˜Í•¼¹­•åİ½É‘Ì¹±•¹Ñ €ø€À(€€€€€€üm€€€€€ñµ•Ñ„¹…µ”ô‰­•åİ½É‘Ìˆ½¹Ñ•¹Ğôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡Í•¼¹­•åİ½É‘Ì¹©½¥¸ œ°€œ¤¥ôˆ€¼ùt(€€€€€€èmt¤°(€€€€€€€€ñµ•Ñ„¹…µ”ô‰…ÁÁ±¥…Ñ¥½¸µ¹…µ”ˆ½¹Ñ•¹Ğô‰½¹Ù•ÉĞ	åÑ•Ìˆ€¼ù€°(€€€€€€€€ñ±¥¹¬É•°ô‰…¹½¹¥…°ˆ¡É•˜ôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡Í•¼¹…¹½¹¥…±UÉ°¥ôˆ€¼ù€°(€€€€¸¸¸¡¥Í%¹‘•á…‰±”(€€€€€€ül(€€€€€€€€€€€€€€ñ±¥¹¬É•°ô‰…±Ñ•É¹…Ñ”ˆ¡É•™±…¹œô‰•¸ˆ¡É•˜ôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡Í•¼¹…¹½¹¥…±UÉ°¥ôˆ€¼ù€°(€€€€€€€€€€€€€€ñ±¥¹¬É•°ô‰…±Ñ•É¹…Ñ”ˆ¡É•™±…¹œô‰àµ‘•™…Õ±Ğˆ¡É•˜ôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡Í•¼¹…¹½¹¥…±UÉ°¥ôˆ€¼ù€°(€€€€€€€€€€€€€€ñ±¥¹¬É•°ô‰Í¥Ñ•µ…ÀˆÑåÁ”ô‰…ÁÁ±¥…Ñ¥½¸½áµ°ˆÑ¥Ñ±”ô‰M¥Ñ•µ…Àˆ¡É•˜ôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡€‘í±•…¹=É¥¥¹ô½Í¥Ñ•µ…À¹áµ±€¥ôˆ€¼ù€°(€€€€€€€€€€€€€€ñ±¥¹¬É•°ô‰…±Ñ•É¹…Ñ”ˆÑåÁ”ô‰Ñ•áĞ½µ…É­‘½İ¸ˆÑ¥Ñ±”ô‰115ÌÕ¥‘”ˆ¡É•˜ôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡€‘í±•…¹=É¥¥¹ô½±±µÌ¹ÑáÑ€¥ôˆ€¼ù€°(€€€€€€€€€€€€€€ñ±¥¹¬É•°ô‰…±Ñ•É¹…Ñ”ˆÑåÁ”ô‰…ÁÁ±¥…Ñ¥½¸½ÉÍÌ­áµ°ˆÑ¥Ñ±”ô‰½¹Ù•ÉĞ	åÑ•Ì••ˆ¡É•˜ôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡€‘í±•…¹=É¥¥¹ô½™••¹áµ±€¥ôˆ€¼ù€°(€€€€€€€t(€€€€€€èmt¤°(€€€€€€€€ñµ•Ñ„ÁÉ½Á•ÉÑäô‰½œéÑåÁ”ˆ½¹Ñ•¹Ğôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡Í•¼¹½QåÁ”¥ôˆ€¼ù€°(€€€€€€€€ñµ•Ñ„ÁÉ½Á•ÉÑäô‰½œéÕÉ°ˆ½¹Ñ•¹Ğôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡Í•¼¹½UÉ°¥ôˆ€¼ù€°(€€€€€€€€ñµ•Ñ„ÁÉ½Á•ÉÑäô‰½œéÍ¥Ñ•}¹…µ”ˆ½¹Ñ•¹Ğôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡Í•¼¹½M¥Ñ•9…µ”¥ôˆ€¼ù€°(€€€€€€€€ñµ•Ñ„ÁÉ½Á•ÉÑäô‰½œé¥µ…”ˆ½¹Ñ•¹Ğôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡½%µ…•UÉ°¥ôˆ€¼ù€°(€€€€€€€€ñµ•Ñ„ÁÉ½Á•ÉÑäô‰½œé¥µ…”éİ¥‘Ñ ˆ½¹Ñ•¹ĞôˆÄÈÀÀˆ€¼ù€°(€€€€€€€€ñµ•Ñ„ÁÉ½Á•ÉÑäô‰½œé¥µ…”é¡•¥¡Ğˆ½¹Ñ•¹ĞôˆØÌÀˆ€¼ù€°(€€€€€€€€ñµ•Ñ„ÁÉ½Á•ÉÑäô‰½œé¥µ…”é…±Ğˆ½¹Ñ•¹Ğôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡Í•¼¹½Q¥Ñ±”¥ôˆ€¼ù€°(€€€€€€€€ñµ•Ñ„¹…µ”ô‰Ñİ¥ÑÑ•ÈéÑ¥Ñ±”ˆ½¹Ñ•¹Ğôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡Í•¼¹Ñİ¥ÑÑ•ÉQ¥Ñ±”¥ôˆ€¼ù€°(€€€€€€€€ñµ•Ñ„¹…µ”ô‰Ñİ¥ÑÑ•Èé‘•ÍÉ¥ÁÑ¥½¸ˆ½¹Ñ•¹Ğôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡Í•¼¹Ñİ¥ÑÑ•É•ÍÉ¥ÁÑ¥½¸¥ôˆ€¼ù€°(€€€€€€€€ñµ•Ñ„¹…µ”ô‰Ñİ¥ÑÑ•Èé¥µ…”ˆ½¹Ñ•¹Ğôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡½%µ…•UÉ°¥ôˆ€¼ù€°(€€€€€€€€ñµ•Ñ„¹…µ”ô‰Ñİ¥ÑÑ•Èé¥µ…”é…±Ğˆ½¹Ñ•¹Ğôˆ‘í•Í…Á•!Ñµ±ÑÑÈ¡Í•¼¹Ñİ¥ÑÑ•ÉQ¥Ñ±”¥ôˆ€¼ù€°(€€€€¸¸¸¡©Í½¹1‘A…å±½…(€€€€€€üm€€€€€ñÍÉ¥ÁĞ¥ô‰Œµ©Í½¹±ˆÑåÁ”ô‰…ÁÁ±¥…Ñ¥½¸½±­©Í½¸ˆø‘í©Í½¹1‘A…å±½…‘ôğ½ÍÉ¥ÁĞùt(€€€€€€èmt¤°(€tì(€½¹ÍĞ¡•…‘‘‘¥Ñ¥½¹Ì€ô¡•…‘‘‘¥Ñ¥½¹Í1¥ÍĞ¹©½¥¸ q¸œ¤ì((€½ÕĞ€ô½ÕĞ¹É•Á±…” ¼ñp½¡•…ø½¤°€‘í¡•…‘‘‘¥Ñ¥½¹Íõq¸€€ğ½¡•…ù€¤ì(€½¹ÍĞİÉ…ÁÁ•‘M¡•±°€ô€ğ„´µMMI}M!11}MQIP´´øñ¹½ÍÉ¥ÁĞø‘í‰Õ¥±‘É…İ±…‰±•MÍÉM¡•±°¡Í•¼°É½ÕÑ”¥ôğ½¹½ÍÉ¥ÁĞøğ„´µMMI}M!11}9´´ù€ì(€¥˜€ ¼ğ„´µMMI}M!11}MQIP´´ùmqÍqMt¨üğ„´µMMI}M!11}9´´ø¼¹Ñ•ÍĞ¡½ÕĞ¤¤ì(€€€½ÕĞ€ô½ÕĞ¹É•Á±…” ¼ğ„´µMMI}M!11}MQIP´´ùmqÍqMt¨üğ„´µMMI}M!11}9´´ø¼°İÉ…ÁÁ•‘M¡•±°¤ì(€ô•±Í”¥˜€¡½ÕĞ¹¥¹±Õ‘•Ì œñ‘¥Ø¥ô‰É½½Ğˆøğ½‘¥Øøœ¤¤ì(€€€½ÕĞ€ô½ÕĞ¹É•Á±…” œñ‘¥Ø¥ô‰É½½Ğˆøğ½‘¥Øøœ°€ñ‘¥Ø¥ô‰É½½Ğˆøğ½‘¥Øø‘íİÉ…ÁÁ•‘M¡•±±õ€¤ì(€ô(€É•ÑÕÉ¸½ÕĞì)ô()½¹ÍĞaA1%%Q}MI!}9}115}9QL€ôl(€€½½±•‰½Ğœ°(€€½½±•‰½Ğµ%µ…”œ°(€€½½±•‰½ĞµY¥‘•¼œ°(€€½½±”µ%¹ÍÁ•Ñ¥½¹Q½½°œ°(€€½½±”µáÑ•¹‘•œ°(€€	¥¹‰½Ğœ°(€€µÍ¹‰½Ğœ°(€€Õ­Õ­	½Ğœ°(€€M±ÕÉÀœ°(€€e…¹‘•á	½Ğœ°(€€	…¥‘ÕÍÁ¥‘•Èœ°(€€ÁÁ±•‰½Ğœ°(€€ÁÁ±•‰½ĞµáÑ•¹‘•œ°(€€AQ	½Ğœ°(€€=$µM•…É¡	½Ğœ°(€€¡…ÑAPµUÍ•Èœ°(€€±…Õ‘•	½Ğœ°(€€±…Õ‘”µ]•ˆœ°(€€…¹Ñ¡É½Á¥Œµ…¤œ°(€€A•ÉÁ±•á¥Ñå	½Ğœ°(€€A•ÉÁ±•á¥ÑäµUÍ•Èœ°(€€	½Ğœ°(€€5•Ñ„µáÑ•É¹…±•¹Ğœ°(€€5•Ñ„µáÑ•É¹…±•Ñ¡•Èœ°(€€µ…é½¹‰½Ğœ°(€€	åÑ•ÍÁ¥‘•Èœ°(€€½¡•É”µ…¤œ°(€€5¥ÍÑÉ…±$µUÍ•Èœ°(€€¥™™‰½Ğœ°(€€e½Õ	½Ğœ°)tì()•áÁ½ÉĞ™Õ¹Ñ¥½¸‰Õ¥±‘I½‰½ÑÍQáĞ¡½É¥¥¸èÍÑÉ¥¹œ¤èÍÑÉ¥¹œì(€½¹ÍĞ±•…¹=É¥¥¸€ô½É¥¥¸¹É•Á±…” ½p¼¬¼°€œœ¤ì(€½¹ÍĞ‰½Ñ	±½­Ì€ôaA1%%Q}MI!}9}115}9QL¹µ…À (€€€€¡…•¹Ğ¤€ôøUÍ•Èµ…•¹Ğè€‘í…•¹Ñõq¹±±½Üè€½q¹¥Í…±±½Üè€½‘…Í¡‰½…É‘q¹¥Í…±±½Üè€½…‘µ¥¹q¹¥Í…±±½Üè€½…Á¤½€(€€¤¹©½¥¸ q¹q¸œ¤ì((€É•ÑÕÉ¸l(€€€€Œ½¹Ù•ÉĞ	åÑ•ÌƒŠP=Á•¸M•…É €˜$½114É…İ±•ÈA½±¥å€°(€€€€Œ115ÌMÕµµ…Éäè€‘í±•…¹=É¥¥¹ô½±±µÌ¹ÑáÑ€°(€€€€Œ115ÌÕ±°…Ñ…±½œè€‘í±•…¹=É¥¥¹ô½±±µÌµ™Õ±°¹ÑáÑ€°(€€€€ŒIML••è€‘í±•…¹=É¥¥¹ô½™••¹áµ±€°(€€€€œœ°(€€€‰½Ñ	±½­Ì°(€€€€œœ°(€€€€UÍ•Èµ…•¹Ğè€¨œ°(€€€€±±½Üè€¼œ°(€€€€¥Í…±±½Üè€½‘…Í¡‰½…Éœ°(€€€€¥Í…±±½Üè€½…‘µ¥¸œ°(€€€€¥Í…±±½Üè€½…Á¤¼œ°(€€€€œœ°(€€€M¥Ñ•µ…Àè€‘í±•…¹=É¥¥¹ô½Í¥Ñ•µ…À¹áµ±€°(€€€M¥Ñ•µ…Àè€‘í±•…¹=É¥¥¹ô½™••¹áµ±€°(€€€€œœ°(€t¹©½¥¸ q¸œ¤ì)ô()•áÁ½ÉĞ™Õ¹Ñ¥½¸‰Õ¥±‘1±µÍQáĞ¡½É¥¥¸èÍÑÉ¥¹œ¤èÍÑÉ¥¹œì(€½¹ÍĞ±•…¹=É¥¥¸€ô½É¥¥¸¹É•Á±…” ½p¼¬¼°€œœ¤ì(€½¹ÍĞÍÕµµ…Éä€ô•Ñ…Ñ…±½MÕµµ…Éä ¤ì(€½¹ÍĞÑ½Á1¥¹•Ì€ôQUI}M%Q1%9-L¹µ…À ¡¥Ñ•´¤€ôø€´l‘í¥Ñ•´¹±…‰•±õt ‘í±•…¹=É¥¥¹ô‘í¥Ñ•´¹¡É•™ô¤è€‘í¥Ñ•´¹ÍÕµµ…Éåõ€¤¹©½¥¸ q¸œ¤ì(€É•ÑÕÉ¸l(€€€€œŒ½¹Ù•ÉĞ	åÑ•Ìœ°(€€€€œœ°(€€€€øÉ•”½¹±¥¹”™¥±”½¹Ù•ÉÑ•ÈÍÕÁÁ½ÉÑ¥¹œ€‘íÍÕµµ…Éä¹½¹Ù•ÉÑ¥‰±•M½ÕÉ•½Éµ…ÑÍ½Õ¹ÑôÕ¹¥ÅÕ”½¹Ù•ÉÑ¥‰±”Í½ÕÉ”™½Éµ…ÑÌ…É½ÍÌ€‘íÍÕµµ…Éä¹Õ¹¥ÅÕ•½Éµ…ÑÍ½Õ¹ÑôÕ¹¥ÅÕ”…Ñ…±½•™½Éµ…ÑÌ€ ‘íÍÕµµ…Éä¹Ñ½Ñ…±…Ñ…±½•‘½Éµ…ÑÍô…Ñ•½Éä•¹ÑÉ¥•Ì¤°İ¥Ñ €‘íÍÕµµ…Éä¹‘¥É•Ñ½¹Ù•ÉÍ¥½¹A…¥ÉÍ½Õ¹Ğ¹Ñ½1½…±•MÑÉ¥¹œ •¸µULœ¥ô‘¥É•Ğ½¹Ù•ÉÍ¥½¹Ì…¹€‘íÍÕµµ…Éä¹…±±MÕÁÁ½ÉÑ•‘A…¥ÉÍ½Õ¹Ğ¹Ñ½1½…±•MÑÉ¥¹œ •¸µULœ¥ôÑ½Ñ…°ÍÕÁÁ½ÉÑ•Á…¥ÉÌ¥¹±Õ‘¥¹œ…É¡¥Ù”Á…­…¥¹œ¹€°(€€€€œœ°(€€€€œŒŒ½É”…Á…‰¥±¥Ñ¥•Ìœ°(€€€€œ´€¨©AÉ¥¥¹œ…¹±¥µ¥ÑÌ¨¨èQ¡”ÁÕ‰±¥Œ½¹Ù•ÉÑ•È¥ÌÕÉÉ•¹Ñ±ä…Ù…¥±…‰±”İ¥Ñ¡½ÕĞ„ÍÕ‰ÍÉ¥ÁÑ¥½¸¸	É½İÍ•Èµ½¹±ä½¹Ù•ÉÍ¥½¸‘•Á•¹‘Ì½¸™½Éµ…Ğ…¹‘•Ù¥”µ•µ½ÉäìÍ•ÉÙ•ÈµÕÁ±½…±¥µ¥ÑÌ‘•Á•¹½¸Ñ¡”…Ñ¥Ù”‘•Á±½åµ•¹Ğ¸œ°(€€€€œ´€¨©AÉ¥Ù…ä€˜I•Ñ•¹Ñ¥½¸¨¨èMÕÁÁ½ÉÑ•™¥±•Ì½¹Ù•ÉĞ±½…±±ä¸]•‰Í¥Ñ”Í•ÉÙ•È½¹Ù•ÉÍ¥½¹Ì±•…¸ÕÀÑ•µÁ½É…Éä™¥±•Ì…™Ñ•È‘•±¥Ù•Éä¸A$‘½İ¹±½…±¥¹­Ì•áÁ¥É”…™Ñ•ÈÑ¡”½¹™¥ÕÉ•É•Ñ•¹Ñ¥½¸Á•É¥½€ ÄÔµ¥¹ÕÑ•Ì‰ä‘•™…Õ±Ğ¤¸œ°(€€€€œ´€¨©¹¥¹•Ì¨¨èµÁ•œ€¡Ù¥‘•¼€˜…Õ‘¥¼¤°M¡…ÉÀ€¼±¥‰Ù¥ÁÌ€¡¥µ…•Ì¤°A¹©Ì€¼Aµ1¥ˆ€¼¹…Á¤µÉÌ½…¹Ù…Ì€¡A¤°5…µµ½Ñ €¼=`€¡‘½Õµ•¹ÑÌ¤°M¡••Ñ)L€¼©Ìµå…µ°€¡ÍÁÉ•…‘Í¡••ÑÌ€˜‘…Ñ„¤°É¡¥Ù•È€¼‘µi¥À€¼Q…È€¡…É¡¥Ù•Ì¤¸œ°(€€€€œ´€¨©IMPØÈA$¨¨èMÕ‰µ¥Ğ…ÕÑ½µ…Ñ•¥µÁ½ÉĞ½ÕÉ±€°½¹Ù•ÉÑ€°…¹•áÁ½ÉĞ½ÕÉ±€Á¥Á•±¥¹•ÌÙ¥„A=MP€½…Á¤½ØÈ½©½‰Í€¸œ°(€€€€œœ°(€€€€œŒŒA½ÁÕ±…È½¹Ù•ÉÑ•ÉÌœ°(€€€Ñ½Á1¥¹•Ì°(€€€€œœ°(€€€€œŒŒ½µÁ±•Ñ”5…¡¥¹”µI•…‘…‰±”%¹‘•á•Ìœ°(€€€€´mÕ±°½¹Ù•ÉÑ•È…Ñ…±½œ€¡±±µÌµ™Õ±°¹ÑáĞ¥t ‘í±•…¹=É¥¥¹ô½±±µÌµ™Õ±°¹ÑáĞ¥€°(€€€€´ma50M¥Ñ•µ…Át ‘í±•…¹=É¥¥¹ô½Í¥Ñ•µ…À¹áµ°¥€°(€€€€´mIML€È¸À••‘t ‘í±•…¹=É¥¥¹ô½™••¹áµ°¥€°(€€€€œœ°(€€€€œŒŒ-•ä½Õµ•¹Ñ…Ñ¥½¸€˜1•…°QÉÕÍĞœ°(€€€€´mA$½Õµ•¹Ñ…Ñ¥½¹t ‘í±•…¹=É¥¥¹ô½‘½Ì¥€°(€€€€´mM•ÕÉ¥Ñä€˜¥±”%Í½±…Ñ¥½¹t ‘í±•…¹=É¥¥¹ô½Í•ÕÉ¥Ñä¥€°(€€€€´mAÉ¥Ù…äA½±¥åt ‘í±•…¹=É¥¥¹ô½ÁÉ¥Ù…ä¥€°(€€€€´mQ•ÉµÌ½˜M•ÉÙ¥•t ‘í±•…¹=É¥¥¹ô½Ñ•ÉµÌ¥€°(€€€€´m½½­¥”€˜AÉ¥Ù…äAÉ•™•É•¹•Ít ‘í±•…¹=É¥¥¹ô½½½­¥•Ì¥€°(€€€€´m5€˜½ÁåÉ¥¡ĞA½±¥åt ‘í±•…¹=É¥¥¹ô½‘µ„¥€°(€€€€œœ°(€t¹©½¥¸ q¸œ¤ì)ô()•áÁ½ÉĞ™Õ¹Ñ¥½¸‰Õ¥±‘1±µÍÕ±±QáĞ¡½É¥¥¸èÍÑÉ¥¹œ¤èÍÑÉ¥¹œì(€½¹ÍĞ±•…¹=É¥¥¸€ô½É¥¥¸¹É•Á±…” ½p¼¬¼°€œœ¤ì(€½¹ÍĞÍÕµµ…Éä€ô•Ñ…Ñ…±½MÕµµ…Éä ¤ì((€½¹ÍĞ…Ñ•½Éå1¥¹•Ì€ôQ=Ie}=9YIQI}I=UQL¹µ…À (€€€€¡Œ¤€ôø€´€¨¨‘íŒ¹Ñ¥Ñ±•ô¨¨€ ‘í±•…¹=É¥¥¹ô¼‘íŒ¹Í±Õô¤èÉ•”½¹±¥¹”€‘íŒ¹±…‰•°¹Ñ½1½İ•É…Í” ¥ô½¹Ù•ÉÍ¥½¸€ ‘íŒ¹‘•™…Õ±ÑÉ½µôÑ¼€‘íŒ¹‘•™…Õ±ÑQ½ô€˜…±°ÍÕÁÁ½ÉÑ•™½Éµ…ÑÌ¥€(€€¤¹©½¥¸ q¸œ¤ì((€½¹ÍĞÑ½½±1¥¹•Ì€ôQ==1}I=UQL¹™¥±Ñ•È ¡Ğ¤€ôø€…9=9}%9a	1}Q==1}AQ!L¹¡…Ì¡Ğ¹Á…Ñ ¤¤¹µ…À (€€€€¡Ğ¤€ôø€´€¨¨‘íĞ¹ Åô¨¨€ ‘í±•…¹=É¥¥¹ô‘íĞ¹Á…Ñ¡ô¤è€‘íĞ¹‘•ÍÉ¥ÁÑ¥½¹õ€(€€¤¹©½¥¸ q¸œ¤ì((€½¹ÍĞ…Á¥1¥¹•Ì€ôA%}A}I=UQL¹µ…À (€€€€¡„¤€ôø€´€¨¨‘í„¹ Åô¨¨€ ‘í±•…¹=É¥¥¹ô‘í„¹Á…Ñ¡ô¤è€‘í„¹‘•ÍÉ¥ÁÑ¥½¹õ€(€€¤¹©½¥¸ q¸œ¤ì((€½¹ÍĞÍ½ÕÉ•½Éµ…Ñ1¥¹•Ì€ô•Ñ±±½¹Ù•ÉÑ¥‰±•M½ÕÉ•½Éµ…ÑÌ ¤(€€€€¹µ…À ¡ÍÉŒ¤€ôøì(€€€€€½¹ÍĞÑ…É•ÑÌ€ô•ÑMÕÁÁ½ÉÑ•‘Q…É•ÑÌ¡ÍÉŒ¹•áĞ¤¹©½¥¸ œ°€œ¤ì(€€€€€É•ÑÕÉ¸€´€¨¨‘íÍÉŒ¹•áÑô¨¨€ ‘íÍÉŒ¹¹…µ•ô¤l‘í±•…¹=É¥¥¹ô‘í•Ñ½Éµ…ÑA…Ñ ¡ÍÉŒ¹•áĞ¥õt€´øMÕÁÁ½ÉÑÌè€‘íÑ…É•ÑÍõ€ì(€€€ô¤(€€€€¹©½¥¸ q¸œ¤ì((€É•ÑÕÉ¸l(€€€€œŒ½¹Ù•ÉĞ	åÑ•ÌƒŠPÕ±°5…¡¥¹”µI•…‘…‰±”…Ñ…±½œ€¡±±µÌµ™Õ±°¹ÑáĞ¤œ°(€€€€œœ°(€€€€ø%¹‘•Á•¹‘•¹Ğ½¹±¥¹”™¥±”½¹Ù•ÉÑ•Èİ¥Ñ €‘íÍÕµµ…Éä¹½¹Ù•ÉÑ¥‰±•M½ÕÉ•½Éµ…ÑÍ½Õ¹ÑôÕ¹¥ÅÕ”½¹Ù•ÉÑ¥‰±”Í½ÕÉ”™½Éµ…ÑÌ°€‘íÍÕµµ…Éä¹‘¥É•Ñ½¹Ù•ÉÍ¥½¹A…¥ÉÍ½Õ¹Ğ¹Ñ½1½…±•MÑÉ¥¹œ •¸µULœ¥ô‘¥É•Ğ½¹Ù•ÉÍ¥½¸Á…¥ÉÌ°…¹€‘íÍÕµµ…Éä¹…±±MÕÁÁ½ÉÑ•‘A…¥ÉÍ½Õ¹Ğ¹Ñ½1½…±•MÑÉ¥¹œ •¸µULœ¥ôÍÕÁÁ½ÉÑ•Á…¥ÉÌİ¡•¸…É¡¥Ù”Á…­…¥¹œ¥Ì¥¹±Õ‘•¹€°(€€€€œœ°(€€€€œŒŒMÕµµ…Éä€˜•ÍÌIÕ±•Ìœ°(€€€€´…¹½¹¥…°=É¥¥¸è€‘í±•…¹=É¥¥¹ô½€°(€€€€´M¥Ñ•µ…Àa50è€‘í±•…¹=É¥¥¹ô½Í¥Ñ•µ…À¹áµ±€°(€€€€´IML••è€‘í±•…¹=É¥¥¹ô½™••¹áµ±€°(€€€€´AÉ¥¥¹œèÁÕ‰±¥Œİ•‰Í¥Ñ”½¹Ù•ÉÍ¥½¹Ì…É”ÕÉÉ•¹Ñ±ä…Ù…¥±…‰±”İ¥Ñ¡½ÕĞ„ÍÕ‰ÍÉ¥ÁÑ¥½¸ì…½Õ¹ĞÉ•ÅÕ¥É•µ•¹ÑÌÙ…Éä‰ä™•…ÑÕÉ•€°(€€€€´¥±”Í¥é”è‰É½İÍ•Èµ½¹±ä½¹Ù•ÉÍ¥½¸‘•Á•¹‘Ì½¸™½Éµ…Ğ…¹‘•Ù¥”µ•µ½ÉäìY•É•°‘¥É•ĞÕÁ±½…‘Ì…É”±¥µ¥Ñ•Ñ¼€Ğ5ìÁÕ‰±¥ŒUI0¥µÁ½ÉÑÌÕÍ”Ñ¡”½¹™¥ÕÉ•±¥µ¥Ñ€°(€€€€´¥±”É•Ñ•¹Ñ¥½¸èİ•‰Í¥Ñ”Í•ÉÙ•È½¹Ù•ÉÍ¥½¹Ì±•…¸ÕÀ…™Ñ•È‘•±¥Ù•Éä¸Q•µÁ½É…ÉäA$‘½İ¹±½…±¥¹­Ì•áÁ¥É”…™Ñ•ÈÑ¡”½¹™¥ÕÉ•É•Ñ•¹Ñ¥½¸Á•É¥½¹€°(€€€€œœ°(€€€€œŒŒ…Ñ•½Éä½¹Ù•ÉÑ•ÉÌœ°(€€€…Ñ•½Éå1¥¹•Ì°(€€€€œœ°(€€€€œŒŒMÁ•¥…±¥é•½¹Ù•ÉÍ¥½¸€˜½µÁÉ•ÍÍ¥½¸Q½½±Ìœ°(€€€Ñ½½±1¥¹•Ì°(€€€€œœ°(€€€€œŒŒ•Ù•±½Á•ÈIMPA$½Õµ•¹Ñ…Ñ¥½¸œ°(€€€…Á¥1¥¹•Ì°(€€€€œœ°(€€€€œŒŒ±°½¹Ù•ÉÑ¥‰±”M½ÕÉ”½Éµ…ÑÌ€˜=ÕÑÁÕĞ5…ÑÉ¥•Ìœ°(€€€Í½ÕÉ•½Éµ…Ñ1¥¹•Ì°(€€€€œœ°(€€€€œŒŒ1•…°€˜½µÁ±¥…¹”œ°(€€€€´AÉ¥Ù…äA½±¥äè€‘í±•…¹=É¥¥¹ô½ÁÉ¥Ù…å€°(€€€€´Q•ÉµÌ½˜M•ÉÙ¥”è€‘í±•…¹=É¥¥¹ô½Ñ•ÉµÍ€°(€€€€´½½­¥”€˜AÉ¥Ù…äAÉ•™•É•¹•Ìè€‘í±•…¹=É¥¥¹ô½½½­¥•Í€°(€€€€´5€˜½ÁåÉ¥¡ĞA½±¥äè€‘í±•…¹=É¥¥¹ô½‘µ…€°(€€€€´½¹Ñ…Ğè€‘í±•…¹=É¥¥¹ô½½¹Ñ…Ñ€°(€€€€œœ°(€t¹©½¥¸ q¸œ¤ì)ô()™Õ¹Ñ¥½¸Á…ÉÍ•	±½…Ñ•Q½I™ŒàÈÈ¡‘…Ñ•MÑÈèÍÑÉ¥¹œ¤èÍÑÉ¥¹œì(€½¹ÍĞÁ…ÉÍ•€ô¹•Ü…Ñ”¡€‘í‘…Ñ•MÑÉô€ÄÈèÀÀèÀÀ5Q€¤ì(€¥˜€ …9Õµ‰•È¹¥Í9…8¡Á…ÉÍ•¹•ÑQ¥µ” ¤¤¤ì(€€€É•ÑÕÉ¸Á…ÉÍ•¹Ñ½UQMÑÉ¥¹œ ¤ì(€ô(€É•ÑÕÉ¸€QÕ”°€ÈĞ9½Ø€ÈÀÈØ€ÄÈèÀÀèÀÀ5Pœì)ô()•áÁ½ÉĞ™Õ¹Ñ¥½¸‰Õ¥±‘IÍÍ••‘aµ°¡½É¥¥¸èÍÑÉ¥¹œ¤èÍÑÉ¥¹œì(€½¹ÍĞ±•…¹=É¥¥¸€ô½É¥¥¸¹É•Á±…” ½p¼¬¼°€œœ¤ì(€½¹ÍĞ‘•™…Õ±ÑAÕ‰…Ñ”€ô€QÕ”°€ÈĞ9½Ø€ÈÀÈØ€ÄÈèÀÀèÀÀ5Pœì(€½¹ÍĞÍÕµµ…Éä€ô•Ñ…Ñ…±½MÕµµ…Éä ¤ì((€½¹ÍĞ¥Ñ•µÌèÉÉ…äñì(€€€Ñ¥Ñ±”èÍÑÉ¥¹œì(€€€±¥¹¬èÍÑÉ¥¹œì(€€€‘•ÍÉ¥ÁÑ¥½¸èÍÑÉ¥¹œì(€€€ÁÕ‰…Ñ”èÍÑÉ¥¹œì(€€€…Ñ•½ÉäèÍÑÉ¥¹œì(€€€¥µ…•UÉ°üèÍÑÉ¥¹œì(€ôø€ôl(€€€€¸¸¹	1=}A=MQL¹µ…À ¡Á½ÍĞ¤€ôø€¡ì(€€€€€Ñ¥Ñ±”èÁ½ÍĞ¹Ñ¥Ñ±”°(€€€€€±¥¹¬è€‘í±•…¹=É¥¥¹ô½‰±½œ¼‘íÁ½ÍĞ¹¥‘õ€°(€€€€€‘•ÍÉ¥ÁÑ¥½¸èÁ½ÍĞ¹ÍÕµµ…Éä°(€€€€€ÁÕ‰…Ñ”èÁ…ÉÍ•	±½…Ñ•Q½I™ŒàÈÈ¡Á½ÍĞ¹‘…Ñ”¤°(€€€€€…Ñ•½ÉäèÁ½ÍĞ¹…Ñ•½Éä°(€€€€€¥µ…•UÉ°è€‘í±•…¹=É¥¥¹ô‘íÁ½ÍĞ¹¥µ…•UÉ±õ€°(€€€ô¤¤°(€€€€¸¸¹•Ñ±±A…¥É	±½¹ÑÉ¥•Ì ¤(€€€€€€¹Í±¥” À°€ÈÔ¤(€€€€€€¹µ…À ¡•¹ÑÉä¤€ôø€¡ì(€€€€€€€Ñ¥Ñ±”è•¹ÑÉä¹Ñ¥Ñ±”°(€€€€€€€±¥¹¬è€‘í±•…¹=É¥¥¹ô‘í•¹ÑÉä¹¡É•™õ€°(€€€€€€€‘•ÍÉ¥ÁÑ¥½¸è•¹ÑÉä¹ÍÕµµ…Éä°(€€€€€€€ÁÕ‰…Ñ”è€5½¸°€ÈÌ9½Ø€ÈÀÈØ€ÄÈèÀÀèÀÀ5Pœ°(€€€€€€€…Ñ•½Éäè€‘í•¹ÑÉä¹…Ñ•½ÉåôÕ¥‘•Í€°(€€€€€€€¥µ…•UÉ°è€‘í±•…¹=É¥¥¹ô‘í•¹ÑÉä¹¥µ…•UÉ±õ€°(€€€€€ô¤¤°(€€€ì(€€€€€Ñ¥Ñ±”è½¹Ù•ÉĞ	åÑ•ÌƒŠPÉ•”=¹±¥¹”¥±”½¹Ù•ÉÑ•È€ ‘íÍÕµµ…Éä¹Õ¹¥ÅÕ•½Éµ…ÑÍ½Õ¹ÑôU¹¥ÅÕ”½Éµ…ÑÌ¥€°(€€€€€±¥¹¬è€‘í±•…¹=É¥¥¹ô½€°(€€€€€‘•ÍÉ¥ÁÑ¥½¸è½¹Ù•ÉĞ‘½Õµ•¹ÑÌ°¥µ…•Ì°Ù¥‘•½Ì°…Õ‘¥¼ÑÉ…­Ì°ÍÁÉ•…‘Í¡••ÑÌ°•‰½½­Ì°™½¹ÑÌ°…¹…É¡¥Ù•Ì…É½ÍÌ€‘íÍÕµµ…Éä¹½¹Ù•ÉÑ¥‰±•M½ÕÉ•½Éµ…ÑÍ½Õ¹Ñô±¥Ù”•¹¥¹•Ìİ¥Ñ Ñ•µÁ½É…ÉäÍ•ÉÙ•ÈÁÉ½•ÍÍ¥¹œİ¡•É”¹••‘•¹€°(€€€€€ÁÕ‰…Ñ”è‘•™…Õ±ÑAÕ‰…Ñ”°(€€€€€…Ñ•½Éäè€¥±”½¹Ù•ÉÑ•ÉÌœ°(€€€ô°(€€€€¸¸¹QUI}M%Q1%9-L¹µ…À ¡¥Ñ•´¤€ôø€¡ì(€€€€€Ñ¥Ñ±”è¥Ñ•´¹±…‰•°°(€€€€€±¥¹¬è€‘í±•…¹=É¥¥¹ô‘í¥Ñ•´¹¡É•™õ€°(€€€€€‘•ÍÉ¥ÁÑ¥½¸è¥Ñ•´¹ÍÕµµ…Éä°(€€€€€ÁÕ‰…Ñ”è€MÕ¸°€ÈÈ9½Ø€ÈÀÈØ€ÄÈèÀÀèÀÀ5Pœ°(€€€€€…Ñ•½Éäè€=¹±¥¹”½¹Ù•ÉÑ•ÉÌœ°(€€€ô¤¤°(€€€€¸¸¹Q=Ie}=9YIQI}I=UQL¹µ…À ¡…Ğ¤€ôø€¡ì(€€€€€Ñ¥Ñ±”è…Ğ¹Ñ¥Ñ±”°(€€€€€±¥¹¬è€‘í±•…¹=É¥¥¹ô¼‘í…Ğ¹Í±Õõ€°(€€€€€‘•ÍÉ¥ÁÑ¥½¸è=¹±¥¹”€‘í…Ğ¹±…‰•°¹Ñ½1½İ•É…Í” ¥ô½¹Ù•ÉÑ•ÈÍÕÁÁ½ÉÑ¥¹œ€‘í…Ğ¹‘•™…Õ±ÑÉ½µôÑ¼€‘í…Ğ¹‘•™…Õ±ÑQ½ô…¹‘½é•¹Ì½˜™½Éµ…ÑÌ™É•”¹€°(€€€€€ÁÕ‰…Ñ”è€MÕ¸°€ÈÈ9½Ø€ÈÀÈØ€ÄÈèÀÀèÀÀ5Pœ°(€€€€€…Ñ•½Éäè…Ğ¹±…‰•°°(€€€ô¤¤°(€tì((€½¹ÍĞÍ••¹1¥¹­Ì€ô¹•ÜM•ĞñÍÑÉ¥¹œø ¤ì(€½¹ÍĞÕ¹¥ÅÕ•%Ñ•µÌ€ô¥Ñ•µÌ¹™¥±Ñ•È ¡¥Ğ¤€ôøì(€€€¥˜€¡Í••¹1¥¹­Ì¹¡…Ì¡¥Ğ¹±¥¹¬¤¤É•ÑÕÉ¸™…±Í”ì(€€€Í••¹1¥¹­Ì¹…‘¡¥Ğ¹±¥¹¬¤ì(€€€É•ÑÕÉ¸ÑÉÕ”ì(€ô¤ì((€½¹ÍĞ¥Ñ•µaµ°€ôÕ¹¥ÅÕ•%Ñ•µÌ(€€€€¹µ…À (€€€€€€¡¥Ğ¤€ôø(€€€€€€€€€€€€ñ¥Ñ•´ùq¸€€€€€€ñÑ¥Ñ±”ø‘í•Í…Á•aµ±Q•áĞ¡¥Ğ¹Ñ¥Ñ±”¥ôğ½Ñ¥Ñ±”ùq¸€€€€€€ñ±¥¹¬ø‘í•Í…Á•aµ±Q•áĞ¡¥Ğ¹±¥¹¬¥ôğ½±¥¹¬ùq¸€€€€€€ñÕ¥¥ÍA•Éµ…1¥¹¬ô‰ÑÉÕ”ˆø‘í•Í…Á•aµ±Q•áĞ¡¥Ğ¹±¥¹¬¥ôğ½Õ¥ùq¸€€€€€€ñÁÕ‰…Ñ”ø‘í¥Ğ¹ÁÕ‰…Ñ•ôğ½ÁÕ‰…Ñ”ùq¸€€€€€€ñ…Ñ•½Éäø‘í•Í…Á•aµ±Q•áĞ¡¥Ğ¹…Ñ•½Éä¥ôğ½…Ñ•½Éäùq¸€€€€€€ñ‘•ÍÉ¥ÁÑ¥½¸ø‘í•Í…Á•aµ±Q•áĞ¡¥Ğ¹‘•ÍÉ¥ÁÑ¥½¸¥ôğ½‘•ÍÉ¥ÁÑ¥½¸ø‘ì(€€€€€€€€€¥Ğ¹¥µ…•UÉ°€üq¸€€€€€€ñ•¹±½ÍÕÉ”ÕÉ°ôˆ‘í•Í…Á•aµ±Q•áĞ¡¥Ğ¹¥µ…•UÉ°¥ôˆ±•¹Ñ ôˆÈĞÀÀÀÀˆÑåÁ”ô‰¥µ…”½Á¹œˆ€¼ù€€è€œœ(€€€€€€€õq¸€€€€ğ½¥Ñ•´ù€(€€€€¤(€€€€¹©½¥¸ q¸œ¤ì((€É•ÑÕÉ¸l(€€€€œğıáµ°Ù•ÉÍ¥½¸ôˆÄ¸Àˆ•¹½‘¥¹œô‰UQ´àˆüøœ°(€€€€œñÉÍÌÙ•ÉÍ¥½¸ôˆÈ¸Àˆáµ±¹Ìé…Ñ½´ô‰¡ÑÑÀè¼½İİÜ¹ÜÌ¹½Éœ¼ÈÀÀÔ½Ñ½´ˆøœ°(€€€€œ€€ñ¡…¹¹•°øœ°(€€€€œ€€€€ñÑ¥Ñ±”ù½¹Ù•ÉĞ	åÑ•ÌƒŠP½Éµ…Ğ½¹Ù•ÉÍ¥½¸Õ¥‘•Ì€™…µÀì=¹±¥¹”½¹Ù•ÉÑ•ÉÌğ½Ñ¥Ñ±”øœ°(€€€€€€€€ñ±¥¹¬ø‘í•Í…Á•aµ±Q•áĞ¡±•…¹=É¥¥¸¥ô½‰±½œğ½±¥¹¬ù€°(€€€€€€€€ñ…Ñ½´é±¥¹¬¡É•˜ôˆ‘í•Í…Á•aµ±Q•áĞ¡±•…¹=É¥¥¸¥ô½™••¹áµ°ˆÉ•°ô‰Í•±˜ˆÑåÁ”ô‰…ÁÁ±¥…Ñ¥½¸½ÉÍÌ­áµ°ˆ€¼ù€°(€€€€€€€€ñ‘•ÍÉ¥ÁÑ¥½¸ù1…Ñ•ÍĞ™½Éµ…Ğ½¹Ù•ÉÍ¥½¸Õ¥‘•Ì°™½Éµ…Ğ½µÁ…É¥Í½¹Ì°…¹€‘íÍÕµµ…Éä¹½¹Ù•ÉÑ¥‰±•M½ÕÉ•½Éµ…ÑÍ½Õ¹Ñô±¥Ù”Í•±˜µ½¹Ñ…¥¹•½¹Ù•ÉÑ•ÉÌ…É½ÍÌ€‘íÍÕµµ…Éä¹Õ¹¥ÅÕ•½Éµ…ÑÍ½Õ¹ÑôÕ¹¥ÅÕ”™½Éµ…ÑÌ¸ğ½‘•ÍÉ¥ÁÑ¥½¸ù€°(€€€€œ€€€€ñ±…¹Õ…”ù•¸ğ½±…¹Õ…”øœ°(€€€€€€€€ñ±…ÍÑ	Õ¥±‘…Ñ”ø‘í‘•™…Õ±ÑAÕ‰…Ñ•ôğ½±…ÍÑ	Õ¥±‘…Ñ”ù€°(€€€¥Ñ•µaµ°°(€€€€œ€€ğ½¡…¹¹•°øœ°(€€€€œğ½ÉÍÌøœ°(€€€€œœ°(€t¹©½¥¸ q¸œ¤ì)ô()•áÁ½ÉĞ™Õ¹Ñ¥½¸‰Õ¥±‘]•‰5…¹¥™•ÍĞ¡½É¥¥¸èÍÑÉ¥¹œ¤èÍÑÉ¥¹œì(€½¹ÍĞ±•…¹=É¥¥¸€ô½É¥¥¸¹É•Á±…” ½p¼¬¼°€œœ¤ì(€É•ÑÕÉ¸)M=8¹ÍÑÉ¥¹¥™ä (€€€ì(€€€€€¹…µ”è€½¹Ù•ÉĞ	åÑ•Ìè¥±”½¹Ù•ÉÑ•Èœ°(€€€€€Í¡½ÉÑ}¹…µ”è€½¹Ù•ÉĞ	åÑ•Ìœ°(€€€€€‘•ÍÉ¥ÁÑ¥½¸è€½¹Ù•ÉĞÍÕÁÁ½ÉÑ•™¥±•Ì™½È™É•”¸	É½İÍ•È½¹Ù•ÉÍ¥½¸¥Ì…Ù…¥±…‰±”™½È½µÁ…Ñ¥‰±”™½Éµ…ÑÌ¸œ°(€€€€€ÍÑ…ÉÑ}ÕÉ°è€œ¼œ°(€€€€€Í½Á”è€œ¼œ°(€€€€€‘¥ÍÁ±…äè€ÍÑ…¹‘…±½¹”œ°(€€€€€‰…­É½Õ¹‘}½±½Èè€œŒÄĞÄĞÄĞœ°(€€€€€Ñ¡•µ•}½±½Èè€œˆÔÌÀÉœ°(€€€€€¥½¹Ìèl(€€€€€€€ì(€€€€€€€€€ÍÉŒè€‘í±•…¹=É¥¥¹ô½™…Ù¥½¸¹ÍÙ€°(€€€€€€€€€Í¥é•Ìè€…¹äœ°(€€€€€€€€€ÑåÁ”è€¥µ…”½ÍÙœ­áµ°œ°(€€€€€€€ô°(€€€€€€€ì(€€€€€€€€€ÍÉŒè€‘í±•…¹=É¥¥¹ô½™…Ù¥½¸¹¥½€°(€€€€€€€€€Í¥é•Ìè€œĞáàĞàœ°(€€€€€€€€€ÑåÁ”è€¥µ…”½àµ¥½¸œ°(€€€€€€€ô°(€€€€€t°(€€€ô°(€€€¹Õ±°°(€€€€È(€€¤ì)ô()™Õ¹Ñ¥½¸•Í…Á•aµ±Q•áĞ¡Ù…±Õ”èÍÑÉ¥¹œ¤èÍÑÉ¥¹œì(€É•ÑÕÉ¸Ù…±Õ”(€€€€¹É•Á±…” ¼˜½œ°€œ™…µÀìœ¤(€€€€¹É•Á±…” ¼ˆ½œ°€œ™ÅÕ½Ğìœ¤(€€€€¹É•Á±…” ¼œ½œ°€œ™…Á½Ììœ¤(€€€€¹É•Á±…” ¼ğ½œ°€œ™±Ğìœ¤(€€€€¹É•Á±…” ¼ø½œ°€œ™Ğìœ¤ì)ô()½¹ÍĞ!%!}AI%=I%Qe}M%Q1%9-}AQ!L€ô¹•ÜM•Ğ¡l(€€œ½Á‘˜µ½¹Ù•ÉÑ•Èœ°(€€œ½¥µ…”µ½¹Ù•ÉÑ•Èœ°(€€œ½Á‘˜µÑ¼µ‘½àœ°(€€œ½‘½àµÑ¼µÁ‘˜œ°(€€œ½İ…ØµÑ¼µµÀÌœ°(€€œ½©ÁœµÑ¼µÁ¹œœ°(€€œ½µÀĞµÑ¼µµÀÌœ°(€€œ½İ•‰ÀµÑ¼µ©Áœœ°(€€œ½İ•‰ÀµÑ¼µÁ¹œœ°(€€œ½µ½ØµÑ¼µµÀĞœ°(€€œ½©™¥˜µÑ¼µ©Áœœ°(€€œ½Á‘˜µÑ¼µ©Áœœ°(€€œ½½µÁÉ•ÍÌµÙ¥‘•¼œ°)t¤ì()•áÁ½ÉĞ¥¹Ñ•É™…”	Õ¥±‘M¥Ñ•µ…Á=ÁÑ¥½¹Ìì(€¥¹±Õ‘•1…ÍÑµ½üè‰½½±•…¸ì(€±…ÍÑµ½üèÍÑÉ¥¹œì)ô()•áÁ½ÉĞ™Õ¹Ñ¥½¸‰Õ¥±‘M¥Ñ•µ…Áaµ° (€½É¥¥¸èÍÑÉ¥¹œ°(€½ÁÑ¥½¹Ìè	Õ¥±‘M¥Ñ•µ…Á=ÁÑ¥½¹Ì€ôíô(¤èÍÑÉ¥¹œì(€½¹ÍĞ±•…¹=É¥¥¸€ô½É¥¥¸¹É•Á±…” ½p¼¬¼°€œœ¤ì(€½¹ÍĞ¥¹±Õ‘•1…ÍÑµ½€ô½ÁÑ¥½¹Ì¹¥¹±Õ‘•1…ÍÑµ½€„ôô™…±Í”ì(€½¹ÍĞÕÉÉ•¹Ñ…Ñ”€ô¹•Ü…Ñ” ¤¹Ñ½%M=MÑÉ¥¹œ ¤¹Í±¥” À°€ÄÀ¤ì(€½¹ÍĞÕÍÑ½µ1…ÍÑµ½€ôÑåÁ•½˜½ÁÑ¥½¹Ì¹±…ÍÑµ½€ôôô€ÍÑÉ¥¹œœ€ü½ÁÑ¥½¹Ì¹±…ÍÑµ½¹ÑÉ¥´ ¤€è€œœì(€½¹ÍĞÉ•Í½±Ù•‘1…ÍÑµ½€ô¥¹±Õ‘•1…ÍÑµ½€üÕÍÑ½µ1…ÍÑµ½ñğÕÉÉ•¹Ñ…Ñ”€èÕ¹‘•™¥¹•ì((€½¹ÍĞÕÉ±ÌèÉÉ…äñì±½ŒèÍÑÉ¥¹œìÁÉ¥½É¥ÑäèÍÑÉ¥¹œì¡…¹•™É•ÄèÍÑÉ¥¹œì±…ÍÑµ½üèÍÑÉ¥¹œôø€ôl(€€€ì±½Œè€‘í±•…¹=É¥¥¹ô½€°ÁÉ¥½É¥Ñäè€œÄ¸Àœ°¡…¹•™É•Äè€İ••­±äœ°±…ÍÑµ½èÉ•Í½±Ù•‘1…ÍÑµ½ô°(€tì((€™½È€¡½¹ÍĞ…Ğ½˜Q=Ie}=9YIQI}I=UQL¤ì(€€€½¹ÍĞÀ€ô€¼‘í…Ğ¹Í±Õõ€ì(€€€ÕÉ±Ì¹ÁÕÍ ¡ì(€€€€€±½Œè€‘í±•…¹=É¥¥¹ô‘íÁõ€°(€€€€€ÁÉ¥½É¥Ñäè!%!}AI%=I%Qe}M%Q1%9-}AQ!L¹¡…Ì¡À¤€ü€œÀ¸äÔœ€è€œÀ¸äœ°(€€€€€¡…¹•™É•Äè€İ••­±äœ°(€€€€€±…ÍÑµ½èÉ•Í½±Ù•‘1…ÍÑµ½°(€€€ô¤ì(€ô((€™½È€¡½¹ÍĞÑ½½°½˜Q==1}I=UQL¤ì(€€€¥˜€¡9=9}%9a	1}Q==1}AQ!L¹¡…Ì¡Ñ½½°¹Á…Ñ ¤¤½¹Ñ¥¹Õ”ì(€€€ÕÉ±Ì¹ÁÕÍ ¡ì(€€€€€±½Œè€‘í±•…¹=É¥¥¹ô‘íÑ½½°¹Á…Ñ¡õ€°(€€€€€ÁÉ¥½É¥Ñäè!%!}AI%=I%Qe}M%Q1%9-}AQ!L¹¡…Ì¡Ñ½½°¹Á…Ñ ¤€ü€œÀ¸äÔœ€è€œÀ¸àÔœ°(€€€€€¡…¹•™É•Äè€İ••­±äœ°(€€€€€±…ÍÑµ½èÉ•Í½±Ù•‘1…ÍÑµ½°(€€€ô¤ì(€ô((€™½È€¡½¹ÍĞ…Á¥A…”½˜A%}A}I=UQL¤ì(€€€ÕÉ±Ì¹ÁÕÍ ¡ì(€€€€€±½Œè€‘í±•…¹=É¥¥¹ô‘í…Á¥A…”¹Á…Ñ¡õ€°(€€€€€ÁÉ¥½É¥Ñäè€œÀ¸àœ°(€€€€€¡…¹•™É•Äè€µ½¹Ñ¡±äœ°(€€€€€±…ÍÑµ½èÉ•Í½±Ù•‘1…ÍÑµ½°(€€€ô¤ì(€ô((€½¹ÍĞÍ••¹½Éµ…ÑÌ€ô¹•ÜM•ĞñÍÑÉ¥¹œø ¤ì(€™½È€¡½¹ÍĞ™µĞ½˜=I5Q}Q1=¤ì(€€€¥˜€¡™µĞ¹Ñ…É•ÑÌ¹±•¹Ñ €ôôô€À¤½¹Ñ¥¹Õ”ì(€€€½¹ÍĞÁ…Ñ €ô•Ñ½Éµ…ÑA…Ñ ¡™µĞ¹•áĞ¤ì(€€€¥˜€ …Í••¹½Éµ…ÑÌ¹¡…Ì¡Á…Ñ ¤¤ì(€€€€€Í••¹½Éµ…ÑÌ¹…‘¡Á…Ñ ¤ì(€€€€€ÕÉ±Ì¹ÁÕÍ ¡ì(€€€€€€€±½Œè€‘í±•…¹=É¥¥¹ô‘íÁ…Ñ¡õ€°(€€€€€€€ÁÉ¥½É¥Ñäè!%!}AI%=I%Qe}M%Q1%9-}AQ!L¹¡…Ì¡Á…Ñ ¤€ü€œÀ¸äÔœ€è€œÀ¸àœ°(€€€€€€€¡…¹•™É•Äè€İ••­±äœ°(€€€€€€€±…ÍÑµ½èÉ•Í½±Ù•‘1…ÍÑµ½°(€€€€€ô¤ì(€€€ô(€ô((€™½È€¡½¹ÍĞÁ½ÁÕ±…È½˜A=AU1I}=9YIM%=9}1%9-L¤ì(€€€ÕÉ±Ì¹ÁÕÍ ¡ì(€€€€€±½Œè€‘í±•…¹=É¥¥¹ô‘íÁ½ÁÕ±…È¹¡É•™õ€°(€€€€€ÁÉ¥½É¥Ñäè!%!}AI%=I%Qe}M%Q1%9-}AQ!L¹¡…Ì¡Á½ÁÕ±…È¹¡É•˜¤€ü€œÀ¸äÔœ€è€œÀ¸äœ°(€€€€€¡…¹•™É•Äè€İ••­±äœ°(€€€€€±…ÍÑµ½èÉ•Í½±Ù•‘1…ÍÑµ½°(€€€ô¤ì(€ô((€™½È€¡½¹ÍĞÍÉŒ½˜•Ñ±±½¹Ù•ÉÑ¥‰±•M½ÕÉ•½Éµ…ÑÌ ¤¤ì(€€€™½È€¡½¹ÍĞÑ…É•Ğ½˜•ÑMÕÁÁ½ÉÑ•‘Q…É•ÑÌ¡ÍÉŒ¹•áĞ¤¤ì(€€€€€¥˜€¡ÍÉŒ¹•áĞ€ôôôÑ…É•Ğ¤½¹Ñ¥¹Õ”ì(€€€€€½¹ÍĞÀ€ô•ÑA…¥ÉA…Ñ ¡ÍÉŒ¹•áĞ°Ñ…É•Ğ¤ì(€€€€€ÕÉ±Ì¹ÁÕÍ ¡ì(€€€€€€€±½Œè€‘í±•…¹=É¥¥¹ô‘íÁõ€°(€€€€€€€ÁÉ¥½É¥Ñäè!%!}AI%=I%Qe}M%Q1%9-}AQ!L¹¡…Ì¡À¤€ü€œÀ¸äÔœ€è€œÀ¸Üœ°(€€€€€€€¡…¹•™É•Äè€µ½¹Ñ¡±äœ°(€€€€€€€±…ÍÑµ½èÉ•Í½±Ù•‘1…ÍÑµ½°(€€€€€ô¤ì(€€€ô(€ô((€½¹ÍĞ¥¹™½A…Ñ¡Ì€ôl(€€€€œ½ÁÉ¥¥¹œœ°(€€€€œ½Í•ÕÉ¥Ñäœ°(€€€€œ½…‰½ÕĞœ°(€€€€œ½‰±½œœ°(€€€€œ½ÁÉ¥Ù…äœ°(€€€€œ½Ñ•ÉµÌœ°(€€€€œ½½½­¥•Ìœ°(€€€€œ½‘µ„œ°(€€€€œ½½¹Ñ…Ğœ°(€€€€œ½ÍÑ…ÑÕÌœ°(€tì(€™½È€¡½¹ÍĞÀ½˜¥¹™½A…Ñ¡Ì¤ì(€€€ÕÉ±Ì¹ÁÕÍ ¡ì(€€€€€±½Œè€‘í±•…¹=É¥¥¹ô‘íÁõ€°(€€€€€ÁÉ¥½É¥ÑäèÀ€ôôô€œ½‰±½œœ€ü€œÀ¸àœ€è€œÀ¸Øœ°(€€€€€¡…¹•™É•ÄèÀ€ôôô€œ½‰±½œœñğÀ€ôôô€œ½ÍÑ…ÑÕÌœ€ü€İ••­±äœ€è€µ½¹Ñ¡±äœ°(€€€€€±…ÍÑµ½èÉ•Í½±Ù•‘1…ÍÑµ½°(€€€ô¤ì(€ô((€™½È€¡½¹ÍĞÁ½ÍĞ½˜	1=}A=MQL¤ì(€€€ÕÉ±Ì¹ÁÕÍ ¡ì(€€€€€±½Œè€‘í±•…¹=É¥¥¹ô½‰±½œ¼‘íÁ½ÍĞ¹¥‘õ€°(€€€€€ÁÉ¥½É¥Ñäè€œÀ¸àÔœ°(€€€€€¡…¹•™É•Äè€µ½¹Ñ¡±äœ°(€€€€€±…ÍÑµ½èÉ•Í½±Ù•‘1…ÍÑµ½°(€€€ô¤ì(€ô((€™½È€¡½¹ÍĞÁ…¥ÉÉÑ¥±”½˜•Ñ±±A…¥É	±½¹ÑÉ¥•Ì ¤¤ì(€€€ÕÉ±Ì¹ÁÕÍ ¡ì(€€€€€±½Œè€‘í±•…¹=É¥¥¹ô‘íÁ…¥ÉÉÑ¥±”¹¡É•™õ€°(€€€€€ÁÉ¥½É¥Ñäè€œÀ¸ÜÔœ°(€€€€€¡…¹•™É•Äè€µ½¹Ñ¡±äœ°(€€€€€±…ÍÑµ½èÉ•Í½±Ù•‘1…ÍÑµ½°(€€€ô¤ì(€ô((€½¹ÍĞÍ••¹1½Ì€ô¹•ÜM•ĞñÍÑÉ¥¹œø ¤ì(€½¹ÍĞÕ¹¥ÅÕ•UÉ±Ì€ôÕÉ±Ì¹™¥±Ñ•È ¡Ô¤€ôøì(€€€¥˜€¡Í••¹1½Ì¹¡…Ì¡Ô¹±½Œ¤¤É•ÑÕÉ¸™…±Í”ì(€€€Í••¹1½Ì¹…‘¡Ô¹±½Œ¤ì(€€€É•ÑÕÉ¸ÑÉÕ”ì(€ô¤ì((€½¹ÍĞ‰½‘ä€ôÕ¹¥ÅÕ•UÉ±Ì(€€€€¹µ…À ¡Ô¤€ôøì(€€€€€½¹ÍĞ±…ÍÑµ½‘Q…œ€ôÔ¹±…ÍÑµ½€ü€ñ±…ÍÑµ½ø‘í•Í…Á•aµ±Q•áĞ¡Ô¹±…ÍÑµ½¥ôğ½±…ÍÑµ½ù€€è€œœì(€€€€€É•ÑÕÉ¸€€€ñÕÉ°øñ±½Œø‘í•Í…Á•aµ±Q•áĞ¡Ô¹±½Œ¥ôğ½±½Œø‘í±…ÍÑµ½‘Q…ôñ¡…¹•™É•Äø‘íÔ¹¡…¹•™É•Åôğ½¡…¹•™É•ÄøñÁÉ¥½É¥Ñäø‘íÔ¹ÁÉ¥½É¥Ñåôğ½ÁÉ¥½É¥Ñäøğ½ÕÉ°ù€ì(€€€ô¤(€€€€¹©½¥¸ q¸œ¤ì((€É•ÑÕÉ¸€ğıáµ°Ù•ÉÍ¥½¸ôˆÄ¸Àˆ•¹½‘¥¹œô‰UQ´àˆüùq¸ñÕÉ±Í•Ğáµ±¹Ìô‰¡ÑÑÀè¼½İİÜ¹Í¥Ñ•µ…ÁÌ¹½Éœ½Í¡•µ…Ì½Í¥Ñ•µ…À¼À¸äˆùq¸‘í‰½‘åõq¸ğ½ÕÉ±Í•Ğùq¹€ì)ô
