@@ -147,7 +147,7 @@ const TERMS_SECTIONS: LegalSection[] = [
       'You must hold sufficient rights or authorization for any content submitted to the service.',
     ],
     bullets: [
-      'Vercel direct server uploads are limited to 4 MB; URL imports use the configured limit; browser-only conversions depend on the format and device memory',
+      'Browser conversions depend on format and device memory; the current server-upload limit is shown before you approve an upload; URL imports follow the configured limit',
       'Automated stress-flooding, port scanning via import/url, or probing internal network addresses is strictly prohibited',
       'Temporary API download URLs expire according to the configured retention window (15 minutes by default)',
     ],
@@ -1773,7 +1773,7 @@ export function SecurityPage({ onNavigate, title, lead }: PageNavProps) {
               enforce per-job isolation, SSRF checks, ZipSlip validation, Bearer session tokens for
               Dashboard endpoints, and 15-minute file expiry in code, this workspace has <strong>not</strong> undergone an external ISO 27001 audit and
               does <strong>not</strong> offer a commercial Data Processing Agreement (DPA) or SLA. Use
-              it for everyday, non-sensitive, or testing files. On Vercel, direct server uploads are limited to 4 MB; browser-only conversions depend on the format and device, and URL imports follow the configured limit.
+              it for everyday, non-sensitive, or testing files. Browser conversions depend on the format and device. Server-upload limits are displayed before approval, and URL imports follow the configured deployment limit.
             </p>
           </div>
         </div>
@@ -1814,7 +1814,7 @@ export function AboutPage({ onNavigate, title, lead }: PageNavProps) {
               ],
               [`${FORMAT_CATEGORIES.length} Categories`, 'Dedicated landing routes and quick category filtering'],
               ['15 Minutes', 'Default expiration for temporary API downloads'],
-              ['4 MB on Vercel', 'Direct server upload cap; browser-only conversions and public URL imports have separate limits'],
+              ['Route-specific limits', 'Direct uploads show the active limit before approval; browser conversions and public URL imports use separate constraints'],
             ].map(([stat, desc]) => (
               <div
                 key={stat}

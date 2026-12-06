@@ -248,7 +248,7 @@ export function QualitySection() {
       <div className="flex items-center gap-2.5">
         <Award className="w-5 h-5 text-[#b5302d] shrink-0" />
         <h2 className="font-display text-[21px] sm:text-[23px] font-bold text-neutral-900 dark:text-white tracking-tight">
-          High-Quality Conversions
+          Conversion Options & Output Quality
         </h2>
       </div>
       <p className="mt-2.5 text-[14px] text-neutral-600 dark:text-neutral-400 leading-relaxed">
@@ -280,7 +280,7 @@ export function QualitySection() {
             <CheckCircle2 className="w-4 h-4" />
           </span>
           <p className="text-[13.5px] text-neutral-700 dark:text-neutral-300">
-            Color-accurate, font-faithful output for documents and images
+            Output appearance and feature preservation vary by source format, target format, and conversion route
           </p>
         </div>
       </div>

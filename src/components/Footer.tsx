@@ -189,7 +189,6 @@ export function Footer({ darkMode, onToggleTheme, onNavigate }: FooterProps) {
             ['/audio-converter', 'Audio Converter'],
             ['/compress-video', 'Compress Video'],
             ['/save-website-pdf', 'Save Website PDF'],
-            ['/compress-pdf', 'PDF Converter'],
             ['/compress-png', 'Compress PNG'],
             ['/compress-jpg', 'Compress JPG'],
           ].map(([href, label]) => (

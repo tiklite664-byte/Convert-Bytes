@@ -1489,7 +1489,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
   let howToSteps: SeoHowToStep[] = [
     {
       name: 'Upload or import your file',
-      text: 'Drop a file, paste raw text, or import a public URL. Browser-only conversion depends on the format and device memory; Vercel direct server uploads are limited to 4 MB, while URL imports use the configured limit.',
+      text: 'Select a file, paste supported text, or import a public URL. Local processing depends on the format and device; any server-upload limit is shown before you approve the transfer.',
     },
     {
       name: 'Choose your output format and options',
@@ -1762,7 +1762,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       howToSteps = [
         {
           name: `Upload your ${fullArticle.from || 'source'} file`,
-          text: `Drop your ${fullArticle.from || 'source'} file or import it from a public URL. Browser-only conversion depends on format and device memory; Vercel direct server uploads are limited to 4 MB, and URL imports follow the configured limit.`,
+          text: `Drop your ${fullArticle.from || 'source'} file or import it from a public URL. Local processing depends on format and device; any server-upload limit is shown before you approve the transfer.`,
         },
         {
           name: `Adjust ${fullArticle.to || 'output'} quality and options`,
@@ -2002,7 +2002,7 @@ export const FEATURED_SITELINKS: Array<{ href: string; label: string; summary: s
   { href: '/webp-to-png', label: 'WEBP to PNG Converter', summary: 'Open WebP graphics in PNG-only editors and keep supported transparency.' },
   { href: '/mp4-to-mp3', label: 'MP4 to MP3 Converter', summary: 'Extract crisp MP3 audio from MP4 video files via bundled FFmpeg.' },
   { href: '/image-converter', label: 'Image Converter', summary: 'Convert PNG, JPG, WEBP, GIF, AVIF, TIFF, SVG, and JFIF images online.' },
-  { href: '/mov-to-mp4', label: 'MOV to MP4 Converter', summary: 'Convert QuickTime MOV videos to universal H.264 MP4 free.' },
+  { href: '/mov-to-mp4', label: 'MOV to MP4 Converter', summary: 'Convert QuickTime MOV videos to MP4 with the options supported by the active route.' },
   { href: '/pdf-converter', label: 'PDF Converter', summary: 'Convert PDF documents to JPG, DOCX, TXT, PNG, or Markdown free.' },
   { href: '/pdf-to-jpg', label: 'PDF to JPG Converter', summary: 'Render PDF pages to high-DPI JPG images cleanly online.' },
   { href: '/compress-video', label: 'Compress Video', summary: 'Shrink MP4, MOV, and MKV clips with 720p/480p scaling and CRF control.' },
@@ -2440,7 +2440,7 @@ export function buildLlmsFullTxt(origin: string): string {
     `- Sitemap XML: ${cleanOrigin}/sitemap.xml`,
     `- RSS Feed: ${cleanOrigin}/feed.xml`,
     `- Pricing: public website conversions are currently available without a subscription; account requirements vary by feature`,
-    `- File size: browser-only conversion depends on format and device memory; Vercel direct uploads are limited to 4 MB; public URL imports use the configured limit`,
+    `- File size: browser conversion depends on format and device memory; current server-upload limits are displayed before approval, and public URL imports follow the configured deployment limit`,
     `- File retention: website server conversions clean up after delivery. Temporary API download links expire after the configured retention period.`,
     '',
     '## Category Converters',

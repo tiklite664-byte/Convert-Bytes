@@ -432,7 +432,6 @@ export function Navbar({ darkMode, onToggleTheme, onNavigate, currentUser, onLog
           </div>
           {[
             ['/save-website-pdf', 'Save Website as PDF'],
-            ['/compress-pdf', 'PDF Converter'],
             ['/merge-pdf', 'Merge PDF'],
             ['/compress-png', 'Compress PNG'],
             ['/compress-jpg', 'Compress JPG'],

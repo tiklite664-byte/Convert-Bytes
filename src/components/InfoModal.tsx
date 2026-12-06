@@ -105,8 +105,8 @@ export function InfoModal({ type, onClose }: InfoModalProps) {
           {type === 'pricing' && (
             <div className="space-y-4">
               <p>
-                Convert Bytes provides free, no-account interactive browser conversions powered
-                by self-contained server engines, alongside an open REST API for automation.
+                The public converter is currently available without a subscription. Supported formats may run
+                in the browser, while server processing requires your approval. API access is documented separately.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="p-4 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#161616]">
@@ -118,7 +118,7 @@ export function InfoModal({ type, onClose }: InfoModalProps) {
                   </p>
                   <ul className="mt-2.5 text-xs text-neutral-600 dark:text-neutral-400 space-y-1">
                     <li>Browser-only conversions: supported formats, limited by device memory</li>
-                    <li>Direct server upload on Vercel: up to 4 MB; URL-import limit varies by configuration</li>
+                    <li>Current server-upload limit is shown before you approve an upload; URL-import limits depend on configuration</li>
                     <li>Batch queue &amp; ZIP download</li>
                     <li>API download links expire on their configured schedule</li>
                   </ul>
@@ -249,9 +249,8 @@ export function InfoModal({ type, onClose }: InfoModalProps) {
             <div className="space-y-2.5">
               <p>
                 Uploaded files are processed solely in isolated temporary server workspaces to fulfill
-                the requested conversion job. Raw uploaded source files are deleted immediately after
-                conversion completes, and output artifacts expire automatically within 15 minutes or
-                immediately when deleted by you.
+                the requested conversion job. Website temporary files are cleaned up after delivery. API output links expire according to their
+                configured retention, 15 minutes by default, or when deleted through the API.
               </p>
               <p className="text-xs text-neutral-500 dark:text-neutral-400">
                 Personal conversion history, filenames, and file contents are not stored in account
@@ -265,8 +264,8 @@ export function InfoModal({ type, onClose }: InfoModalProps) {
             <p>
               This conversion workspace is provided on a best-effort basis for lawful document,
               media, and archive processing. Browser-only conversions depend on format and device
-              memory; on Vercel, direct server uploads are limited to 4 MB and URL imports use the
-              configured limit. Automated abuse or private-network URL probing is prohibited.
+              memory; the current server-upload limit is shown before approval, and URL imports use the
+              configured deployment limit. Automated abuse or private-network URL probing is prohibited.
             </p>
           )}
 
