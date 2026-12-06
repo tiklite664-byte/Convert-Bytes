@@ -97,14 +97,18 @@ test('buildSeoMetadata produces tailored title, description, canonical, and Sche
 
 test('injectSeoIntoHtml updates metadata while preserving Google verification tag', () => {
   const baseHtml = `<!doctype html><html><head><meta name="google-site-verification" content="ULqS87-elEOuanUC9tY2wNs0-otO21h8pslC2ybKics" /><title>Old</title><meta name="description" content="Old desc" /><meta property="og:title" content="Old" /><meta property="og:description" content="Old" /></head><body></body></html>`;
-  const route = resolveAppRoute('/ttf-to-woff');
+  const route = resolveAppRoute('/xml-to-json');
   const injected = injectSeoIntoHtml(baseHtml, route, 'https://example.com');
 
   assert.equal(injected.includes('ULqS87-elEOuanUC9tY2wNs0-otO21h8pslC2ybKics'), true);
-  assert.equal(injected.includes('<title>TTF to WOFF Converter | Convert Bytes</title>'), true);
-  assert.equal(injected.includes('<link rel="canonical" href="https://example.com/ttf-to-woff" />'), true);
+  assert.equal(injected.includes('<title>XML to JSON Converter | Convert Bytes</title>'), true);
+  assert.equal(injected.includes('<link rel="canonical" href="https://example.com/xml-to-json" />'), true);
   assert.equal(injected.includes('application/ld+json'), true);
   assert.equal(injected.includes('noindex'), false);
+
+  const longTailHtml = injectSeoIntoHtml(baseHtml, resolveAppRoute('/ttf-to-woff'), 'https://example.com');
+  assert.equal(longTailHtml.includes('<meta name="robots" content="noindex, follow" />'), true);
+  assert.equal(longTailHtml.includes('<link rel="canonical" href="https://example.com/ttf-to-woff" />'), true);
 
   const dashboardHtml = injectSeoIntoHtml(baseHtml, resolveAppRoute('/dashboard'), 'https://example.com');
   assert.equal(dashboardHtml.includes('<meta name="robots" content="noindex, nofollow" />'), true);
@@ -136,7 +140,9 @@ test('buildRobotsTxt and buildSitemapXml expose all categories, tools, apis, for
   }
   assert.equal(xml.includes('https://example.com/pdf-converter</loc>'), true);
   assert.equal(xml.includes('https://example.com/docx-to-pdf</loc>'), true);
-  assert.equal(xml.includes('https://example.com/ttf-to-woff</loc>'), true);
+  assert.equal(xml.includes('https://example.com/jpg-to-png</loc>'), true);
+  assert.equal(xml.includes('https://example.com/ttf-to-woff</loc>'), false);
+  assert.equal(xml.includes('https://example.com/aiff-to-tgz</loc>'), false);
   assert.equal(xml.includes('https://example.com/apis/file-conversion</loc>'), true);
 
   assert.equal(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'), true);
@@ -562,7 +568,8 @@ test('buildSitemapXml includes optional lastmod for every URL defaulting to curr
   const defaultXml = buildSitemapXml('https://example.com');
   const urlCount = [...defaultXml.matchAll(/<url>/g)].length;
   const todayLastmods = [...defaultXml.matchAll(new RegExp(`<lastmod>${today}</lastmod>`, 'g'))].length;
-  assert.ok(urlCount > 1000);
+  assert.ok(urlCount > 300);
+  assert.ok(urlCount < 800, `Sitemap should only list curated indexable URLs, got ${urlCount}`);
   assert.equal(todayLastmods, urlCount);
 
   const customXml = buildSitemapXml('https://example.com', { lastmod: '2026-12-01' });

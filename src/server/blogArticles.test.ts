@@ -74,7 +74,7 @@ test('Standalone SEO metadata, SSR HTML, and sitemap enforce indexability on dir
   const baseHtml =
     '<!doctype html><html><head><title>x</title><meta name="description" content="y" /><meta property="og:title" content="x" /><meta property="og:description" content="y" /></head><body><div id="root"></div></body></html>';
 
-  for (const path of ['/blog/pdf-to-docx', '/blog/tar.gz-to-zip', '/blog/pdf-to-word-complete-guide']) {
+  for (const path of ['/blog/pdf-to-docx', '/blog/jpg-to-png', '/blog/pdf-to-word-complete-guide']) {
     const route = resolveAppRoute(path);
     assert.ok(
       route.kind === 'blogPairArticle' || route.kind === 'blogArticle',
@@ -105,9 +105,15 @@ test('Standalone SEO metadata, SSR HTML, and sitemap enforce indexability on dir
     assert.ok(seo.jsonLd.some((item) => item['@type'] === 'BlogPosting'));
   }
 
+  for (const path of ['/blog/tar.gz-to-zip', '/blog/abw-to-txt', '/blog/kml-to-geojson']) {
+    const seo = buildSeoMetadata(resolveAppRoute(path), origin);
+    assert.equal(seo.robots, 'noindex, follow', `Expected long-tail template guide ${path} to be noindex`);
+  }
+
   const sitemap = buildSitemapXml(origin);
   assert.match(sitemap, /https:\/\/www\.convertb\.com\/blog\/pdf-to-docx<\/loc>/);
-  assert.match(sitemap, /https:\/\/www\.convertb\.com\/blog\/kml-to-geojson<\/loc>/);
+  assert.equal(sitemap.includes('/blog/kml-to-geojson</loc>'), false);
+  assert.equal(sitemap.includes('/blog/abw-to-txt</loc>'), false);
   assert.match(sitemap, /https:\/\/www\.convertb\.com\/blog\/pdf-to-word-complete-guide<\/loc>/);
   assert.equal(sitemap.includes('/blog/heic-to-jpg</loc>'), false);
   assert.equal(sitemap.includes('/blog/docx-to-tgz</loc>'), false);
