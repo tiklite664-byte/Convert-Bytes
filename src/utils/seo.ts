@@ -1033,7 +1033,7 @@ export function resolveAppRoute(pathname: string, search = '', hash = ''): Resol
         };
       }
     }
-    return { kind: 'info', path: '/blog', page: 'blog' };
+    return { kind: 'home', path: '/', defaultFrom: 'DOCX', defaultTo: 'PDF', isFallback: true };
   }
   if (lower === '/privacy' || lower === '/privacy-policy') return { kind: 'info', path: '/privacy', page: 'privacy' };
   if (lower === '/terms' || lower === '/terms-of-service') return { kind: 'info', path: '/terms', page: 'terms' };
