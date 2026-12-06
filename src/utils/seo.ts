@@ -2125,7 +2125,7 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
       .join('')}</ul></nav>`;
 
     return [
-      `<div style="font-family:'DM Sans',system-ui,-apple-system,sans-serif;max-width:900px;margin:0 auto;padding:36px 20px;color:#e5e5e5;background:#141414;line-height:1.7">`,
+      `<div style="font-family:'DM Sans Variable','DM Sans',system-ui,-apple-system,sans-serif;max-width:900px;margin:0 auto;padding:36px 20px;color:#e5e5e5;background:#141414;line-height:1.7">`,
       `<header style="margin-bottom:24px;border-bottom:1px solid #262626;padding-bottom:14px"><a href="/" style="color:#ffffff;font-weight:700;text-decoration:none;font-size:18px">Convert Bytes</a> · <a href="/blog" style="color:#e05b57;text-decoration:none">Blog</a></header>`,
       `<main>`,
       `<article>`,
@@ -2213,7 +2213,7 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
   ).join('');
 
   return [
-    `<div style="font-family:'DM Sans',system-ui,-apple-system,sans-serif;max-width:1140px;margin:0 auto;padding:36px 20px;color:#e5e5e5;background:#141414;line-height:1.6">`,
+    `<div style="font-family:'DM Sans Variable','DM Sans',system-ui,-apple-system,sans-serif;max-width:1140px;margin:0 auto;padding:36px 20px;color:#e5e5e5;background:#141414;line-height:1.6">`,
     `<header style="margin-bottom:24px;border-bottom:1px solid #262626;padding-bottom:14px"><a href="/" style="color:#ffffff;font-weight:700;text-decoration:none;font-size:18px">Convert Bytes</a> · <a href="/blog" style="color:#e05b57;text-decoration:none">Blog</a></header>`,
     `<main>`,
     `<div style="font-size:32px;color:#ffffff;margin:0 0 12px;font-weight:700"><h1>${escapeHtmlText(seo.h1)}</h1></div>`,
