@@ -1033,7 +1033,7 @@ export function resolveAppRoute(pathname: string, search = '', hash = ''): Resol
         };
       }
     }
-    return { kind: 'info', path: '/blog', page: 'blog' };
+    return { kind: 'home', path: '/', defaultFrom: 'DOCX', defaultTo: 'PDF', isFallback: true };
   }
   if (lower === '/privacy' || lower === '/privacy-policy') return { kind: 'info', path: '/privacy', page: 'privacy' };
   if (lower === '/terms' || lower === '/terms-of-service') return { kind: 'info', path: '/terms', page: 'terms' };
@@ -1442,7 +1442,10 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
   }
 
   const isNonDirectBlogPair =
-    route.kind === 'blogPairArticle' && !isDirectPairConversion(route.from, route.to);
+    route.kind === 'blogPairArticle' &&
+    (!isDirectPairConversion(route.from, route.to) || !isIndexableBlogPair(route.from, route.to));
+  const isLongTailPair =
+    route.kind === 'pair' && route.directSupported !== false && !isIndexablePair(route.from, route.to);
 
   const isNoindex =
     (route.kind === 'info' &&
@@ -1452,6 +1455,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
         route.page === 'register' ||
         route.page === 'verifyEmail')) ||
     (route.kind === 'pair' && route.directSupported === false) ||
+    isLongTailPair ||
     (route.kind === 'format' && route.entry.targets.length === 0) ||
     isNonDirectBlogPair ||
     (route.kind === 'home' && (Boolean(route.isFallback) || Boolean(route.searchQuery)));
@@ -1465,6 +1469,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       route.page === 'verifyEmail')
       ? 'noindex, nofollow'
       : (route.kind === 'pair' && route.directSupported === false) ||
+          isLongTailPair ||
           (route.kind === 'format' && route.entry.targets.length === 0) ||
           isNonDirectBlogPair ||
           (route.kind === 'home' && (Boolean(route.isFallback) || Boolean(route.searchQuery)))
@@ -2046,6 +2051,33 @@ export const POPULAR_CONVERSION_LINKS: ReadonlyArray<{ href: string; label: stri
   { href: '/aac-to-mp3', label: 'AAC to MP3' },
 ];
 
+// Programmatic "X to Y" pages share one template. Only pairs between widely used
+// formats are offered to search engines; the long tail stays usable but is
+// noindex,follow so it cannot be flagged as scaled/thin content.
+const INDEXABLE_PAIR_FORMATS = new Set([
+  'PDF', 'DOCX', 'DOC', 'TXT', 'RTF', 'ODT', 'MD', 'HTML', 'EPUB', 'PPTX',
+  'XLSX', 'XLS', 'CSV', 'JSON', 'XML',
+  'JPG', 'JPEG', 'PNG', 'WEBP', 'GIF', 'AVIF', 'SVG', 'BMP', 'TIFF', 'ICO', 'JFIF', 'HEIC',
+  'MP4', 'MOV', 'AVI', 'MKV', 'WEBM',
+  'MP3', 'WAV', 'FLAC', 'M4A', 'AAC', 'OGG',
+]);
+
+const POPULAR_PAIR_PATHS = new Set<string>(POPULAR_CONVERSION_LINKS.map((link) => link.href));
+const EXTRA_INDEXABLE_PAIR_PATHS = new Set<string>(['/ai-to-pdf', '/eps-to-pdf', '/psd-to-png', '/psd-to-jpg']);
+
+export function isIndexablePair(from: string, to: string): boolean {
+  const f = String(from || '').toUpperCase();
+  const t = String(to || '').toUpperCase();
+  if (!f || !t || f === t) return false;
+  const path = getPairPath(f, t);
+  if (POPULAR_PAIR_PATHS.has(path) || EXTRA_INDEXABLE_PAIR_PATHS.has(path)) return true;
+  return INDEXABLE_PAIR_FORMATS.has(f) && INDEXABLE_PAIR_FORMATS.has(t);
+}
+
+export function isIndexableBlogPair(from: string, to: string): boolean {
+  return POPULAR_PAIR_PATHS.has(getPairPath(from, to));
+}
+
 function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): string {
   if (
     route.kind === 'info' &&
@@ -2093,7 +2125,7 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
       .join('')}</ul></nav>`;
 
     return [
-      `<div style="font-family:'DM Sans',system-ui,-apple-system,sans-serif;max-width:900px;margin:0 auto;padding:36px 20px;color:#e5e5e5;background:#141414;line-height:1.7">`,
+      `<div style="font-family:'DM Sans Variable','DM Sans',system-ui,-apple-system,sans-serif;max-width:900px;margin:0 auto;padding:36px 20px;color:#e5e5e5;background:#141414;line-height:1.7">`,
       `<header style="margin-bottom:24px;border-bottom:1px solid #262626;padding-bottom:14px"><a href="/" style="color:#ffffff;font-weight:700;text-decoration:none;font-size:18px">Convert Bytes</a> · <a href="/blog" style="color:#e05b57;text-decoration:none">Blog</a></header>`,
       `<main>`,
       `<article>`,
@@ -2181,7 +2213,7 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
   ).join('');
 
   return [
-    `<div style="font-family:'DM Sans',system-ui,-apple-system,sans-serif;max-width:1140px;margin:0 auto;padding:36px 20px;color:#e5e5e5;background:#141414;line-height:1.6">`,
+    `<div style="font-family:'DM Sans Variable','DM Sans',system-ui,-apple-system,sans-serif;max-width:1140px;margin:0 auto;padding:36px 20px;color:#e5e5e5;background:#141414;line-height:1.6">`,
     `<header style="margin-bottom:24px;border-bottom:1px solid #262626;padding-bottom:14px"><a href="/" style="color:#ffffff;font-weight:700;text-decoration:none;font-size:18px">Convert Bytes</a> · <a href="/blog" style="color:#e05b57;text-decoration:none">Blog</a></header>`,
     `<main>`,
     `<div style="font-size:32px;color:#ffffff;margin:0 0 12px;font-weight:700"><h1>${escapeHtmlText(seo.h1)}</h1></div>`,
@@ -2667,6 +2699,7 @@ export function buildSitemapXml(
   for (const src of getAllConvertibleSourceFormats()) {
     for (const target of getSupportedTargets(src.ext)) {
       if (src.ext === target) continue;
+      if (!isIndexablePair(src.ext, target)) continue;
       const p = getPairPath(src.ext, target);
       urls.push({
         loc: `${cleanOrigin}${p}`,
@@ -2708,6 +2741,7 @@ export function buildSitemapXml(
   }
 
   for (const pairArticle of getAllPairBlogEntries()) {
+    if (!pairArticle.isDirect || !isIndexableBlogPair(pairArticle.from, pairArticle.to)) continue;
     urls.push({
       loc: `${cleanOrigin}${pairArticle.href}`,
       priority: '0.75',

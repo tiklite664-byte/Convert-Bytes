@@ -11,7 +11,7 @@ import sharp from 'sharp';
 import * as tar from 'tar';
 import { FORMAT_CATALOG } from '../data/formats';
 import { getAllConvertibleSourceFormats, getSupportedTargets } from '../utils/conversionLogic';
-import { buildSeoMetadata, buildSitemapXml, resolveAppRoute } from '../utils/seo';
+import { buildSeoMetadata, buildSitemapXml, isIndexablePair, resolveAppRoute } from '../utils/seo';
 import { FFMPEG_BIN, runRealConversion } from './converter';
 import { getOrCreateSampleFile } from './samples';
 
@@ -359,7 +359,11 @@ test('Pass A: Every declared conversion pair (1,000+ routes) and sitemap URL res
       }
       const meta = buildSeoMetadata(pairRoute, 'https://example.com');
       assert.equal(meta.canonicalUrl, `https://example.com${pairPath}`);
-      assert.ok(!meta.robots?.startsWith('noindex'), `Declared pair ${pairPath} unexpectedly marked noindex`);
+      if (isIndexablePair(src.ext, target)) {
+        assert.ok(!meta.robots?.startsWith('noindex'), `Declared pair ${pairPath} unexpectedly marked noindex`);
+      } else {
+        assert.equal(meta.robots, 'noindex, follow', `Long-tail pair ${pairPath} should be noindex, follow`);
+      }
       assert.ok(meta.description.length >= 90 && meta.description.length <= 165, `Bad description length for ${pairPath}: ${meta.description.length}`);
     }
 
@@ -379,7 +383,7 @@ test('Pass A: Every declared conversion pair (1,000+ routes) and sitemap URL res
   // Verify every single URL in sitemap.xml
   const sitemapXml = buildSitemapXml('https://example.com');
   const locs = [...sitemapXml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-  assert.ok(locs.length > 1000, `Expected 1,000+ sitemap URLs, got ${locs.length}`);
+  assert.ok(locs.length > 300 && locs.length < 800, `Expected a curated sitemap (300-800 URLs), got ${locs.length}`);
   assert.ok(allPairsIncludingArchiveCount > 1000, `Expected 1,000+ supported pairs, got ${allPairsIncludingArchiveCount}`);
 
   for (const loc of locs) {
