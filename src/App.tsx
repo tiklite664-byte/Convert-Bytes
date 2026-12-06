@@ -1,13 +1,11 @@
 import { readConversionResponse, type ConversionResponse } from './utils/conversionResponse';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ApiExplorerModal } from './components/ApiExplorerModal';
 import type { StandaloneAdminSession } from './components/AdminDashboard';
 import { AuthPages, postAuth, storeSupabaseSession } from './components/AuthPages';
 import { Footer } from './components/Footer';
 import { FormatCatalog } from './components/FormatCatalog';
 import { FormatDetailsSection } from './components/FormatDetailsSection';
 import { HeroConverter } from './components/HeroConverter';
-import { InfoModal } from './components/InfoModal';
 import {
   ApiSection,
   ConversionGuideFaqSection,
@@ -16,9 +14,6 @@ import {
   TrustedStatsStrip,
 } from './components/InfoSections';
 import { Navbar } from './components/Navbar';
-import { OptionsModal } from './components/OptionsModal';
-import { PreviewModal } from './components/PreviewModal';
-import { UrlImportModal } from './components/UrlImportModal';
 import type { ActiveModalType, QueueItem, StatsData } from './types/converter';
 import {
   type ConversionOptions,
@@ -51,6 +46,11 @@ const LegalDocumentPage = lazy(() => import('./components/DedicatedPages').then(
 const PricingPage = lazy(() => import('./components/DedicatedPages').then((module) => ({ default: module.PricingPage })));
 const SecurityPage = lazy(() => import('./components/DedicatedPages').then((module) => ({ default: module.SecurityPage })));
 const StatusPage = lazy(() => import('./components/DedicatedPages').then((module) => ({ default: module.StatusPage })));
+const ApiExplorerModal = lazy(() => import('./components/ApiExplorerModal').then((module) => ({ default: module.ApiExplorerModal })));
+const InfoModal = lazy(() => import('./components/InfoModal').then((module) => ({ default: module.InfoModal })));
+const OptionsModal = lazy(() => import('./components/OptionsModal').then((module) => ({ default: module.OptionsModal })));
+const PreviewModal = lazy(() => import('./components/PreviewModal').then((module) => ({ default: module.PreviewModal })));
+const UrlImportModal = lazy(() => import('./components/UrlImportModal').then((module) => ({ default: module.UrlImportModal })));
 
 const INITIAL_STATS: StatsData = {
   filesConverted: 0,
@@ -1110,6 +1110,7 @@ export default function App() {
         onNavigate={navigateTo}
       />
 
+      <Suspense fallback={null}>
       {editingOptionsItem && (
         <OptionsModal
           item={editingOptionsItem}
@@ -1140,6 +1141,7 @@ export default function App() {
       {activeModal && activeModal !== 'api' && (
         <InfoModal type={activeModal} onClose={() => setActiveModal(null)} />
       )}
+      </Suspense>
 
     </div>
   );
