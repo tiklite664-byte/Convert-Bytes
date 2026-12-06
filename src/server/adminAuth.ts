@@ -32,6 +32,7 @@ export class AdminAuthError extends Error {
 const ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 const RATE_LIMIT_MAX_ATTEMPTS = 10;
+const ENV_SESSION_TOKEN_PREFIX = 'cc_adm_env_';
 
 function resolveDefaultDataDir(): string {
   if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
@@ -130,29 +131,92 @@ export function getAdminDefaultUsernameHint(): string {
   return 'admin';
 }
 
-function issueAdminSession(username: string, mode: 'env' | 'claimed'): AdminSessionRecord {
-  const now = Date.now();
-  // Prune expired sessions opportunistically
-  for (const [key, sess] of adminSessions.entries()) {
-    if (sess.expiresAt <= now) {
-      adminSessions.delete(key);
-    }
-  }
-  const token = `cc_adm_${crypto.randomBytes(32).toString('hex')}`;
-  const session: AdminSessionRecord = {
-    token,
-    username,
-    mode,
-    createdAt: now,
-    expiresAt: now + ADMIN_SESSION_TTL_MS,
-  };
-  adminSessions.set(token, session);
-  return session;
+function getEnvSessionSigningSecret(): string | null {
+  const secret = process.env.ADMIN_SESSION_SECRET?.trim() || '';
+  return secret.length >= 32 ? secret : null;
 }
 
+function signEnvSessionPayload(payload: string, secret: string): string {
+  return crypto.createHmac('sha256', secret).update(payload).digest('base64url');
+}
+
+function issueAdminSession(username: string, mode: 'env' | 'claimed'): AdminSessionRecord {
+  const now = Date.now();
+  // Prune expired process-local sessions used for claimed/local credentials.
+  for (const [key, sess] of adminSessions.entries()) {
+    if (sess.expiresAt <= now) adminSessions.delete(key);
+  }
+  const expiresAt = now + ADMIN_SESSION_TTL_MS;
+  const signingSecret = mode === 'env' ? getEnvSessionSigningSecret() : null;
+  let token: string;
+  if (signingSecret) {
+    // Environment-managed sessions must validate across independent Vercel instances.
+    const payload = Buffer.from(JSON.stringify({
+      username,
+      createdAt: now,
+      expiresAt,
+      nonce: crypto.randomBytes(16).toString('hex'),
+    })).toString('base64url');
+    token = `${ENV_SESSION_TOKEN_PREFIX}${payload}.${signEnvSessionPayload(payload, signingSecret)}`;
+  } else {
+    token = `cc_adm_${crypto.randomBytes(32).toString('hex')}`;
+  }
+  const session: AdminSessionRecord = { token, username, mode, createdAt: now, expiresAt };
+  // Stateless env tokens are signed with ADMIN_SESSION_SECRET and do not depend on
+  // an in-memory map that is isolated per Vercel serverless instance.
+  if (!signingSecret) adminSessions.set(token, session);
+  return session;
+}
 export function getAdminSession(token: string | undefined | null): AdminSessionRecord | null {
   if (!token || typeof token !== 'string') return null;
   const trimmed = token.trim();
+  if (trimmed.startsWith(ENV_SESSION_TOKEN_PREFIX)) {
+    const secret = getEnvSessionSigningSecret();
+    const credentials = readEnvCredentials();
+    if (!secret || !credentials) return null;
+    const signedValue = trimmed.slice(ENV_SESSION_TOKEN_PREFIX.length);
+    const separator = signedValue.lastIndexOf('.');
+    if (separator <= 0) return null;
+    const payload = signedValue.slice(0, separator);
+    const providedSignature = signedValue.slice(separator + 1);
+    if (!/^[A-Za-z0-9_-]+$/.test(payload) || !/^[A-Za-z0-9_-]+$/.test(providedSignature)) return null;
+    const expectedSignature = signEnvSessionPayload(payload, secret);
+    const expectedBytes = Buffer.from(expectedSignature, 'base64url');
+    const providedBytes = Buffer.from(providedSignature, 'base64url');
+    if (expectedBytes.length !== providedBytes.length || !crypto.timingSafeEqual(expectedBytes, providedBytes)) {
+      return null;
+    }
+    try {
+      const session = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+        username?: unknown;
+        createdAt?: unknown;
+        expiresAt?: unknown;
+        nonce?: unknown;
+      };
+      const now = Date.now();
+      if (
+        typeof session.username !== 'string' ||
+        session.username.toLowerCase() !== credentials.username.toLowerCase() ||
+        typeof session.createdAt !== 'number' ||
+        typeof session.expiresAt !== 'number' ||
+        typeof session.nonce !== 'string' ||
+        !/^[a-f0-9]{32}$/i.test(session.nonce) ||
+        session.expiresAt <= now ||
+        session.expiresAt <= session.createdAt ||
+        session.createdAt > now + 60_000 ||
+        session.expiresAt - session.createdAt > ADMIN_SESSION_TTL_MS
+      ) return null;
+      return {
+        token: trimmed,
+        username: session.username,
+        mode: 'env',
+        createdAt: session.createdAt,
+        expiresAt: session.expiresAt,
+      };
+    } catch {
+      return null;
+    }
+  }
   if (!trimmed.startsWith('cc_adm_')) return null;
   const session = adminSessions.get(trimmed);
   if (!session) return null;

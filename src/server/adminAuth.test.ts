@@ -25,6 +25,7 @@ test.beforeEach(() => {
   delete process.env.ADMIN_PASSCODE;
   delete process.env.ADMIN_PASSWORD;
   delete process.env.ADMIN_USERNAME;
+  delete process.env.ADMIN_SESSION_SECRET;
   resetAdminAuthForTest();
   setAdminStoreDirForTest(tempDir);
 });
@@ -89,6 +90,26 @@ test('configured environment passcode overrides claimed fallback hash', () => {
   const envLogin = loginAdminWithCredentials('owner_root', 'env-override-pass');
   assert.equal(envLogin.mode, 'env');
   assert.equal(envLogin.username, 'owner_root');
+});
+
+
+test('environment sessions validate across isolated serverless instances', () => {
+  process.env.ADMIN_USERNAME = 'owner_root';
+  process.env.ADMIN_PASSCODE = 'env-override-pass';
+  process.env.ADMIN_SESSION_SECRET = 'test-session-secret-that-is-at-least-32-bytes';
+
+  const login = loginAdminWithCredentials('owner_root', 'env-override-pass');
+  assert.match(login.token, /^cc_adm_env_/);
+  assert.equal(getAdminSession(login.token)?.mode, 'env');
+
+  // Clearing the process-local cache models a new Vercel instance.
+  setAdminStoreDirForTest(path.join(tempDir, 'new-instance'));
+  const session = getAdminSession(login.token);
+  assert.equal(session?.username, 'owner_root');
+  assert.equal(session?.mode, 'env');
+
+  const tampered = `${login.token.slice(0, -1)}${login.token.endsWith('A') ? 'B' : 'A'}`;
+  assert.equal(getAdminSession(tampered), null);
 });
 
 test('rate limiter blocks repeated failed admin logins per IP', () => {

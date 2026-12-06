@@ -358,11 +358,12 @@ export function AdminGate({
           const data = (await resp.json()) as {
             mode?: 'env' | 'claimed' | 'unclaimed';
             setupAllowed?: boolean;
+            defaultUsername?: string;
           };
           const resolvedMode = data.mode === 'unclaimed' && data.setupAllowed ? 'unclaimed' :
             data.mode === 'env' ? 'env' : 'claimed';
           setAuthMode(resolvedMode);
-          setUsername('');
+          setUsername(data.defaultUsername || '');
           setPassword('');
         }
       })
