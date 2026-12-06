@@ -4,6 +4,13 @@ import path from 'node:path';
 import { buildSitemapXml } from '../utils/seo';
 import { resolveWritableDataDir } from './dataDir';
 
+export class IndexNowInputError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'IndexNowInputError';
+  }
+}
+
 export interface PushEndpointResult {
   engine: string;
   endpoint: string;
@@ -22,11 +29,18 @@ export interface CrawlerPushReport {
 
 const DATA_DIR = resolveWritableDataDir();
 const KEY_FILE = path.join(DATA_DIR, 'cc-indexnow-key.txt');
+// IndexNow verification keys are public by design; this fixed fallback keeps Vercel
+// serverless instances consistent when writable storage is ephemeral.
+const SERVERLESS_FALLBACK_KEY = '7ba9daf14dc12efbbb4a5bba6c9399d6';
+const MAX_INDEXNOW_URLS = 10_000;
 const HISTORY_FILE = path.join(DATA_DIR, 'cc-crawler-push.json');
 
 export function getIndexNowKey(keyFilePath = KEY_FILE): string {
-  if (process.env.INDEXNOW_KEY && /^[a-zA-Z0-9-]{8,128}$/.test(process.env.INDEXNOW_KEY.trim())) {
+  if (process.env.INDEXNOW_KEY && /^[a-f0-9]{32}$/i.test(process.env.INDEXNOW_KEY.trim())) {
     return process.env.INDEXNOW_KEY.trim();
+  }
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    return SERVERLESS_FALLBACK_KEY;
   }
   try {
     if (fs.existsSync(keyFilePath)) {
@@ -78,22 +92,52 @@ function saveCrawlerPushReport(report: CrawlerPushReport, historyFilePath = HIST
 export async function pushCrawlersNow(
   origin: string,
   options?: {
+    urls?: string[];
     fetchImpl?: typeof fetch;
     keyFilePath?: string;
     historyFilePath?: string;
   }
 ): Promise<CrawlerPushReport> {
-  const cleanOrigin = origin.replace(/\/+$/, '');
+  const cleanOrigin = new URL(origin).origin;
   const key = getIndexNowKey(options?.keyFilePath);
   const keyLocation = `${cleanOrigin}/${key}.txt`;
-  const urlList = getPriorityCrawlUrls(cleanOrigin, 250);
+  const sitemapUrls = new Set(getPriorityCrawlUrls(cleanOrigin, Number.MAX_SAFE_INTEGER));
+  const requestedUrls = options?.urls;
+  if (!Array.isArray(requestedUrls) || requestedUrls.length === 0) {
+    throw new IndexNowInputError('Provide one or more changed canonical URLs to notify.');
+  }
+  if (requestedUrls.length > MAX_INDEXNOW_URLS) {
+    throw new IndexNowInputError(`Submit no more than ${MAX_INDEXNOW_URLS} URLs at a time.`);
+  }
+  if (Buffer.byteLength(JSON.stringify(requestedUrls), 'utf8') > 4 * 1024 * 1024) {
+    throw new IndexNowInputError('The URL list is too large; split it into smaller submissions.');
+  }
+  const urlList = [...new Set(requestedUrls.map((value) => {
+    if (typeof value !== 'string' || value.length > 2048) {
+      throw new IndexNowInputError('Each submitted URL must be a valid canonical URL on this site.');
+    }
+    let parsed: URL;
+    try {
+      parsed = new URL(value.trim());
+    } catch {
+      throw new IndexNowInputError(`Invalid URL: ${value.slice(0, 120)}`);
+    }
+    if (parsed.origin !== cleanOrigin || parsed.username || parsed.password || parsed.hash) {
+      throw new IndexNowInputError(`URL must be a canonical URL on ${cleanOrigin}: ${value.slice(0, 120)}`);
+    }
+    const canonicalUrl = parsed.toString();
+    if (!sitemapUrls.has(canonicalUrl)) {
+      throw new IndexNowInputError(`URL is not in the indexable sitemap: ${canonicalUrl}`);
+    }
+    return canonicalUrl;
+  }))];
   const fetchFn = options?.fetchImpl || fetch;
   const host = new URL(cleanOrigin).host;
 
+  // One IndexNow endpoint fans out notifications to participating engines. Do not
+  // send duplicate notifications directly to Bing and Yandex as well.
   const indexNowEndpoints = [
-    { engine: 'IndexNow Global (Bing / DuckDuckGo / ChatGPT)', endpoint: 'https://api.indexnow.org/indexnow' },
-    { engine: 'Microsoft Bing IndexNow', endpoint: 'https://www.bing.com/indexnow' },
-    { engine: 'Yandex IndexNow', endpoint: 'https://yandex.com/indexnow' },
+    { engine: 'IndexNow participating search engines', endpoint: 'https://api.indexnow.org/indexnow' },
   ];
 
   const isLocalhost = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host);
@@ -146,7 +190,7 @@ export async function pushCrawlersNow(
           // ignore body read error
         }
       } else {
-        detail = `Accepted (${urlList.length} URLs queued)`;
+        detail = `Notification accepted for ${urlList.length} URL(s); indexing is not guaranteed.`;
       }
       results.push({
         engine: target.engine,

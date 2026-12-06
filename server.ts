@@ -36,6 +36,7 @@ import {
 import {
   getIndexNowKey,
   getLastCrawlerPushReport,
+  IndexNowInputError,
   pushCrawlersNow,
 } from './src/server/crawlerPush';
 import {
@@ -1905,10 +1906,15 @@ export async function createApp(): Promise<express.Express> {
   app.post('/api/admin/seo/push-crawlers', requireAdmin, async (req, res) => {
     try {
       const origin = siteOrigin;
-      const report = await pushCrawlersNow(origin);
+      const urls = req.body?.urls;
+      if (!Array.isArray(urls)) {
+        return res.status(400).json({ error: 'Provide changed canonical URLs as a JSON array.' });
+      }
+      const report = await pushCrawlersNow(origin, { urls });
       return res.json({ success: true, report });
     } catch (err) {
-      return res.status(500).json({ error: (err as Error).message || 'Failed to push crawler index notification.' });
+      const status = err instanceof IndexNowInputError ? 400 : 500;
+      return res.status(status).json({ error: (err as Error).message || 'Failed to push crawler index notification.' });
     }
   });
 

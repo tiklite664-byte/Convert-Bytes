@@ -623,6 +623,7 @@ export function AdminDashboard({
   // Active Crawler & IndexNow push state
   const [pushingCrawlers, setPushingCrawlers] = useState(false);
   const [crawlerPushResult, setCrawlerPushResult] = useState<CrawlerPushReport | null>(null);
+  const [crawlerUrlInput, setCrawlerUrlInput] = useState('');
 
   const notify = (msg: string, ok = true) => {
     setToast({ ok, msg });
@@ -1199,6 +1200,11 @@ export function AdminDashboard({
   };
 
   const handlePushCrawlers = async () => {
+    const urls = [...new Set(crawlerUrlInput.split(/[\s,]+/).map((url) => url.trim()).filter(Boolean))];
+    if (!urls.length) {
+      notify('Paste the changed canonical URLs you want to notify.', false);
+      return;
+    }
     setPushingCrawlers(true);
     try {
       const resp = await fetch('/api/admin/seo/push-crawlers', {
@@ -1207,6 +1213,7 @@ export function AdminDashboard({
           'Content-Type': 'application/json',
           Authorization: `Bearer ${getToken()}`,
         },
+        body: JSON.stringify({ urls }),
       });
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || 'Failed to push crawler URLs.');
@@ -1219,7 +1226,7 @@ export function AdminDashboard({
       const totalCount = Array.isArray(data.report?.results) ? data.report.results.length : 0;
       notify(
         okCount > 0
-          ? `IndexNow push completed (${okCount}/${totalCount} endpoints accepted ${data.report?.urlsSubmitted ?? 0} URLs).`
+          ? `IndexNow accepted ${data.report?.urlsSubmitted ?? 0} changed URL notifications (${okCount}/${totalCount} endpoint). This does not guarantee indexing.`
           : 'IndexNow submission executed. Check endpoint status below.',
         okCount > 0,
       );
@@ -2661,6 +2668,23 @@ export function AdminDashboard({
                     </div>
 
                     <div className="pt-3 border-t border-white/[0.06] space-y-3">
+                      <div className="space-y-2">
+                        <label htmlFor="indexnow-url-list" className="block text-[11px] text-neutral-400">
+                          Notify IndexNow about changed canonical URLs (one URL per line). Only URLs currently listed in the sitemap are accepted.
+                        </label>
+                        <textarea
+                          id="indexnow-url-list"
+                          value={crawlerUrlInput}
+                          onChange={(event) => setCrawlerUrlInput(event.target.value)}
+                          rows={3}
+                          placeholder={'https://www.convertb.com/\nhttps://www.convertb.com/avif-to-jpg'}
+                          className="w-full rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-xs font-mono text-neutral-200 placeholder:text-neutral-600 focus:outline-none focus:ring-1 focus:ring-[#e05b57]"
+                          aria-describedby="indexnow-url-help"
+                        />
+                        <p id="indexnow-url-help" className="text-[10px] text-neutral-500">
+                          This sends a discovery notification only to participating IndexNow engines. It does not guarantee a crawl or index and does not notify Google.
+                        </p>
+                      </div>
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="text-[11px] text-neutral-400">
                           Crawlers logged: <strong className="text-white">{visitorRangeData.crawlers.length}</strong>{' '}
@@ -2671,11 +2695,11 @@ export function AdminDashboard({
                         <button
                           type="button"
                           onClick={handlePushCrawlers}
-                          disabled={pushingCrawlers}
+                          disabled={pushingCrawlers || !crawlerUrlInput.trim()}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#e05b57] hover:bg-[#cf4c48] disabled:opacity-60 text-white text-xs font-semibold transition-colors cursor-pointer"
                         >
                           <Zap className={`w-3.5 h-3.5 ${pushingCrawlers ? 'animate-pulse' : ''}`} />
-                          <span>{pushingCrawlers ? 'Pushing URLs...' : 'Push Crawlers & IndexNow Now'}</span>
+                          <span>{pushingCrawlers ? 'Submitting notifications...' : 'Notify IndexNow'}</span>
                         </button>
                       </div>
 
@@ -2683,7 +2707,7 @@ export function AdminDashboard({
                         <div className="p-3 rounded-lg bg-white/[0.02] border border-white/[0.07] space-y-2.5 overflow-hidden">
                           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                             <span className="font-mono text-neutral-300 break-all">
-                              Last Push: <strong className="text-white">{crawlerPushResult.urlsSubmitted}</strong> priority URLs ({crawlerPushResult.origin})
+                              Last notification: <strong className="text-white">{crawlerPushResult.urlsSubmitted}</strong> changed URLs ({crawlerPushResult.origin})
                             </span>
                             <span className="font-mono text-neutral-500 shrink-0">
                               {new Date(crawlerPushResult.timestamp).toLocaleString()}
@@ -2744,7 +2768,7 @@ export function AdminDashboard({
                       </div>
 
                       <p className="text-[11px] text-neutral-500 leading-relaxed">
-                        IndexNow notifies Bing, DuckDuckGo, Yandex, and Copilot/ChatGPT Search immediately on a public domain. For Google Search, submit <code className="text-neutral-300">/sitemap.xml</code> once inside Google Search Console (verification meta tag is already active; Google deprecated unauthenticated sitemap pings).
+                        IndexNow sends change notifications to participating search engines; each engine decides whether to crawl or index a URL. For Google, submit <code className="text-neutral-300">/sitemap.xml</code> in Search Console and use URL Inspection for a small number of priority pages. Repeated requests do not speed up recrawling.
                       </p>
                     </div>
                   </div>

@@ -33,19 +33,40 @@ test('pushCrawlersNow submits IndexNow payloads cleanly and persists real report
     return new Response('', { status: 202 });
   }) as typeof fetch;
 
+  const sitemapUrls = getPriorityCrawlUrls('https://www.convertb.com', 2);
   const report = await pushCrawlersNow('https://www.convertb.com', {
+    urls: [...sitemapUrls, sitemapUrls[0]],
     fetchImpl: mockFetch,
     keyFilePath: keyPath,
     historyFilePath: historyPath,
   });
 
-  assert.equal(report.urlsSubmitted, 250);
-  assert.equal(report.results.length, 3);
+  assert.equal(report.urlsSubmitted, 2);
+  assert.equal(report.results.length, 1);
   assert.ok(report.results.every((r) => r.ok && r.status === 202));
-  assert.equal(capturedBodies.length, 3);
+  assert.equal(capturedBodies.length, 1);
   assert.equal(capturedBodies[0].body.host, 'www.convertb.com');
+  assert.equal((capturedBodies[0].body.urlList as string[]).length, 2);
 
   const saved = getLastCrawlerPushReport(historyPath);
   assert.ok(saved);
-  assert.equal(saved.urlsSubmitted, 250);
+  assert.equal(saved.urlsSubmitted, 2);
+});
+
+
+test('pushCrawlersNow rejects URLs outside the canonical sitemap before sending', async () => {
+  let called = false;
+  const mockFetch = (async () => {
+    called = true;
+    return new Response('', { status: 202 });
+  }) as typeof fetch;
+  await assert.rejects(
+    pushCrawlersNow('https://www.convertb.com', {
+      urls: ['https://example.org/page'],
+      fetchImpl: mockFetch,
+      keyFilePath: path.join(os.tmpdir(), 'cc-indexnow-reject-key.txt'),
+    }),
+    /canonical URL/,
+  );
+  assert.equal(called, false);
 });
