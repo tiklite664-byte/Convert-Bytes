@@ -108,6 +108,11 @@ test('Standalone SEO metadata, SSR HTML, and sitemap enforce indexability on dir
     if (path === '/blog/cloudconvert-vs-freeconvert') {
       assert.match(ssrHtml, /https:\/\/www\.cloudconvert\.com\/privacy/);
       assert.match(ssrHtml, /<th>What to compare<\/th>/);
+      const blogPosting = seo.jsonLd.find((item) => item['@type'] === 'BlogPosting');
+      assert.equal(blogPosting?.datePublished, '2026-12-06');
+      assert.equal(blogPosting?.dateModified, '2026-12-06');
+      assert.equal(seo.jsonLd.some((item) => item['@type'] === 'WebApplication'), false);
+      assert.equal(seo.description, BLOG_POSTS.find((post) => post.id === 'cloudconvert-vs-freeconvert')?.summary);
     }
   }
 

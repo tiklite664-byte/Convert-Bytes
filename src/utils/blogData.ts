@@ -1524,7 +1524,7 @@ export const BLOG_POSTS: BlogPost[] = [
     categoryId: 'documents',
     title: 'CloudConvert vs FreeConvert: Limits & Privacy',
     summary:
-      'A practical comparison of CloudConvert, FreeConvert, and Convert Bytes, based on their published format catalogs, free-tier limits, and file-handling policies checked on December 6, 2026.',
+      'A sourced comparison of CloudConvert, FreeConvert and Convert Bytes on format coverage, file-size limits and published file-handling policies.',
     imageUrl: '/blog-cover/cloudconvert-vs-freeconvert.png',
     imageAlt: 'Comparison of CloudConvert, FreeConvert, and Convert Bytes file conversion services',
     keywords: [

@@ -1056,7 +1056,15 @@ export function resolveAppRoute(pathname: string, search = '', hash = ''): Resol
 
 function clampDescription(text: string): string {
   if (text.length <= 160) return text;
-  return `${text.slice(0, 157).trimEnd()}...`;
+  const truncated = text.slice(0, 157);
+  const lastWordBoundary = truncated.lastIndexOf(' ');
+  const excerpt = lastWordBoundary > 120 ? truncated.slice(0, lastWordBoundary) : truncated;
+  return `${excerpt.trimEnd()}...`;
+}
+
+function parseBlogDateToIso(dateStr: string): string {
+  const parsed = new Date(`${dateStr} 12:00:00 GMT`);
+  return Number.isNaN(parsed.getTime()) ? '2026-11-22' : parsed.toISOString().slice(0, 10);
 }
 
 export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_URL): SeoMetadata {
@@ -1778,7 +1786,6 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     browserRequirements: 'Requires JavaScript. Modern HTML5 Browser.',
     inLanguage: 'en',
     isAccessibleForFree: true,
-    dateModified: '2026-11-22',
     publisher: { '@id': `${cleanOrigin}/#organization` },
     description,
     featureList: [
@@ -1831,7 +1838,9 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       },
     });
   }
-  jsonLd.push(webAppLd);
+  if (route.kind !== 'blogArticle' && route.kind !== 'blogPairArticle') {
+    jsonLd.push(webAppLd);
+  }
   if (route.kind === 'home' && !route.isFallback) {
     jsonLd.push({
       '@context': 'https://schema.org',
@@ -1860,7 +1869,6 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       description,
       url: canonicalUrl,
       inLanguage: 'en',
-      dateModified: '2026-11-22',
       isPartOf: { '@id': `${cleanOrigin}/#website` },
     });
   }
@@ -1922,8 +1930,8 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       articleSection: fullArticle.category,
       wordCount,
       inLanguage: 'en',
-      datePublished: '2026-11-22',
-      dateModified: '2026-11-23',
+      datePublished: parseBlogDateToIso(fullArticle.date),
+      dateModified: parseBlogDateToIso(fullArticle.date),
       mainEntityOfPage: {
         '@type': 'WebPage',
         '@id': canonicalUrl,
