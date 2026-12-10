@@ -1043,7 +1043,7 @@ export default function App() {
             )}
 
             <div
-              className="bg-[#fafafa] dark:bg-[#141414] pt-4 sm:pt-5 pb-6 px-5 sm:px-8"
+              className="bg-[#fafafa] dark:bg-[#141414] pt-8 sm:pt-10 pb-10 sm:pb-12 px-5 sm:px-8"
             >
               <div className="max-w-[1140px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-x-12 gap-y-8 items-start">
                 <FormatCatalog

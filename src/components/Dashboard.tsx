@@ -609,7 +609,7 @@ export function Dashboard({ currentUser, onNavigate, onLogout, onUserUpdated }: 
 
             <div className="rounded-lg border border-emerald-800/50 bg-emerald-950/20 px-4 py-3 text-xs leading-relaxed text-neutral-300">
               <strong className="text-emerald-300">Privacy on this device:</strong>{' '}
-              Display name, presets, theme, and local-conversion preferences stay in this browser on this device. They are not uploaded or synced, and clearing this browser&apos;s site data removes them. Personal conversion history is not stored. API keys and webhook URLs are sent to the service when you use those server-side features. Server-side conversions process files for your request; source files are removed after processing and output files expire within 15 minutes.
+              Display name, presets, theme, and local-conversion preferences stay in this browser on this device. They are not uploaded or synced, and clearing this browser&apos;s site data removes them. Personal conversion history is not stored. API keys and webhook URLs are sent to the service when you use those server-side features. Website conversions that need server processing require your upload approval and clean up temporary files after delivery. API job artifacts follow the configured retention period, 15 minutes by default.
             </div>
 
             {/* Activity is intentionally not retained for privacy. */}

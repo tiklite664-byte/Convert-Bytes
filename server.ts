@@ -19,7 +19,6 @@ import {
   recordActiveConversionStart,
   recordActiveConversionEnd,
   getActiveConversions,
-  getAllConversionEvents,
 } from './src/server/conversionEvents';
 import {
   FeedbackValidationError,
@@ -27,12 +26,9 @@ import {
   submitConversionFeedback,
 } from './src/server/feedback';
 import { checkEngineHealth } from './src/server/engineHealth';
+import { getSearchConsoleReport, GoogleSearchConsoleError } from './src/server/googleSearchConsole';
 import { EmailDeliveryNotConfiguredError, sendContactEmail } from './src/server/mailer';
 import { captureWebsiteToFile } from './src/server/websiteScreenshot';
-import { getAdMetricsSummary } from './src/server/adsTracker';
-import {
-  getVisitorTelemetryPayload,
-} from './src/server/visitorAnalytics';
 import {
   getIndexNowKey,
   getLastCrawlerPushReport,
@@ -1768,24 +1764,8 @@ export async function createApp(): Promise<express.Express> {
     const settings = getPlatformSettings();
     const catalog = getCatalogSummary();
 
-    const fullHistory = getAllConversionEvents(1000);
     const activeJobsList = getActiveConversions();
     const engineHealth = await checkEngineHealth();
-    const adMetrics = getAdMetricsSummary(settings.adsenseClient);
-
-    // Compute top pairs from real conversion events
-    const pairMap = new Map<string, { from: string; to: string; count: number; totalBytes: number; successCount: number }>();
-    for (const h of fullHistory) {
-      const key = `${h.fromFormat}→${h.toFormat}`;
-      const existing = pairMap.get(key) || { from: h.fromFormat, to: h.toFormat, count: 0, totalBytes: 0, successCount: 0 };
-      existing.count += 1;
-      existing.totalBytes += h.sizeBytes || 0;
-      if (h.success) existing.successCount += 1;
-      pairMap.set(key, existing);
-    }
-    const topPairs = Array.from(pairMap.values())
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 15);
 
     // Compute dynamic system alerts
     const alerts: Array<{
@@ -1796,21 +1776,6 @@ export async function createApp(): Promise<express.Express> {
       metric?: string;
       actionTab?: string;
     }> = [];
-
-    // 1. Failure rate alert
-    const recent = fullHistory.slice(0, 100);
-    const failedRecent = recent.filter((e) => !e.success);
-    const failureRate = recent.length > 0 ? (failedRecent.length / recent.length) * 100 : 0;
-    if (failureRate >= 10 && failedRecent.length >= 2) {
-      alerts.push({
-        id: 'high-failure-rate',
-        level: 'warning',
-        title: 'High Conversion Failure Spike',
-        message: `${failureRate.toFixed(1)}% of recent conversions failed (${failedRecent.length} failures). Review Top Failure Causes in Analytics.`,
-        metric: `${failureRate.toFixed(1)}% failed`,
-        actionTab: 'analytics',
-      });
-    }
 
     // 2. Storage / Retention sandboxes alert
     let totalJobBytes = 0;
@@ -1853,21 +1818,21 @@ export async function createApp(): Promise<express.Express> {
       });
     }
 
-    const visitorTelemetry = getVisitorTelemetryPayload();
     const origin = siteOrigin;
     const sitemapXml = buildSitemapXml(origin);
     const sitemapUrlCount = (sitemapXml.match(/<loc>/g) || []).length;
     const indexHtmlRaw = fs.existsSync(path.resolve(process.cwd(), 'index.html'))
       ? fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8')
       : '';
-    const hasGoogleVerification = indexHtmlRaw.includes('google-site-verification');
+    const googleVerificationTag = indexHtmlRaw.match(/<meta\s+name=["']google-site-verification["']\s+content=["']([^"']+)["']/i);
+    const hasGoogleVerification = Boolean(googleVerificationTag?.[1]?.trim());
     const hasOgImage = fs.existsSync(path.resolve(process.cwd(), 'public', 'og-image.png'));
 
     return res.json({
       stats,
       settings,
       catalog,
-      topPairs,
+      topPairs: [],
       uptimeSeconds: Math.round(process.uptime()),
       counts: {
         totalUsers: allUsers.length,
@@ -1878,13 +1843,20 @@ export async function createApp(): Promise<express.Express> {
         activeJobsInRetention: jobs.size,
         inProgressConversions: activeJobsList.length,
       },
-      recentConversions: fullHistory.slice(0, 25),
-      conversionHistory: fullHistory,
+      recentConversions: [],
+      conversionHistory: [],
       activeConversions: activeJobsList,
       engineHealth,
-      adMetrics,
       alerts,
-      visitorTelemetry,
+      analyticsAvailability: {
+        traffic: 'disabled',
+        conversionEventHistory: 'not-collected',
+        adEventTracking: 'disabled',
+        revenueReporting: 'unavailable',
+        conversionStatsScope: process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME
+          ? 'ephemeral-function-instance'
+          : 'local-data-directory',
+      },
       feedbackSummary: getFeedbackSummary(),
       seoAudit: {
         origin,
@@ -1892,11 +1864,9 @@ export async function createApp(): Promise<express.Express> {
         hasGoogleVerification,
         hasOgImage,
         hasRobotsTxt: true,
-        hasSitemapXml: true,
+        hasSitemapXml: sitemapUrlCount > 0,
         hasLlmsTxt: true,
-        legalPagesCount: 6,
-        legalPages: ['/privacy', '/terms', '/cookies', '/dmca', '/about', '/contact'],
-        googlePolicyCompliant: true,
+        searchConsoleConfigured: Boolean(process.env.GOOGLE_SEARCH_CONSOLE_SERVICE_ACCOUNT_JSON),
         indexNowKeyUrl: `${origin}/${getIndexNowKey()}.txt`,
         lastCrawlerPush: getLastCrawlerPushReport(),
       },
@@ -1915,6 +1885,20 @@ export async function createApp(): Promise<express.Express> {
     } catch (err) {
       const status = err instanceof IndexNowInputError ? 400 : 500;
       return res.status(status).json({ error: (err as Error).message || 'Failed to push crawler index notification.' });
+    }
+  });
+
+  app.get('/api/admin/seo/search-console', requireAdmin, async (req, res) => {
+    try {
+      const range = typeof req.query.range === 'string' ? req.query.range : '28d';
+      const report = await getSearchConsoleReport(range);
+      res.set('Cache-Control', 'private, no-store');
+      return res.json({ success: true, report });
+    } catch (err) {
+      const status = err instanceof GoogleSearchConsoleError ? err.statusCode : 502;
+      const message = err instanceof Error ? err.message : 'Google Search Console request failed.';
+      res.set('Cache-Control', 'private, no-store');
+      return res.status(status).json({ error: message });
     }
   });
 
@@ -2120,7 +2104,6 @@ export async function createApp(): Promise<express.Express> {
       .set({
         'Content-Type': 'application/xml; charset=utf-8',
         'X-Content-Type-Options': 'nosniff',
-        'X-Robots-Tag': 'noindex',
         'Cache-Control': 'public, max-age=3600',
       })
       // Do not emit a fresh lastmod for every URL on every request; content-level edit dates are not tracked.

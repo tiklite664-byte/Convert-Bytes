@@ -116,7 +116,7 @@ test('injectSeoIntoHtml marks preview deployments noindex', () => {
   assert.doesNotMatch(rendered, /rel="alternate" hreflang/);
 });
 
-test('buildRobotsTxt and buildSitemapXml expose all categories, tools, apis, formats, and pair URLs', () => {
+test('buildRobotsTxt and buildSitemapXml expose crawlable categories, tools, apis, formats, and pair URLs', () => {
   const robots = buildRobotsTxt('https://example.com');
   assert.equal(robots.includes('Sitemap: https://example.com/sitemap.xml'), true);
   assert.equal(robots.includes('Disallow: /dashboard'), true);
@@ -129,7 +129,12 @@ test('buildRobotsTxt and buildSitemapXml expose all categories, tools, apis, for
     assert.equal(xml.includes(`https://example.com/${cat.slug}</loc>`), true);
   }
   for (const tool of TOOL_ROUTES) {
-    assert.equal(xml.includes(`https://example.com${tool.path}</loc>`), true);
+    const meta = buildSeoMetadata(resolveAppRoute(tool.path), 'https://example.com');
+    assert.equal(
+      xml.includes(`https://example.com${tool.path}</loc>`),
+      !meta.robots?.startsWith('noindex'),
+      `Sitemap membership must match indexability for ${tool.path}`
+    );
   }
   for (const apiPage of API_PAGE_ROUTES) {
     assert.equal(xml.includes(`https://example.com${apiPage.path}</loc>`), true);
@@ -289,7 +294,7 @@ test('all 13 target SEO keyword routes resolve cleanly with tailored titles, 120
 
 test('home SERP metadata emits WebSite, SiteNavigationElement sitelinks, og:image, JFIF->JPG, and crawlable SSR shell', () => {
   const homeMeta = buildSeoMetadata(resolveAppRoute('/'), 'https://example.com');
-  assert.equal(homeMeta.title, 'Convert Bytes — Free Online File Converter');
+  assert.equal(homeMeta.title, 'Convert Bytes — Online File Converter');
   assert.equal(homeMeta.description.length >= 120 && homeMeta.description.length <= 160, true);
   assert.equal(homeMeta.jsonLd.some((d) => d['@type'] === 'WebSite' && d['name'] === 'Convert Bytes'), true);
   assert.equal(homeMeta.jsonLd.some((d) => d['@type'] === 'WebApplication' && d['name'] === 'Convert Bytes'), true);
@@ -397,7 +402,7 @@ test('info/legal/blog routes emit unique H1s (never Convert Any File), RSS inclu
   }
 
   const auditedInfoPaths: Array<[string, string, string]> = [
-    ['/pricing', 'Free & Transparent Access', `${origin}/pricing`],
+    ['/pricing', 'Pricing and Usage', `${origin}/pricing`],
     ['/security', 'Security & File Isolation', `${origin}/security`],
     ['/about', 'About Convert Bytes', `${origin}/about`],
     ['/blog', 'Format Conversion Guides & Technical Blog', `${origin}/blog`],
@@ -495,14 +500,18 @@ test('info/legal/blog routes emit unique H1s (never Convert Any File), RSS inclu
   assert.equal(rss.includes('https://example.com/blog/pdf-to-word-complete-guide</link>'), true);
   assert.equal(rss.includes('https://example.com/blog-cover/pdf-to-word-complete-guide.png'), true);
   assert.equal(rss.includes('https://example.com/blog/'), true);
+  assert.equal(rss.includes('https://example.com/blog/tsv-to-csv</link>'), false);
 
-  // Sitemap excludes non-direct & archive-wrapper blog URLs
+  // Curated editorial posts remain indexable; template-generated pair guides are noindexed and kept out of the sitemap.
   const xml = buildSitemapXml(origin);
   assert.equal(xml.includes('https://example.com/blog/heic-to-jpg</loc>'), false);
   assert.equal(xml.includes('https://example.com/blog/docx-to-tgz</loc>'), false);
+  assert.equal(xml.includes('https://example.com/blog/tsv-to-csv</loc>'), false);
+  assert.equal(xml.includes('https://example.com/blog/pdf-to-word-complete-guide</loc>'), true);
+  assert.equal(buildSeoMetadata(resolveAppRoute('/blog/tsv-to-csv'), origin).robots, 'noindex, follow');
   assert.equal(xml.includes('<changefreq>daily</changefreq>'), false);
 
-  // Zero legacy brand leakage across default-domain metadata, shell HTML, robots, llms, RSS, manifest, and sitemap
+  // Generated canonical and sitemap URLs must stay on our domain. Competitor names may appear in comparison content.
   const defaultOrigin = 'https://www.convertb.com';
   const defaultHomeHtml = injectSeoIntoHtml(shellHtml, resolveAppRoute('/'), defaultOrigin);
   const defaultBlogHtml = injectSeoIntoHtml(shellHtml, resolveAppRoute('/blog/pdf-to-docx'), defaultOrigin);
@@ -515,7 +524,11 @@ test('info/legal/blog routes emit unique H1s (never Convert Any File), RSS inclu
     buildWebManifest(defaultOrigin),
     buildSitemapXml(defaultOrigin),
   ].join('\n');
-  assert.equal(/cloudconvert|lunaweb|zeloconvert/i.test(combinedArtifacts), false, 'Unexpected legacy brand leak in generated SEO artifacts');
+  assert.equal(
+    /(?:<loc>|rel="canonical" href=")https?:\/\/(?:www\.)?(?:cloudconvert|lunaweb|zeloconvert)\./i.test(combinedArtifacts),
+    false,
+    'Generated canonical or sitemap URL points to a competitor domain'
+  );
   assert.equal(buildSeoMetadata(resolveAppRoute('/')).canonicalUrl, 'https://www.convertb.com/');
 });
 
@@ -646,7 +659,7 @@ test('priority conversion pages have dedicated metadata and remain prominent in 
     assert.equal(meta.h1, expectedH1);
     assert.equal(meta.robots?.startsWith('index, follow'), true);
     assert.equal(meta.canonicalUrl, `${origin}${path}`);
-    assert.equal(meta.description.length >= 120 && meta.description.length <= 160, true);
+    assert.equal(meta.description.length >= 120 && meta.description.length <= 160, true, `Description length for ${path}: ${meta.description.length}`);
   }
 
   assert.deepEqual(
@@ -656,11 +669,11 @@ test('priority conversion pages have dedicated metadata and remain prominent in 
   assert.equal(POPULAR_CONVERSION_LINKS.length, 32);
 
   const homeMeta = buildSeoMetadata(resolveAppRoute('/'), origin);
-  assert.match(homeMeta.description, /Supported files convert in your browser/);
+  assert.match(homeMeta.description, /Local processing is available for selected formats/);
   assert.equal(homeMeta.heroLead.includes('straight from your browser'), false);
   const privacyMeta = buildSeoMetadata(resolveAppRoute('/privacy'), origin);
   assert.equal(privacyMeta.description.includes('at most 15 minutes'), false);
-  assert.equal(privacyMeta.description.includes('configured automatic retention period'), true);
+  assert.equal(privacyMeta.description.includes('temporary server files'), true);
 
   const sitemap = buildSitemapXml(origin);
   for (const path of ['/pdf-to-docx', '/docx-to-pdf', '/wav-to-mp3', '/webp-to-jpg', '/webp-to-png']) {

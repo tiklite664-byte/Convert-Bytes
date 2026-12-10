@@ -34,6 +34,7 @@ test.afterEach(() => {
   delete process.env.ADMIN_PASSCODE;
   delete process.env.ADMIN_PASSWORD;
   delete process.env.ADMIN_USERNAME;
+  delete process.env.ADMIN_SESSION_SECRET;
   resetAdminAuthForTest();
   if (tempDir && fs.existsSync(tempDir)) {
     fs.rmSync(tempDir, { recursive: true, force: true });

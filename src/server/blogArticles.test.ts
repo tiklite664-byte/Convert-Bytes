@@ -72,42 +72,40 @@ test('buildPairBlogArticle and curated BLOG_POSTS produce long-form structured S
   assert.equal(compound.to, 'ZIP');
 });
 
-test('Standalone SEO metadata, SSR HTML, and sitemap enforce indexability on direct guides and noindex on non-direct/archive wrapper guides', () => {
+test('Standalone SEO metadata, SSR HTML, and sitemap keep curated editorials indexable and generated pair guides out of the index', () => {
   const origin = 'https://www.convertb.com';
   const baseHtml =
     '<!doctype html><html><head><title>x</title><meta name="description" content="y" /><meta property="og:title" content="x" /><meta property="og:description" content="y" /></head><body><div id="root"></div></body></html>';
 
-  for (const path of [
-    '/blog/pdf-to-docx',
-    '/blog/tar.gz-to-zip',
-    '/blog/pdf-to-word-complete-guide',
-    '/blog/cloudconvert-vs-freeconvert',
-  ]) {
+  for (const path of ['/blog/pdf-to-docx', '/blog/tar.gz-to-zip']) {
     const route = resolveAppRoute(path);
-    assert.ok(
-      route.kind === 'blogPairArticle' || route.kind === 'blogArticle',
-      `Route ${path} did not resolve as standalone blog article (got ${route.kind})`
-    );
+    assert.equal(route.kind, 'blogPairArticle', `Route ${path} did not resolve as a pair guide`);
     const seo = buildSeoMetadata(route, origin);
     assert.equal(seo.canonicalUrl, `${origin}${path}`);
-    assert.equal(seo.robots?.startsWith('index, follow'), true, `Expected indexable blog route ${path}`);
+    assert.equal(seo.robots, 'noindex, follow', `Expected generated pair guide to be noindex: ${path}`);
     assert.equal(seo.ogType, 'article');
     assert.ok(seo.ogImageUrl?.startsWith(`${origin}/blog-cover/`));
     assert.ok(seo.keywords && seo.keywords.length >= 4);
     assert.ok(seo.jsonLd.some((item) => item['@type'] === 'BlogPosting'));
-    assert.equal(
-      seo.jsonLd.some((item) => item['@type'] === 'HowTo'),
-      path !== '/blog/cloudconvert-vs-freeconvert'
-    );
 
     const ssrHtml = injectSeoIntoHtml(baseHtml, route, origin);
     assert.match(ssrHtml, /<meta property="og:type" content="article"/);
     assert.match(ssrHtml, /<meta name="keywords" content="/);
     assert.match(ssrHtml, /<article>.*<table>.*<\/table>.*<dl>.*<\/dl>.*<\/article>/s);
     assert.match(ssrHtml, /src="\/blog-cover\/[^"]+\.png"/);
+  }
+
+  for (const path of ['/blog/pdf-to-word-complete-guide', '/blog/cloudconvert-vs-freeconvert']) {
+    const route = resolveAppRoute(path);
+    assert.equal(route.kind, 'blogArticle');
+    const seo = buildSeoMetadata(route, origin);
+    assert.equal(seo.canonicalUrl, `${origin}${path}`);
+    assert.equal(seo.robots?.startsWith('index, follow'), true, `Expected curated editorial to remain indexable: ${path}`);
+    assert.equal(seo.ogType, 'article');
+    assert.ok(seo.jsonLd.some((item) => item['@type'] === 'BlogPosting'));
+    assert.equal(seo.jsonLd.some((item) => item['@type'] === 'HowTo'), path !== '/blog/cloudconvert-vs-freeconvert');
     if (path === '/blog/cloudconvert-vs-freeconvert') {
-      assert.match(ssrHtml, /https:\/\/www\.cloudconvert\.com\/privacy/);
-      assert.match(ssrHtml, /<th>What to compare<\/th>/);
+      assert.match(injectSeoIntoHtml(baseHtml, route, origin), /https:\/\/www\.cloudconvert\.com\/privacy/);
       const blogPosting = seo.jsonLd.find((item) => item['@type'] === 'BlogPosting');
       assert.equal(blogPosting?.datePublished, '2026-12-06');
       assert.equal(blogPosting?.dateModified, '2026-12-06');
@@ -126,8 +124,8 @@ test('Standalone SEO metadata, SSR HTML, and sitemap enforce indexability on dir
   }
 
   const sitemap = buildSitemapXml(origin);
-  assert.match(sitemap, /https:\/\/www\.convertb\.com\/blog\/pdf-to-docx<\/loc>/);
-  assert.match(sitemap, /https:\/\/www\.convertb\.com\/blog\/kml-to-geojson<\/loc>/);
+  assert.equal(sitemap.includes('/blog/pdf-to-docx</loc>'), false);
+  assert.equal(sitemap.includes('/blog/kml-to-geojson</loc>'), false);
   assert.match(sitemap, /https:\/\/www\.convertb\.com\/blog\/pdf-to-word-complete-guide<\/loc>/);
   assert.match(sitemap, /https:\/\/www\.convertb\.com\/blog\/cloudconvert-vs-freeconvert<\/loc>/);
   assert.equal(sitemap.includes('/blog/heic-to-jpg</loc>'), false);

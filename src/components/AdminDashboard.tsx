@@ -123,62 +123,6 @@ export interface EngineHealthReport {
   engines: EngineHealthItem[];
 }
 
-export interface AdMetricsSummary {
-  totalImpressions: number;
-  totalClicks: number;
-  overallCtr: number;
-  estimatedEarningsUsd: number;
-  bySlot: {
-    header: { impressions: number; clicks: number; ctr: number };
-    footer: { impressions: number; clicks: number; ctr: number };
-    sidebar: { impressions: number; clicks: number; ctr: number };
-  };
-  trackingStatus: 'active';
-  connectedAdSenseClient: string | null;
-  lastEventAt: number | null;
-}
-
-export interface VisitorEventItem {
-  id: string;
-  timestamp: number;
-  sessionHash: string;
-  path: string;
-  entryPath: string;
-  countryCode: string;
-  countryName: string;
-  countrySource: 'geo-header' | 'ip-lookup' | 'unknown';
-  browser: string;
-  os: string;
-  deviceType: 'Desktop' | 'Mobile' | 'Tablet' | 'Bot';
-  language: string;
-  timezoneRegion?: string;
-  viewportClass?: 'desktop' | 'tablet' | 'mobile';
-  referrerDomain: string;
-  channel: 'Organic Search' | 'Direct' | 'Social' | 'Referral' | 'Campaign';
-  utmSource?: string;
-  utmMedium?: string;
-  utmCampaign?: string;
-  keyword?: string;
-  keywordSource?: 'utm-term' | 'url-query' | 'referrer-query' | 'onsite-search';
-  landingIntent?: string;
-  dntHonored: boolean;
-}
-
-export interface SearchEventItem {
-  id: string;
-  timestamp: number;
-  query: string;
-  source: 'catalog-search' | 'url-query';
-}
-
-export interface CrawlerHitItem {
-  id: string;
-  timestamp: number;
-  botName: string;
-  path: string;
-  statusCode: number;
-}
-
 export interface CrawlerPushEngineResult {
   engine: string;
   endpoint: string;
@@ -195,6 +139,23 @@ export interface CrawlerPushReport {
   results: CrawlerPushEngineResult[];
 }
 
+interface GoogleSearchConsoleReport {
+  siteUrl: string;
+  startDate: string;
+  endDate: string;
+  clicks: number;
+  impressions: number;
+  ctr: number;
+  position: number;
+  topPages: Array<{
+    page: string;
+    clicks: number;
+    impressions: number;
+    ctr: number;
+    position: number;
+  }>;
+}
+
 export interface SeoAuditSummary {
   origin: string;
   sitemapUrlCount: number;
@@ -203,9 +164,7 @@ export interface SeoAuditSummary {
   hasRobotsTxt: boolean;
   hasSitemapXml: boolean;
   hasLlmsTxt: boolean;
-  legalPagesCount: number;
-  legalPages: string[];
-  googlePolicyCompliant: boolean;
+  searchConsoleConfigured?: boolean;
   indexNowKeyUrl?: string;
   lastCrawlerPush?: CrawlerPushReport | null;
 }
@@ -243,13 +202,13 @@ interface AdminOverviewResponse {
   conversionHistory?: AdminHistoryItem[];
   activeConversions?: Array<{ id: string; fromFormat: string; toFormat: string; startedAt: number; sizeBytes?: number }>;
   engineHealth?: EngineHealthReport;
-  adMetrics?: AdMetricsSummary;
   alerts?: SystemAlertItem[];
-  visitorTelemetry?: {
-    visits: VisitorEventItem[];
-    searches: SearchEventItem[];
-    crawlers: CrawlerHitItem[];
-    privacyRespectCount: number;
+  analyticsAvailability?: {
+    traffic: 'disabled' | 'available';
+    conversionEventHistory: 'not-collected' | 'available';
+    adEventTracking: 'disabled' | 'available';
+    revenueReporting: 'unavailable' | 'available';
+    conversionStatsScope: 'ephemeral-function-instance' | 'local-data-directory';
   };
   feedbackSummary?: {
     totalCount: number;
@@ -625,6 +584,11 @@ export function AdminDashboard({
   const [pushingCrawlers, setPushingCrawlers] = useState(false);
   const [crawlerPushResult, setCrawlerPushResult] = useState<CrawlerPushReport | null>(null);
   const [crawlerUrlInput, setCrawlerUrlInput] = useState('');
+  const [gscInspectUrl, setGscInspectUrl] = useState('https://www.convertb.com/');
+  const [gscRange, setGscRange] = useState<'7d' | '28d' | '90d'>('28d');
+  const [gscReport, setGscReport] = useState<GoogleSearchConsoleReport | null>(null);
+  const [gscError, setGscError] = useState('');
+  const [loadingGsc, setLoadingGsc] = useState(false);
 
   const notify = (msg: string, ok = true) => {
     setToast({ ok, msg });
@@ -938,111 +902,6 @@ export function AdminDashboard({
     };
   }, [overview, dateRange, customStartDate, customEndDate]);
 
-  // DATE-RANGE VISITOR & SEARCH ENGINE ANALYTICS (Google-compliant, no raw IPs)
-  const visitorRangeData = useMemo(() => {
-    const telemetry = overview?.visitorTelemetry;
-    const now = Date.now();
-    let startMs = now - 30 * 24 * 60 * 60 * 1000;
-    let endMs = now;
-    if (dateRange === 'today') startMs = now - 24 * 60 * 60 * 1000;
-    else if (dateRange === '7d') startMs = now - 7 * 24 * 60 * 60 * 1000;
-    else if (dateRange === '30d') startMs = now - 30 * 24 * 60 * 60 * 1000;
-    else if (dateRange === '90d') startMs = now - 90 * 24 * 60 * 60 * 1000;
-    else if (dateRange === 'custom') {
-      const s = customStartDate ? new Date(customStartDate).getTime() : 0;
-      const e = customEndDate ? new Date(customEndDate).getTime() + 86400000 : now;
-      startMs = s || now - 30 * 24 * 60 * 60 * 1000;
-      endMs = e || now;
-    }
-
-    const visits = (telemetry?.visits || []).filter((v) => v.timestamp >= startMs && v.timestamp <= endMs);
-    const searches = (telemetry?.searches || []).filter((s) => s.timestamp >= startMs && s.timestamp <= endMs);
-    const crawlers = (telemetry?.crawlers || []).filter((c) => c.timestamp >= startMs && c.timestamp <= endMs);
-
-    const uniqueSessions = new Set(visits.map((v) => v.sessionHash));
-    const totalPageViews = visits.length;
-    const uniqueVisitors = uniqueSessions.size;
-    const pagesPerVisit = uniqueVisitors > 0 ? (totalPageViews / uniqueVisitors).toFixed(1) : '0.0';
-
-    const tally = (items: string[]) => {
-      const map = new Map<string, number>();
-      for (const k of items) map.set(k, (map.get(k) || 0) + 1);
-      const total = Math.max(1, items.length);
-      return Array.from(map.entries())
-        .map(([name, count]) => ({ name, count, share: Math.round((count / total) * 100) }))
-        .sort((a, b) => b.count - a.count);
-    };
-
-    const countryMap = new Map<string, { code: string; name: string; source: string; count: number }>();
-    for (const v of visits) {
-      const ex = countryMap.get(v.countryCode) || {
-        code: v.countryCode,
-        name: v.countryName,
-        source: v.countrySource,
-        count: 0,
-      };
-      ex.count += 1;
-      countryMap.set(v.countryCode, ex);
-    }
-    const countries = Array.from(countryMap.values())
-      .map((c) => ({ ...c, share: totalPageViews > 0 ? Math.round((c.count / totalPageViews) * 100) : 0 }))
-      .sort((a, b) => b.count - a.count);
-
-    const entryPages = tally(visits.map((v) => v.entryPath || v.path));
-    const channels = tally(visits.map((v) => v.channel));
-    const referrers = tally(visits.map((v) => v.referrerDomain));
-    const browsers = tally(visits.map((v) => v.browser));
-    const operatingSystems = tally(visits.map((v) => v.os));
-    const devices = tally(visits.map((v) => v.deviceType));
-    const languages = tally(visits.map((v) => v.language));
-    const timezones = tally(visits.map((v) => v.timezoneRegion).filter((t): t is string => Boolean(t)));
-
-    // Explicit keywords (utm_term, url ?q=, referrer q=, or on-site format catalog search)
-    const kwMap = new Map<string, { query: string; source: string; count: number }>();
-    for (const v of visits) {
-      if (v.keyword) {
-        const key = v.keyword.toLowerCase();
-        const ex = kwMap.get(key) || { query: v.keyword, source: v.keywordSource || 'url-query', count: 0 };
-        ex.count += 1;
-        kwMap.set(key, ex);
-      }
-    }
-    for (const s of searches) {
-      const key = s.query.toLowerCase();
-      const ex = kwMap.get(key) || { query: s.query, source: s.source, count: 0 };
-      ex.count += 1;
-      kwMap.set(key, ex);
-    }
-    const explicitKeywords = Array.from(kwMap.values()).sort((a, b) => b.count - a.count);
-
-    const landingIntents = tally(
-      visits.map((v) => v.landingIntent).filter((i): i is string => Boolean(i))
-    );
-
-    const crawlerBots = tally(crawlers.map((c) => c.botName));
-
-    return {
-      totalPageViews,
-      uniqueVisitors,
-      pagesPerVisit,
-      privacyRespectCount: telemetry?.privacyRespectCount || 0,
-      countries,
-      entryPages,
-      channels,
-      referrers,
-      browsers,
-      operatingSystems,
-      devices,
-      languages,
-      timezones,
-      explicitKeywords,
-      landingIntents,
-      crawlers,
-      crawlerBots,
-      recentVisits: visits.slice(0, 20),
-    };
-  }, [overview, dateRange, customStartDate, customEndDate]);
-
   const handlePatchUser = async (
     targetId: string,
     payload: { role?: 'admin' | 'user'; disabled?: boolean; emailVerified?: boolean },
@@ -1236,6 +1095,47 @@ export function AdminDashboard({
       notify((err as Error).message || 'Could not execute crawler push.', false);
     } finally {
       setPushingCrawlers(false);
+    }
+  };
+
+  const openGoogleUrlInspection = () => {
+    try {
+      const targetUrl = new URL(gscInspectUrl.trim());
+      if (targetUrl.origin !== 'https://www.convertb.com' || targetUrl.hash) {
+        notify('Enter a canonical https://www.convertb.com URL without a fragment.', false);
+        return;
+      }
+      const inspection = new URL('https://search.google.com/search-console/inspect');
+      inspection.searchParams.set('resource_id', 'https://www.convertb.com/');
+      inspection.searchParams.set('url', targetUrl.href);
+      window.open(inspection.toString(), '_blank', 'noopener,noreferrer');
+    } catch {
+      notify('Enter a valid canonical URL to inspect in Google Search Console.', false);
+    }
+  };
+
+  const openGoogleSitemaps = () => {
+    const sitemaps = new URL('https://search.google.com/search-console/sitemaps');
+    sitemaps.searchParams.set('resource_id', 'https://www.convertb.com/');
+    window.open(sitemaps.toString(), '_blank', 'noopener,noreferrer');
+  };
+
+  const loadGoogleSearchConsoleReport = async () => {
+    setLoadingGsc(true);
+    setGscError('');
+    try {
+      const response = await fetch(`/api/admin/seo/search-console?range=${gscRange}`, {
+        headers: { Authorization: `Bearer ${getToken()}` },
+        cache: 'no-store',
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not load Google Search Console data.');
+      setGscReport(data.report as GoogleSearchConsoleReport);
+    } catch (error) {
+      setGscError((error as Error).message || 'Could not load Google Search Console data.');
+      setGscReport(null);
+    } finally {
+      setLoadingGsc(false);
     }
   };
 
@@ -1715,7 +1615,7 @@ export function AdminDashboard({
                           </>
                         ) : dateRangeData.totalConversions === 0 && (overview?.stats.filesConverted || 0) > 0 ? (
                           <span className="text-neutral-500">
-                            All-time total: {(overview?.stats.filesConverted || 0).toLocaleString()} files
+                            Current counter: {(overview?.stats.filesConverted || 0).toLocaleString()} conversions (may reset on Vercel)
                           </span>
                         ) : (
                           <>
@@ -1738,7 +1638,7 @@ export function AdminDashboard({
                     <div className="mt-3">
                       <div className="flex items-baseline gap-2.5">
                         <span className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-emerald-400">
-                          {dateRangeData.successfulConversions.toLocaleString()}
+                          {dateRangeData.totalConversions > 0 ? dateRangeData.successfulConversions.toLocaleString() : '—'}
                         </span>
                         {dateRangeData.totalConversions > 0 && (
                           <span className="text-xs font-mono text-emerald-400/80">
@@ -1775,7 +1675,7 @@ export function AdminDashboard({
                     <div className="mt-3">
                       <div className="flex items-baseline gap-2.5">
                         <span className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-red-400">
-                          {dateRangeData.failedConversions.toLocaleString()}
+                          {dateRangeData.totalConversions > 0 ? dateRangeData.failedConversions.toLocaleString() : '—'}
                         </span>
                         {dateRangeData.totalConversions > 0 && (
                           <span className="text-xs font-mono text-red-400/80">
@@ -1812,7 +1712,7 @@ export function AdminDashboard({
                     <div className="mt-3">
                       <div className="flex items-baseline justify-between gap-2">
                         <span className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-white">
-                          {formatDuration(dateRangeData.avgDurationMs)}
+                          {dateRangeData.totalConversions > 0 ? formatDuration(dateRangeData.avgDurationMs) : '—'}
                         </span>
                         <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
                           <span className={`w-1.5 h-1.5 rounded-full ${dateRangeData.inProgressConversions > 0 ? 'bg-cyan-400 animate-ping' : 'bg-cyan-500/50'}`} />
@@ -1860,7 +1760,7 @@ export function AdminDashboard({
                           : formatBytes(overview?.stats.bytesProcessed || 0)}
                       </div>
                       <div className="mt-2 text-[11px] font-mono text-neutral-400">
-                        {dateRangeData.totalBytesProcessed > 0 ? 'in selected range' : 'all-time volume'}
+                        {dateRangeData.totalBytesProcessed > 0 ? 'in selected range' : 'current counter; may reset on Vercel'}
                       </div>
                     </div>
                   </div>
@@ -1885,7 +1785,7 @@ export function AdminDashboard({
 
                       {dateRangeData.rankedPairs.length === 0 ? (
                         <div className="py-12 text-center text-xs text-neutral-500 border border-dashed border-white/10 rounded-xl">
-                          No conversion activity recorded in this period.
+                          Pair-level conversion history is not collected, so this dashboard cannot rank formats or infer activity by date.
                         </div>
                       ) : (
                         <div className="space-y-3.5">
@@ -1942,7 +1842,9 @@ export function AdminDashboard({
                         <div>
                           <h2 className="text-base font-bold text-white">Conversions Over Time</h2>
                           <p className="text-xs text-neutral-400 mt-0.5">
-                            Daily activity trend showing successful vs. failed conversions
+                            {overview?.analyticsAvailability?.conversionEventHistory === 'available'
+                              ? 'Recorded conversion events for the selected period'
+                              : 'Unavailable: per-conversion history is not collected'}
                           </p>
                         </div>
                         <button
@@ -1955,7 +1857,11 @@ export function AdminDashboard({
                         </button>
                       </div>
 
-                      {viewActivityAsTable ? (
+                      {overview?.analyticsAvailability?.conversionEventHistory !== 'available' ? (
+                        <div className="rounded-lg border border-amber-500/20 bg-amber-500/[0.05] p-8 text-center text-xs text-amber-200/80">
+                          Time-series data is unavailable because completed conversion events are not stored.
+                        </div>
+                      ) : viewActivityAsTable ? (
                         /* Accessible Table View */
                         <div className="max-h-[220px] overflow-y-auto rounded-lg border border-white/10">
                           <table className="w-full text-left text-xs font-mono">
@@ -2043,7 +1949,7 @@ export function AdminDashboard({
 
                     <div className="mt-5 pt-4 border-t border-white/[0.06] flex items-center justify-between text-xs text-neutral-400">
                       <span>{dateRange === 'today' ? 'Hourly bucket granularity (24h)' : 'Daily bucket granularity'}</span>
-                      <span>Total: {dateRangeData.totalConversions} conversions</span>
+                      <span>{overview?.analyticsAvailability?.conversionEventHistory === 'available' ? `Total: ${dateRangeData.totalConversions} events` : 'Event history: not collected'}</span>
                     </div>
                   </div>
                 </div>
@@ -2057,18 +1963,22 @@ export function AdminDashboard({
                         <div>
                           <h2 className="text-base font-bold text-white">Top Failure Causes</h2>
                           <p className="text-xs text-neutral-400 mt-0.5">
-                            Diagnosed conversion error groups for {dateRangeData.label}
+                            {overview?.analyticsAvailability?.conversionEventHistory === 'available' ? `Diagnosed conversion error groups for ${dateRangeData.label}` : 'Per-conversion errors are not collected'}
                           </p>
                         </div>
                         <span className="text-xs font-mono text-neutral-400 bg-white/[0.05] px-2.5 py-1 rounded-md border border-white/10">
-                          {dateRangeData.failedConversions} errors
+                          {overview?.analyticsAvailability?.conversionEventHistory === 'available' ? `${dateRangeData.failedConversions} errors` : 'Not tracked'}
                         </span>
                       </div>
 
-                      {dateRangeData.errorCauses.length === 0 ? (
+                      {overview?.analyticsAvailability?.conversionEventHistory !== 'available' ? (
+                        <div className="py-10 text-center text-xs text-neutral-400 border border-dashed border-white/10 rounded-xl">
+                          Detailed failure logs are disabled; this panel cannot determine whether failures occurred.
+                        </div>
+                      ) : dateRangeData.errorCauses.length === 0 ? (
                         <div className="py-10 text-center text-xs text-emerald-400/80 border border-dashed border-emerald-500/20 bg-emerald-950/10 rounded-xl flex flex-col items-center gap-2">
                           <CheckCircle2 className="w-6 h-6 text-emerald-400" />
-                          <span>Zero conversion failures recorded in {dateRangeData.label}.</span>
+                          <span>Zero conversion failures were recorded in {dateRangeData.label}.</span>
                         </div>
                       ) : (
                         <div className="space-y-3">
@@ -2191,7 +2101,7 @@ export function AdminDashboard({
                     <div>
                       <h2 className="text-base font-bold text-white">Recent Operations</h2>
                       <p className="text-xs text-neutral-400 mt-0.5">
-                        Latest conversion events (privacy-filtered: filenames and file contents hidden)
+                        Active jobs are live only. Completed conversion event history is not stored.
                       </p>
                     </div>
                     <button
@@ -2205,7 +2115,7 @@ export function AdminDashboard({
 
                   {(!overview || (overview.recentConversions.length === 0 && (overview.activeConversions?.length || 0) === 0)) ? (
                     <div className="py-12 text-center text-xs text-neutral-500 border border-dashed border-white/10 rounded-xl">
-                      No conversions logged in the system yet.
+                      No live conversion jobs are running. Completed conversion history is not stored.
                     </div>
                   ) : (
                     <div className="overflow-x-auto rounded-lg border border-white/10">
@@ -2300,766 +2210,195 @@ export function AdminDashboard({
 
             {/* TAB: ANALYTICS */}
             {!loading && activeTab === 'analytics' && (
-              <div className="space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-6 max-w-6xl">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                   <div>
-                    <h1 className="font-display text-2xl font-bold text-white">Visitor, SEO &amp; Conversion Analytics</h1>
+                    <h1 className="font-display text-2xl font-bold text-white">Analytics &amp; Diagnostics</h1>
                     <p className="text-xs text-neutral-400 mt-1">
-                      Google-compliant 1st-party visitor telemetry, search crawler activity, format rankings, and engine health
+                      Live engine and catalog checks, plus honest conversion counters. No visitor profiling is collected.
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#181818] border border-white/10">
-                    {(
-                      [
-                        ['today', 'Today'],
-                        ['7d', '7 Days'],
-                        ['30d', '30 Days'],
-                        ['90d', '90 Days'],
-                      ] as const
-                    ).map(([opt, lbl]) => (
-                      <button
-                        key={opt}
-                        type="button"
-                        onClick={() => setDateRange(opt)}
-                        className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
-                          dateRange === opt
-                            ? 'bg-[#b5302d] text-white'
-                            : 'text-neutral-400 hover:text-white'
-                        }`}
-                      >
-                        {lbl}
-                      </button>
-                    ))}
-                  </div>
+                  <button type="button" onClick={() => window.open('https://vercel.com/toolshub-s-ai/convertbytes468/analytics', '_blank', 'noopener,noreferrer')} className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-neutral-200 hover:bg-white/[0.06]">
+                    Open Vercel Analytics setup <ExternalLink className="w-3.5 h-3.5" />
+                  </button>
                 </div>
 
-                {/* Google Policy Compliance Banner */}
-                <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-                  <div className="flex items-center gap-2.5 text-emerald-300">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>
-                      <strong>Google-Compliant Privacy Telemetry:</strong> Daily rotating salt hash · Zero raw IPs stored · Zero device fingerprinting · DNT/GPC honored
-                    </span>
-                  </div>
-                  <span className="font-mono text-[11px] text-emerald-400">
-                    {visitorRangeData.privacyRespectCount} DNT/opt-outs honored
-                  </span>
-                </div>
-
-                {/* Visitor KPI Strip */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-4 sm:p-5">
-                    <div className="flex items-center justify-between text-xs text-neutral-400">
-                      <span>Unique Visitors</span>
-                      <Users className="w-4 h-4 text-blue-400" />
-                    </div>
-                    <div className="text-2xl font-bold font-mono tabular-nums text-white mt-2">
-                      {visitorRangeData.uniqueVisitors.toLocaleString()}
-                    </div>
-                    <div className="text-[11px] text-neutral-500 mt-1 font-mono">
-                      24h rotating anonymous sessions
-                    </div>
-                  </div>
-
-                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-4 sm:p-5">
-                    <div className="flex items-center justify-between text-xs text-neutral-400">
-                      <span>Page Views</span>
-                      <Eye className="w-4 h-4 text-emerald-400" />
-                    </div>
-                    <div className="text-2xl font-bold font-mono tabular-nums text-white mt-2">
-                      {visitorRangeData.totalPageViews.toLocaleString()}
-                    </div>
-                    <div className="text-[11px] text-neutral-500 mt-1 font-mono">
-                      {visitorRangeData.pagesPerVisit} pages / visitor
-                    </div>
-                  </div>
-
-                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-4 sm:p-5">
-                    <div className="flex items-center justify-between text-xs text-neutral-400">
-                      <span>Top Country / Region</span>
-                      <Globe className="w-4 h-4 text-amber-400" />
-                    </div>
-                    <div className="text-2xl font-bold font-mono text-white mt-2 truncate">
-                      {visitorRangeData.countries[0]
-                        ? `${visitorRangeData.countries[0].code} (${visitorRangeData.countries[0].share}%)`
-                        : '—'}
-                    </div>
-                    <div className="text-[11px] text-neutral-500 mt-1 font-mono truncate">
-                      {visitorRangeData.countries[0]?.name || 'Awaiting public traffic'}
-                    </div>
-                  </div>
-
-                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-4 sm:p-5">
-                    <div className="flex items-center justify-between text-xs text-neutral-400">
-                      <span>Search Bot Crawls</span>
-                      <Bot className="w-4 h-4 text-purple-400" />
-                    </div>
-                    <div className="text-2xl font-bold font-mono tabular-nums text-white mt-2">
-                      {visitorRangeData.crawlers.length.toLocaleString()}
-                    </div>
-                    <div className="text-[11px] text-neutral-500 mt-1 font-mono truncate">
-                      {visitorRangeData.crawlerBots[0]
-                        ? `Top: ${visitorRangeData.crawlerBots[0].name}`
-                        : 'Googlebot / Bingbot ready'}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Countries + Entry Pages ("Blad mnin dkhal & Landing Pages") */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-6 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h2 className="text-base font-bold text-white">Visitors by Country / Region</h2>
-                        <p className="text-xs text-neutral-400 mt-0.5">
-                          Resolved strictly from visitor IP or edge geo headers (no raw IPs stored)
-                        </p>
-                      </div>
-                      <Globe className="w-4 h-4 text-neutral-500" />
-                    </div>
-                    {visitorRangeData.countries.length === 0 ? (
-                      <div className="py-8 text-center text-xs text-neutral-500 border border-dashed border-white/10 rounded-xl">
-                        No visitor country data recorded in {dateRangeData.label} yet.
-                      </div>
-                    ) : (
-                      <div className="space-y-2.5">
-                        {visitorRangeData.countries.slice(0, 8).map((c) => (
-                          <div key={c.code} className="space-y-1">
-                            <div className="flex items-center justify-between text-xs">
-                              <div className="flex items-center gap-2">
-                                <span className="font-mono font-bold text-white px-1.5 py-0.5 rounded bg-white/[0.06]">
-                                  {c.code}
-                                </span>
-                                <span className="text-neutral-200">{c.name}</span>
-                                <span className="text-[10px] font-mono text-neutral-500">
-                                  ({c.source === 'geo-header' ? 'Geo Header' : c.source === 'ip-lookup' ? 'IP GeoIP' : 'Local'})
-                                </span>
-                              </div>
-                              <span className="font-mono text-neutral-300 tabular-nums">
-                                {c.count} <span className="text-neutral-500">({c.share}%)</span>
-                              </span>
-                            </div>
-                            <div className="w-full h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
-                              <div className="h-full bg-blue-500 rounded-full" style={{ width: `${Math.max(4, c.share)}%` }} />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-6 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h2 className="text-base font-bold text-white">Top Entry Pages (Landing Paths)</h2>
-                        <p className="text-xs text-neutral-400 mt-0.5">
-                          First route visited when entering the website
-                        </p>
-                      </div>
-                      <Compass className="w-4 h-4 text-neutral-500" />
-                    </div>
-                    {visitorRangeData.entryPages.length === 0 ? (
-                      <div className="py-8 text-center text-xs text-neutral-500 border border-dashed border-white/10 rounded-xl">
-                        No landing pages recorded in {dateRangeData.label} yet.
-                      </div>
-                    ) : (
-                      <div className="space-y-2.5">
-                        {visitorRangeData.entryPages.slice(0, 8).map((p) => (
-                          <div key={p.name} className="flex items-center justify-between gap-3 py-1.5 px-3 rounded-lg bg-white/[0.03] border border-white/[0.05] text-xs font-mono">
-                            <span className="text-white truncate">{p.name}</span>
-                            <span className="text-neutral-300 shrink-0 tabular-nums">
-                              {p.count} <span className="text-neutral-500">({p.share}%)</span>
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Channels / Referrers + Browsers / OS / Devices */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-6 space-y-5">
+                <div className="rounded-xl border border-sky-500/25 bg-sky-500/[0.06] p-4 text-sm text-sky-100">
+                  <div className="flex items-start gap-3">
+                    <Shield className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" />
                     <div>
-                      <h2 className="text-base font-bold text-white">Traffic Channels &amp; Referrers</h2>
-                      <p className="text-xs text-neutral-400 mt-0.5">
-                        Acquisition breakdown across Organic Search, Direct, Social, Referral &amp; UTM
+                      <p className="font-semibold">Privacy mode: visitor analytics are off</p>
+                      <p className="mt-1 text-xs leading-relaxed text-sky-100/75">
+                        This dashboard does not collect page views, unique visitors, IP addresses, device details, referrers, search terms, or visitor sessions. Vercel Web Analytics is also currently disabled for this project, so real traffic totals are not available here.
                       </p>
                     </div>
-
-                    {visitorRangeData.channels.length === 0 ? (
-                      <div className="py-8 text-center text-xs text-neutral-500 border border-dashed border-white/10 rounded-xl">
-                        No referral traffic recorded in {dateRangeData.label} yet.
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                          <div className="text-[11px] font-mono uppercase text-neutral-400">Channels</div>
-                          {visitorRangeData.channels.map((ch) => (
-                            <div key={ch.name} className="flex items-center justify-between text-xs py-1 border-b border-white/[0.05]">
-                              <span className="text-neutral-200">{ch.name}</span>
-                              <span className="font-mono text-emerald-400 tabular-nums">{ch.count} ({ch.share}%)</span>
-                            </div>
-                          ))}
-                        </div>
-                        <div className="space-y-2">
-                          <div className="text-[11px] font-mono uppercase text-neutral-400">Top Referrer Domains</div>
-                          {visitorRangeData.referrers.slice(0, 6).map((ref) => (
-                            <div key={ref.name} className="flex items-center justify-between text-xs py-1 border-b border-white/[0.05]">
-                              <span className="font-mono text-neutral-200 truncate">{ref.name}</span>
-                              <span className="font-mono text-neutral-400 tabular-nums">{ref.count} ({ref.share}%)</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-6 space-y-5">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h2 className="text-base font-bold text-white">Browsers, OS, Devices &amp; Languages</h2>
-                        <p className="text-xs text-neutral-400 mt-0.5">
-                          Standard HTTP User-Agent &amp; Accept-Language telemetry
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-neutral-500">
-                        <Monitor className="w-4 h-4" />
-                        <Smartphone className="w-4 h-4" />
-                      </div>
-                    </div>
-
-                    {visitorRangeData.browsers.length === 0 ? (
-                      <div className="py-8 text-center text-xs text-neutral-500 border border-dashed border-white/10 rounded-xl">
-                        No browser telemetry recorded in {dateRangeData.label} yet.
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-                        <div className="space-y-1.5">
-                          <div className="text-[11px] font-mono uppercase text-neutral-400">Browsers</div>
-                          {visitorRangeData.browsers.slice(0, 5).map((b) => (
-                            <div key={b.name} className="flex justify-between gap-1 text-neutral-200">
-                              <span className="truncate">{b.name}</span>
-                              <span className="font-mono text-neutral-400">{b.share}%</span>
-                            </div>
-                          ))}
-                        </div>
-                        <div className="space-y-1.5">
-                          <div className="text-[11px] font-mono uppercase text-neutral-400">OS</div>
-                          {visitorRangeData.operatingSystems.slice(0, 5).map((o) => (
-                            <div key={o.name} className="flex justify-between gap-1 text-neutral-200">
-                              <span className="truncate">{o.name}</span>
-                              <span className="font-mono text-neutral-400">{o.share}%</span>
-                            </div>
-                          ))}
-                        </div>
-                        <div className="space-y-1.5">
-                          <div className="text-[11px] font-mono uppercase text-neutral-400">Devices</div>
-                          {visitorRangeData.devices.map((d) => (
-                            <div key={d.name} className="flex justify-between gap-1 text-neutral-200">
-                              <span className="truncate">{d.name}</span>
-                              <span className="font-mono text-neutral-400">{d.share}%</span>
-                            </div>
-                          ))}
-                        </div>
-                        <div className="space-y-1.5">
-                          <div className="text-[11px] font-mono uppercase text-neutral-400">Languages</div>
-                          {visitorRangeData.languages.slice(0, 5).map((l) => (
-                            <div key={l.name} className="flex justify-between gap-1 text-neutral-200">
-                              <span className="font-mono uppercase truncate">{l.name}</span>
-                              <span className="font-mono text-neutral-400">{l.share}%</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
                   </div>
                 </div>
 
-                {/* Search Keywords + SEO & Sandbox-Exit Readiness */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-6 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h2 className="text-base font-bold text-white">Search Keywords &amp; Landing Intent</h2>
-                        <p className="text-xs text-neutral-400 mt-0.5">
-                          Captured UTM/referrer queries, catalog searches &amp; converter route intent
-                        </p>
-                      </div>
-                      <Search className="w-4 h-4 text-neutral-500" />
-                    </div>
-
-                    <div className="p-3 rounded-lg bg-amber-500/[0.07] border border-amber-500/20 text-[11px] text-amber-200/90 leading-relaxed">
-                      <strong>Google Privacy Note:</strong> Google Search encrypts organic <code className="font-mono">q=</code> queries over HTTPS, so external search engines withhold raw keywords unless passed via <code className="font-mono">utm_term</code> or on-site search. We pair explicit queries with exact Converter Landing Intent below and recommend connecting Google Search Console for full SERP query impressions.
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <div className="text-[11px] font-mono uppercase text-neutral-400">
-                          Captured Keywords ({visitorRangeData.explicitKeywords.length})
-                        </div>
-                        {visitorRangeData.explicitKeywords.length === 0 ? (
-                          <div className="text-xs text-neutral-500 py-3">
-                            No explicit search or UTM keywords captured yet.
-                          </div>
-                        ) : (
-                          visitorRangeData.explicitKeywords.slice(0, 6).map((k) => (
-                            <div key={k.query} className="flex items-center justify-between text-xs py-1 px-2.5 rounded bg-white/[0.03]">
-                              <span className="font-mono text-white truncate">{k.query}</span>
-                              <span className="font-mono text-[10px] text-emerald-400 shrink-0 ml-2">
-                                {k.count}x · {k.source}
-                              </span>
-                            </div>
-                          ))
-                        )}
-                      </div>
-
-                      <div className="space-y-2">
-                        <div className="text-[11px] font-mono uppercase text-neutral-400">
-                          Landing Intent ({visitorRangeData.landingIntents.length})
-                        </div>
-                        {visitorRangeData.landingIntents.length === 0 ? (
-                          <div className="text-xs text-neutral-500 py-3">
-                            No converter route intent hits yet.
-                          </div>
-                        ) : (
-                          visitorRangeData.landingIntents.slice(0, 6).map((intent) => (
-                            <div key={intent.name} className="flex items-center justify-between text-xs py-1 px-2.5 rounded bg-white/[0.03]">
-                              <span className="font-mono text-neutral-200 truncate">{intent.name}</span>
-                              <span className="font-mono text-neutral-400 shrink-0 ml-2">{intent.count}x</span>
-                            </div>
-                          ))
-                        )}
-                      </div>
-                    </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="rounded-xl border border-white/[0.08] bg-[#181818] p-5">
+                    <div className="flex items-center justify-between text-xs text-neutral-400"><span>Successful conversions</span><CheckCircle2 className="h-4 w-4 text-emerald-400" /></div>
+                    <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-white">{(overview?.stats.filesConverted || 0).toLocaleString()}</div>
+                    <p className="mt-1 text-[11px] text-neutral-500">Counter scope: {overview?.analyticsAvailability?.conversionStatsScope === 'ephemeral-function-instance' ? 'this temporary server instance' : 'local data directory'}.</p>
                   </div>
+                  <div className="rounded-xl border border-white/[0.08] bg-[#181818] p-5">
+                    <div className="flex items-center justify-between text-xs text-neutral-400"><span>Input bytes processed</span><HardDrive className="h-4 w-4 text-cyan-400" /></div>
+                    <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-white">{formatBytes(overview?.stats.bytesProcessed || 0)}</div>
+                    <p className="mt-1 text-[11px] text-neutral-500">Aggregate counter only; no file names or file contents.</p>
+                  </div>
+                  <div className="rounded-xl border border-white/[0.08] bg-[#181818] p-5">
+                    <div className="flex items-center justify-between text-xs text-neutral-400"><span>Visitor/page-view tracking</span><EyeOff className="h-4 w-4 text-neutral-400" /></div>
+                    <div className="mt-2 font-mono text-2xl font-bold text-neutral-300">Off</div>
+                    <p className="mt-1 text-[11px] text-neutral-500">Vercel Web Analytics is not enabled.</p>
+                  </div>
+                  <div className="rounded-xl border border-white/[0.08] bg-[#181818] p-5">
+                    <div className="flex items-center justify-between text-xs text-neutral-400"><span>Conversion event history</span><Activity className="h-4 w-4 text-amber-400" /></div>
+                    <div className="mt-2 font-mono text-2xl font-bold text-neutral-300">Not collected</div>
+                    <p className="mt-1 text-[11px] text-neutral-500">Pair rankings and per-conversion timelines are unavailable by design.</p>
+                  </div>
+                </div>
 
-                  {/* Google SEO & Sandbox-Exit Readiness */}
-                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-6 space-y-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <h2 className="text-base font-bold text-white">Google SEO &amp; Indexing Readiness</h2>
-                        <p className="text-xs text-neutral-400 mt-0.5">
-                          Technical signals for fast Google indexing, E-E-A-T trust, and Sandbox exit
-                        </p>
-                      </div>
-                      <span className="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold whitespace-nowrap shrink-0 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                        {overview?.seoAudit?.sitemapUrlCount?.toLocaleString() ?? 'Unavailable'} Sitemap URLs
-                      </span>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <section className="rounded-xl border border-white/[0.08] bg-[#181818] p-5 space-y-4">
+                    <div>
+                      <h2 className="text-base font-bold text-white">Live conversion engine health</h2>
+                      <p className="mt-1 text-xs text-neutral-400">Checked from the running server when this page loads.</p>
                     </div>
+                    {!overview?.engineHealth ? (
+                      <p className="rounded-lg border border-dashed border-white/10 p-5 text-center text-xs text-neutral-500">Engine health is unavailable.</p>
+                    ) : (
+                      <>
+                        <div className={`rounded-lg border p-3 text-xs ${overview.engineHealth.overallStatus === 'operational' ? 'border-emerald-500/20 bg-emerald-500/[0.05] text-emerald-300' : 'border-amber-500/20 bg-amber-500/[0.05] text-amber-200'}`}>
+                          Status: <strong>{overview.engineHealth.overallStatus}</strong> · {overview.engineHealth.healthyCount}/{overview.engineHealth.totalEngines} engines healthy
+                        </div>
+                        <div className="space-y-2">
+                          {overview.engineHealth.engines.map((engine) => (
+                            <div key={engine.id} className="flex items-center justify-between gap-3 rounded-lg bg-white/[0.03] px-3 py-2 text-xs">
+                              <span className="truncate text-neutral-200">{engine.name}</span>
+                              <span className={engine.status === 'healthy' ? 'text-emerald-400' : 'text-amber-300'}>{engine.status}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </section>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  <section className="rounded-xl border border-white/[0.08] bg-[#181818] p-5 space-y-4">
+                    <div>
+                      <h2 className="text-base font-bold text-white">Verified technical checks</h2>
+                      <p className="mt-1 text-xs text-neutral-400">Code/configuration checks only; this does not indicate Google indexing or ranking.</p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                       {[
-                        ['Google Site Verification', Boolean(overview?.seoAudit?.hasGoogleVerification)],
-                        ['Sitemap XML & Robots.txt', Boolean(overview?.seoAudit?.hasSitemapXml && overview?.seoAudit?.hasRobotsTxt)],
-                        ['Visible Semantic SSR HTML', true],
-                        ['Schema.org Rich Snippets', true],
-                        ['OG Social Share Image (1200×630)', Boolean(overview?.seoAudit?.hasOgImage)],
-                        ['6 Legal & E-E-A-T Pages', (overview?.seoAudit?.legalPagesCount || 0) >= 6],
-                        ['Security & Canonical Headers', true],
-                        ['Zero Spyware / Fingerprinting', Boolean(overview?.seoAudit?.googlePolicyCompliant)],
-                      ].map(([label, ok]) => (
-                        <div key={String(label)} className="flex items-center justify-between p-2.5 rounded-lg bg-white/[0.03] border border-white/[0.06]">
+                      ['Verification meta tag present', Boolean(overview?.seoAudit?.hasGoogleVerification)],
+                        ['Sitemap route and URLs', Boolean(overview?.seoAudit?.hasSitemapXml && (overview?.seoAudit?.sitemapUrlCount || 0) > 0)],
+                        ['robots.txt route', Boolean(overview?.seoAudit?.hasRobotsTxt)],
+                        ['llms.txt route', Boolean(overview?.seoAudit?.hasLlmsTxt)],
+                        ['Open Graph image file', Boolean(overview?.seoAudit?.hasOgImage)],
+                      ].map(([label, passed]) => (
+                        <div key={String(label)} className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-white/[0.03] p-2.5">
                           <span className="text-neutral-200">{label}</span>
-                          <span className={`font-mono text-[10px] font-bold uppercase ${ok ? 'text-emerald-400' : 'text-amber-400'}`}>
-                            {ok ? 'Pass' : 'Check'}
-                          </span>
+                          <span className={`font-mono text-[10px] font-bold uppercase ${passed ? 'text-emerald-400' : 'text-amber-400'}`}>{passed ? 'Present' : 'Check'}</span>
                         </div>
                       ))}
                     </div>
-
-                    <div className="pt-3 border-t border-white/[0.06] space-y-3">
-                      <div className="space-y-2">
-                        <label htmlFor="indexnow-url-list" className="block text-[11px] text-neutral-400">
-                          Notify IndexNow about changed canonical URLs (one URL per line). Only URLs currently listed in the sitemap are accepted.
-                        </label>
-                        <textarea
-                          id="indexnow-url-list"
-                          value={crawlerUrlInput}
-                          onChange={(event) => setCrawlerUrlInput(event.target.value)}
-                          rows={3}
-                          placeholder={'https://www.convertb.com/\nhttps://www.convertb.com/avif-to-jpg'}
-                          className="w-full rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-xs font-mono text-neutral-200 placeholder:text-neutral-600 focus:outline-none focus:ring-1 focus:ring-[#e05b57]"
-                          aria-describedby="indexnow-url-help"
-                        />
-                        <p id="indexnow-url-help" className="text-[10px] text-neutral-500">
-                          This sends a discovery notification only to participating IndexNow engines. It does not guarantee a crawl or index and does not notify Google.
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="text-[11px] text-neutral-400">
-                          Crawlers logged: <strong className="text-white">{visitorRangeData.crawlers.length}</strong>{' '}
-                          {visitorRangeData.crawlers[0]
-                            ? `(Last: ${visitorRangeData.crawlers[0].botName} on ${visitorRangeData.crawlers[0].path})`
-                            : '(Welcoming Googlebot, Bingbot, GPTBot, ClaudeBot & PerplexityBot)'}
+                    <p className="text-[11px] text-neutral-500">Sitemap contains {overview?.seoAudit?.sitemapUrlCount?.toLocaleString() ?? '—'} URLs. These are configuration checks; they do not confirm Google has verified the property or indexed the pages.</p>
+                    <div className="rounded-lg border border-white/[0.07] bg-black/20 p-3 space-y-3">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <h3 className="text-xs font-semibold text-white">Real Google Search Console data</h3>
+                          <p className="mt-1 text-[11px] leading-relaxed text-neutral-400">Search clicks, impressions and average position come directly from Search Console. Only aggregate page metrics are requested; Convert Bytes does not save visitor-level analytics.</p>
                         </div>
-                        <button
-                          type="button"
-                          onClick={handlePushCrawlers}
-                          disabled={pushingCrawlers || !crawlerUrlInput.trim()}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#e05b57] hover:bg-[#cf4c48] disabled:opacity-60 text-white text-xs font-semibold transition-colors cursor-pointer"
-                        >
-                          <Zap className={`w-3.5 h-3.5 ${pushingCrawlers ? 'animate-pulse' : ''}`} />
-                          <span>{pushingCrawlers ? 'Submitting notifications...' : 'Notify IndexNow'}</span>
+                        <span className={`rounded border px-2 py-1 text-[10px] font-mono font-bold ${overview?.seoAudit?.searchConsoleConfigured ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400' : 'border-amber-500/30 bg-amber-500/10 text-amber-300'}`}>
+                          {overview?.seoAudit?.searchConsoleConfigured ? 'Credentials present' : 'Setup required'}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label htmlFor="gsc-range" className="text-[11px] text-neutral-400">Period</label>
+                        <select id="gsc-range" value={gscRange} onChange={(event) => { setGscRange(event.target.value as '7d' | '28d' | '90d'); setGscReport(null); setGscError(''); }} className="rounded-lg border border-white/10 bg-[#121212] px-2.5 py-2 text-xs text-neutral-200">
+                          <option value="7d">7 days</option>
+                          <option value="28d">28 days</option>
+                          <option value="90d">90 days</option>
+                        </select>
+                        <button type="button" onClick={loadGoogleSearchConsoleReport} disabled={loadingGsc} className="rounded-lg bg-[#e05b57] px-3 py-2 text-xs font-semibold text-white hover:bg-[#cf4c48] disabled:opacity-50">
+                          {loadingGsc ? 'Loading…' : gscReport ? 'Refresh Search Console' : 'Load Search Console data'}
                         </button>
                       </div>
-
-                      {crawlerPushResult && (
-                        <div className="p-3 rounded-lg bg-white/[0.02] border border-white/[0.07] space-y-2.5 overflow-hidden">
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                            <span className="font-mono text-neutral-300 break-all">
-                              Last notification: <strong className="text-white">{crawlerPushResult.urlsSubmitted}</strong> changed URLs ({crawlerPushResult.origin})
-                            </span>
-                            <span className="font-mono text-neutral-500 shrink-0">
-                              {new Date(crawlerPushResult.timestamp).toLocaleString()}
-                            </span>
-                          </div>
-                          <div className="grid grid-cols-1 gap-2">
-                            {crawlerPushResult.results.map((res) => (
-                              <div
-                                key={res.engine}
-                                className="p-2.5 rounded bg-black/30 border border-white/[0.06] flex flex-col gap-1 min-w-0 overflow-hidden"
-                              >
-                                <div className="flex items-center justify-between gap-2 min-w-0">
-                                  <span className="text-[11px] font-semibold text-neutral-200 truncate">{res.engine}</span>
-                                  <span
-                                    className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold uppercase whitespace-nowrap shrink-0 ${
-                                      res.ok
-                                        ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                                        : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
-                                    }`}
-                                  >
-                                    {res.status > 0 ? `HTTP ${res.status}` : 'Local / Blocked'}
-                                  </span>
-                                </div>
-                                <span className="text-[11px] text-neutral-400 leading-snug break-words">{res.message}</span>
+                      {gscError && (
+                        <p role="alert" className="rounded-lg border border-amber-500/20 bg-amber-500/[0.06] p-3 text-[11px] leading-relaxed text-amber-200">{gscError}</p>
+                      )}
+                      {gscReport && (
+                        <div className="space-y-3">
+                          <p className="text-[10px] font-mono text-neutral-500">{gscReport.startDate} – {gscReport.endDate} · Google data can lag by a few days · fetched live, not stored here</p>
+                          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                            {[
+                              ['Google clicks', gscReport.clicks.toLocaleString()],
+                              ['Impressions', gscReport.impressions.toLocaleString()],
+                              ['Average CTR', `${(gscReport.ctr * 100).toFixed(2)}%`],
+                              ['Average position', gscReport.position ? gscReport.position.toFixed(1) : '—'],
+                            ].map(([label, value]) => (
+                              <div key={label} className="rounded-lg border border-white/[0.06] bg-white/[0.03] p-2.5">
+                                <p className="text-[10px] text-neutral-500">{label}</p>
+                                <p className="mt-1 text-sm font-mono font-bold text-white">{value}</p>
                               </div>
                             ))}
                           </div>
+                          {gscReport.topPages.length > 0 && (
+                            <div className="overflow-x-auto rounded-lg border border-white/[0.06]">
+                              <table className="w-full text-left text-[11px]">
+                                <thead className="bg-white/[0.04] text-neutral-500"><tr><th className="p-2">Top page</th><th className="p-2 text-right">Clicks</th><th className="p-2 text-right">Impressions</th></tr></thead>
+                                <tbody className="divide-y divide-white/[0.05]">
+                                  {gscReport.topPages.slice(0, 5).map((page) => (
+                                    <tr key={page.page}><td className="max-w-[260px] truncate p-2 font-mono text-neutral-300">{page.page.replace('https://www.convertb.com', '') || '/'}</td><td className="p-2 text-right font-mono text-white">{page.clicks.toLocaleString()}</td><td className="p-2 text-right font-mono text-neutral-300">{page.impressions.toLocaleString()}</td></tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
                         </div>
                       )}
-
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] font-mono">
-                        <a href="/robots.txt" target="_blank" rel="noreferrer" className="text-neutral-300 hover:text-white hover:underline inline-flex items-center gap-1">
-                          <span>/robots.txt</span>
-                          <ExternalLink className="w-2.5 h-2.5" />
-                        </a>
-                        <a href="/sitemap.xml" target="_blank" rel="noreferrer" className="text-[#e05b57] hover:underline inline-flex items-center gap-1">
-                          <span>/sitemap.xml</span>
-                          <ExternalLink className="w-2.5 h-2.5" />
-                        </a>
-                        <a href="/llms.txt" target="_blank" rel="noreferrer" className="text-neutral-300 hover:text-white hover:underline inline-flex items-center gap-1">
-                          <span>/llms.txt</span>
-                          <ExternalLink className="w-2.5 h-2.5" />
-                        </a>
-                        <a href="/llms-full.txt" target="_blank" rel="noreferrer" className="text-neutral-300 hover:text-white hover:underline inline-flex items-center gap-1">
-                          <span>/llms-full.txt</span>
-                          <ExternalLink className="w-2.5 h-2.5" />
-                        </a>
-                        <a href="/feed.xml" target="_blank" rel="noreferrer" className="text-neutral-300 hover:text-white hover:underline inline-flex items-center gap-1">
-                          <span>/feed.xml</span>
-                          <ExternalLink className="w-2.5 h-2.5" />
-                        </a>
-                        {overview?.seoAudit?.indexNowKeyUrl && (
-                          <a href={overview.seoAudit.indexNowKeyUrl} target="_blank" rel="noreferrer" className="text-emerald-400 hover:underline inline-flex items-center gap-1">
-                            <span>IndexNow Key</span>
-                            <ExternalLink className="w-2.5 h-2.5" />
-                          </a>
-                        )}
+                      <label htmlFor="gsc-inspect-url" className="block text-[11px] text-neutral-400">Canonical page URL</label>
+                      <input id="gsc-inspect-url" type="url" value={gscInspectUrl} onChange={(event) => setGscInspectUrl(event.target.value)} className="w-full rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-xs font-mono text-neutral-200 focus:outline-none focus:ring-1 focus:ring-[#e05b57]" />
+                      <div className="flex flex-wrap gap-2">
+                        <button type="button" onClick={openGoogleUrlInspection} className="rounded-lg bg-[#e05b57] px-3 py-2 text-xs font-semibold text-white hover:bg-[#cf4c48]">Inspect URL in Google</button>
+                        <button type="button" onClick={openGoogleSitemaps} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-neutral-200 hover:bg-white/[0.05]">Open sitemap report</button>
                       </div>
 
                       <p className="text-[11px] text-neutral-500 leading-relaxed">
                         IndexNow sends change notifications to participating search engines; each engine decides whether to crawl or index a URL. For Google, submit <code className="text-neutral-300">/sitemap.xml</code> in Search Console and use URL Inspection for a small number of priority pages. Repeated requests do not speed up recrawling.
                       </p>
                     </div>
-                  </div>
+                  </section>
                 </div>
 
-                {/* Recent Visitor Sessions (Privacy-Filtered) */}
-                <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-6 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h2 className="text-base font-bold text-white">Recent Visitor Sessions (Privacy-Filtered)</h2>
-                      <p className="text-xs text-neutral-400 mt-0.5">
-                        Country, entry path, browser/OS/device, referral, and keyword/intent — zero raw IPs or PII
-                      </p>
-                    </div>
-                    <span className="text-xs font-mono text-neutral-400">
-                      Showing {visitorRangeData.recentVisits.length} latest visits
-                    </span>
+                <section className="rounded-xl border border-white/[0.08] bg-[#181818] p-5 space-y-4">
+                  <div>
+                    <h2 className="text-base font-bold text-white">Notify IndexNow about changed pages</h2>
+                    <p className="mt-1 text-xs text-neutral-400">Notifications are discovery hints only; they do not guarantee a crawl or indexing and do not submit to Google.</p>
                   </div>
-
-                  {visitorRangeData.recentVisits.length === 0 ? (
-                    <div className="py-8 text-center text-xs text-neutral-500 border border-dashed border-white/10 rounded-xl">
-                      No public visitor sessions recorded yet in {dateRangeData.label}.
-                    </div>
-                  ) : (
-                    <div className="overflow-x-auto rounded-lg border border-white/10">
-                      <table className="w-full text-left text-xs font-mono">
-                        <thead className="bg-white/[0.04] text-neutral-400 border-b border-white/10">
-                          <tr>
-                            <th className="py-2.5 px-3">Time</th>
-                            <th className="py-2.5 px-3">Country</th>
-                            <th className="py-2.5 px-3">Entry → Path</th>
-                            <th className="py-2.5 px-3">Browser · OS · Device</th>
-                            <th className="py-2.5 px-3">Channel / Referrer</th>
-                            <th className="py-2.5 px-3 text-right">Keyword / Intent</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-white/[0.05]">
-                          {visitorRangeData.recentVisits.map((v) => (
-                            <tr key={v.id} className="hover:bg-white/[0.02]">
-                              <td className="py-2 px-3 text-neutral-400 whitespace-nowrap">{formatDateTime(v.timestamp)}</td>
-                              <td className="py-2 px-3 text-white whitespace-nowrap">
-                                {v.countryCode} <span className="text-neutral-500 text-[10px]">({v.language})</span>
-                              </td>
-                              <td className="py-2 px-3 text-neutral-200 truncate max-w-[200px]">
-                                {v.entryPath === v.path ? v.path : `${v.entryPath} → ${v.path}`}
-                              </td>
-                              <td className="py-2 px-3 text-neutral-300 whitespace-nowrap">
-                                {v.browser} · {v.os} · {v.deviceType}
-                              </td>
-                              <td className="py-2 px-3 text-neutral-300 whitespace-nowrap">
-                                <span className="text-emerald-400">{v.channel}</span>
-                                <span className="text-neutral-500"> · {v.referrerDomain}</span>
-                              </td>
-                              <td className="py-2 px-3 text-right text-amber-300 truncate max-w-[180px]">
-                                {v.keyword || v.landingIntent || '—'}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-
-                <div className="pt-2 border-t border-white/[0.08]">
-                  <h2 className="font-display text-lg font-bold text-white">Conversion &amp; Engine Analytics</h2>
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                  {/* Top Pairs Ranking */}
-                  <div className="lg:col-span-2 bg-[#181818] border border-white/[0.08] rounded-xl p-6 space-y-4">
-                    <h2 className="text-base font-bold text-white">Format Pair Volume & Success Rate</h2>
-                    {dateRangeData.rankedPairs.length === 0 ? (
-                      <div className="py-8 text-center text-xs text-neutral-500 border border-dashed border-white/10 rounded-xl">
-                        No conversion data available for {dateRangeData.label}.
-                      </div>
-                    ) : (
-                      <div className="overflow-x-auto rounded-lg border border-white/10">
-                        <table className="w-full text-left text-xs font-mono">
-                          <thead className="bg-white/[0.04] text-neutral-400 border-b border-white/10">
-                            <tr>
-                              <th className="py-2.5 px-3">Rank</th>
-                              <th className="py-2.5 px-3">Format Pair</th>
-                              <th className="py-2.5 px-3">Conversions</th>
-                              <th className="py-2.5 px-3">Share %</th>
-                              <th className="py-2.5 px-3">Success</th>
-                              <th className="py-2.5 px-3 text-right">Data Volume</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-white/[0.05]">
-                            {dateRangeData.rankedPairs.map((p, idx) => (
-                              <tr key={`${p.from}-${p.to}`} className="hover:bg-white/[0.02]">
-                                <td className="py-2.5 px-3 text-neutral-500">#{idx + 1}</td>
-                                <td className="py-2.5 px-3 font-bold text-white">
-                                  {p.from} → {p.to}
-                                </td>
-                                <td className="py-2.5 px-3 text-emerald-400">{p.count.toLocaleString()}</td>
-                                <td className="py-2.5 px-3 text-neutral-300">{p.share}%</td>
-                                <td className="py-2.5 px-3 text-neutral-300">{p.successRate}%</td>
-                                <td className="py-2.5 px-3 text-right text-neutral-400">{formatBytes(p.bytes)}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Engine Catalog Summary */}
-                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-6 space-y-4">
-                    <h2 className="text-base font-bold text-white">Engine Specifications</h2>
-                    <div className="space-y-3 text-xs font-mono">
-                      <div className="p-3 rounded-lg bg-white/[0.04] flex justify-between">
-                        <span className="text-neutral-400">Total Formats:</span>
-                        <span className="text-white font-bold">
-                          {overview?.catalog.totalCatalogedFormats || ADMIN_CATALOG_FALLBACK.totalCatalogedFormats}
-                        </span>
-                      </div>
-                      <div className="p-3 rounded-lg bg-white/[0.04] flex justify-between">
-                        <span className="text-neutral-400">Source Engines:</span>
-                        <span className="text-white font-bold">
-                          {overview?.catalog.convertibleSourceFormatsCount || ADMIN_CATALOG_FALLBACK.convertibleSourceFormatsCount}
-                        </span>
-                      </div>
-                      <div className="p-3 rounded-lg bg-white/[0.04] flex justify-between">
-                        <span className="text-neutral-400">Direct Conversion Pairs:</span>
-                        <span className="text-white font-bold">
-                          {overview?.catalog.directConversionPairsCount || ADMIN_CATALOG_FALLBACK.directConversionPairsCount}
-                        </span>
-                      </div>
-                      <div className="p-3 rounded-lg bg-white/[0.04] flex justify-between">
-                        <span className="text-neutral-400">All Supported Pairs (archives included):</span>
-                        <span className="text-white font-bold">
-                          {overview?.catalog.allSupportedPairsCount || ADMIN_CATALOG_FALLBACK.allSupportedPairsCount}
-                        </span>
-                      </div>
-                      <div className="p-3 rounded-lg bg-white/[0.04] flex justify-between">
-                        <span className="text-neutral-400">Avg Duration:</span>
-                        <span className="text-cyan-400 font-bold">{formatDuration(dateRangeData.avgDurationMs)}</span>
-                      </div>
-                      <div className="p-3 rounded-lg bg-white/[0.04] flex justify-between">
-                        <span className="text-neutral-400">Uptime:</span>
-                        <span className="text-emerald-400 font-bold">{formatUptime(overview?.uptimeSeconds || 0)}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Failure Causes & Detailed Engine Health */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  {/* Detailed Error Causes */}
-                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-6 space-y-4">
-                    <h2 className="text-base font-bold text-white">Failure Causes & Diagnostics</h2>
-                    {dateRangeData.errorCauses.length === 0 ? (
-                      <div className="py-10 text-center text-xs text-emerald-400/80 border border-dashed border-emerald-500/20 rounded-xl">
-                        No errors detected in {dateRangeData.label}.
-                      </div>
-                    ) : (
-                      <div className="overflow-x-auto rounded-lg border border-white/10">
-                        <table className="w-full text-left text-xs font-mono">
-                          <thead className="bg-white/[0.04] text-neutral-400 border-b border-white/10">
-                            <tr>
-                              <th className="py-2.5 px-3">Cause</th>
-                              <th className="py-2.5 px-3">Count</th>
-                              <th className="py-2.5 px-3">Share</th>
-                              <th className="py-2.5 px-3 text-right">Sample Pair</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-white/[0.05]">
-                            {dateRangeData.errorCauses.map((err) => (
-                              <tr key={err.cause} className="hover:bg-white/[0.02]">
-                                <td className="py-2.5 px-3 text-red-300 font-sans font-medium">{err.cause}</td>
-                                <td className="py-2.5 px-3 text-white font-bold">{err.count}</td>
-                                <td className="py-2.5 px-3 text-neutral-400">{err.percentage}%</td>
-                                <td className="py-2.5 px-3 text-right text-neutral-300">{err.samplePair}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Detailed Engine Health */}
-                  <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-6 space-y-4">
-                    <h2 className="text-base font-bold text-white">Backend Engine Diagnostics</h2>
-                    <div className="space-y-3">
-                      {(overview?.engineHealth?.engines || []).map((eng) => (
-                        <div
-                          key={eng.id}
-                          className="p-3.5 rounded-lg bg-white/[0.03] border border-white/[0.08] space-y-1.5"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2">
-                              <Cpu className="w-4 h-4 text-[#e05b57]" />
-                              <span className="text-xs font-bold text-white">{eng.name}</span>
-                            </div>
-                            <span
-                              className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded ${
-                                eng.status === 'healthy'
-                                  ? 'bg-emerald-500/15 text-emerald-400'
-                                  : 'bg-red-500/20 text-red-400'
-                              }`}
-                            >
-                              {eng.status} · {eng.latencyMs}ms
-                            </span>
-                          </div>
-                          <div className="text-[11px] text-neutral-400">{eng.description}</div>
-                          <div className="text-[10px] font-mono text-neutral-500 flex flex-wrap gap-1.5 pt-1">
-                            <span>{eng.versionOrInfo}</span>
-                            <span>·</span>
-                            <span>{eng.sampleFormats.join(', ')}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* User Conversion Quality Feedback */}
-                <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-6 space-y-4">
+                  <label htmlFor="indexnow-url-list" className="block text-[11px] text-neutral-400">Paste changed canonical URLs listed in the sitemap, one per line.</label>
+                  <textarea id="indexnow-url-list" value={crawlerUrlInput} onChange={(event) => setCrawlerUrlInput(event.target.value)} rows={3} placeholder={'https://www.convertb.com/\nhttps://www.convertb.com/avif-to-jpg'} className="w-full rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-xs font-mono text-neutral-200 placeholder:text-neutral-600 focus:outline-none focus:ring-1 focus:ring-[#e05b57]" />
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                      <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
-                      <h2 className="text-base font-bold text-white">Conversion Quality Feedback</h2>
-                    </div>
-                    <div className="flex items-center gap-3 text-xs font-mono">
-                      <span className="text-amber-400 font-bold">
-                        {overview?.feedbackSummary?.averageRating
-                          ? `${overview.feedbackSummary.averageRating.toFixed(2)} / 5.0`
-                          : 'No ratings yet'}
-                      </span>
-                      <span className="text-neutral-400">
-                        ({overview?.feedbackSummary?.totalCount || 0} submissions)
-                      </span>
-                    </div>
+                    <p className="text-[11px] text-neutral-500">Submitting a changed URL is optional. Repeated notifications do not speed up Google.</p>
+                    <button type="button" onClick={handlePushCrawlers} disabled={pushingCrawlers || !crawlerUrlInput.trim()} className="inline-flex items-center gap-2 rounded-lg bg-[#e05b57] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#cf4c48] disabled:opacity-50">
+                      <Zap className={`h-3.5 w-3.5 ${pushingCrawlers ? 'animate-pulse' : ''}`} />
+                      {pushingCrawlers ? 'Submitting…' : 'Notify IndexNow'}
+                    </button>
                   </div>
-
-                  {!overview?.feedbackSummary || overview.feedbackSummary.totalCount === 0 ? (
-                    <div className="py-8 text-center text-xs text-neutral-500 border border-dashed border-white/10 rounded-xl">
-                      User 5-star ratings and optional quality comments from finished conversions will appear here.
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-                      <div className="space-y-2">
-                        {[5, 4, 3, 2, 1].map((star) => {
-                          const count = overview.feedbackSummary?.distribution[star as 1 | 2 | 3 | 4 | 5] || 0;
-                          const pct =
-                            overview.feedbackSummary && overview.feedbackSummary.totalCount > 0
-                              ? Math.round((count / overview.feedbackSummary.totalCount) * 100)
-                              : 0;
-                          return (
-                            <div key={star} className="flex items-center gap-2 text-xs font-mono">
-                              <span className="w-8 text-neutral-300">{star}★</span>
-                              <div className="flex-1 h-2 rounded-full bg-white/[0.06] overflow-hidden">
-                                <div className="h-full bg-amber-400 rounded-full" style={{ width: `${pct}%` }} />
-                              </div>
-                              <span className="w-10 text-right text-neutral-400">{count}</span>
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      <div className="lg:col-span-2 space-y-2 max-h-56 overflow-y-auto pr-1">
-                        {overview.feedbackSummary.recent.slice(0, 10).map((fb) => (
-                          <div
-                            key={fb.id}
-                            className="p-3 rounded-lg bg-white/[0.03] border border-white/[0.08] flex flex-col gap-1"
-                          >
-                            <div className="flex items-center justify-between gap-2 text-xs">
-                              <div className="flex items-center gap-2">
-                                <span className="font-mono font-bold text-amber-400">{fb.rating}/5 ★</span>
-                                <span className="font-mono text-neutral-300">
-                                  {fb.fromFormat} → {fb.toFormat}
-                                </span>
-                                <span className="text-neutral-500 text-[11px]">{fb.engineUsed}</span>
-                              </div>
-                              <span className="text-[11px] text-neutral-500">
-                                {new Date(fb.createdAt).toLocaleString()}
-                              </span>
-                            </div>
-                            {fb.comment && (
-                              <p className="text-xs text-neutral-300 leading-relaxed">{fb.comment}</p>
-                            )}
-                          </div>
-                        ))}
+                  <div className="flex flex-wrap gap-3 text-[11px] font-mono">
+                    <a href="/robots.txt" target="_blank" rel="noreferrer" className="text-neutral-300 hover:underline">/robots.txt <ExternalLink className="inline h-3 w-3" /></a>
+                    <a href="/sitemap.xml" target="_blank" rel="noreferrer" className="text-neutral-300 hover:underline">/sitemap.xml <ExternalLink className="inline h-3 w-3" /></a>
+                    {overview?.seoAudit?.indexNowKeyUrl && <a href={overview.seoAudit.indexNowKeyUrl} target="_blank" rel="noreferrer" className="text-neutral-300 hover:underline">IndexNow key <ExternalLink className="inline h-3 w-3" /></a>}
+                  </div>
+                  {crawlerPushResult && (
+                    <div className="rounded-lg border border-white/[0.07] bg-black/20 p-3 text-xs text-neutral-300">
+                      Last request sent {crawlerPushResult.urlsSubmitted} URLs at {new Date(crawlerPushResult.timestamp).toLocaleString()}.
+                      <div className="mt-2 space-y-1">
+                        {crawlerPushResult.results.map((result) => <p key={result.engine}>{result.engine}: {result.status > 0 ? `HTTP ${result.status}` : 'unavailable'} — {result.message}</p>)}
                       </div>
                     </div>
                   )}
-                </div>
+                </section>
               </div>
             )}
 
@@ -3068,9 +2407,9 @@ export function AdminDashboard({
               <div className="space-y-6 max-w-3xl">
                 <div>
                   <h1 className="font-display text-2xl font-bold text-white">Ads & Monetization</h1>
-                  <p className="text-xs text-neutral-400 mt-1">
-                    Manage real ad slot placements, AdSense client configuration, and custom script tags.
-                  </p>
+                    <p className="text-xs text-neutral-400 mt-1">
+                      Manage ad slot configuration. Impression, click, and revenue tracking are not active.
+                    </p>
                 </div>
 
                 <form
@@ -3169,99 +2508,15 @@ export function AdminDashboard({
                     </div>
                   </div>
 
-                  {/* 1st-Party Ad Performance Metrics */}
-                  <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10 space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <h3 className="text-xs font-bold uppercase tracking-wider text-white">
-                          Ad Performance
-                        </h3>
-                        <p className="text-[11px] text-neutral-400 mt-0.5">
-                          Collection of ad events is disabled.
-                        </p>
-                      </div>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                        Tracking Disabled
-                      </span>
+                  {/* Ads metrics are deliberately not shown while collection is disabled. */}
+                  <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10 space-y-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-white">Ad reporting status</h3>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-neutral-800 text-neutral-400 border border-white/10">Disabled</span>
                     </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                      <div className="p-3 rounded-lg bg-[#121212] border border-white/10">
-                        <div className="text-[11px] text-neutral-400 flex items-center gap-1.5">
-                          <Eye className="w-3.5 h-3.5 text-blue-400" />
-                          <span>Impressions</span>
-                        </div>
-                        <div className="text-lg font-bold font-mono text-white mt-1">
-                          {(overview?.adMetrics?.totalImpressions || 0).toLocaleString()}
-                        </div>
-                      </div>
-                      <div className="p-3 rounded-lg bg-[#121212] border border-white/10">
-                        <div className="text-[11px] text-neutral-400 flex items-center gap-1.5">
-                          <MousePointer className="w-3.5 h-3.5 text-emerald-400" />
-                          <span>Clicks</span>
-                        </div>
-                        <div className="text-lg font-bold font-mono text-white mt-1">
-                          {(overview?.adMetrics?.totalClicks || 0).toLocaleString()}
-                        </div>
-                      </div>
-                      <div className="p-3 rounded-lg bg-[#121212] border border-white/10">
-                        <div className="text-[11px] text-neutral-400">Overall CTR</div>
-                        <div className="text-lg font-bold font-mono text-amber-400 mt-1">
-                          {(overview?.adMetrics?.overallCtr || 0).toFixed(2)}%
-                        </div>
-                      </div>
-                      <div className="p-3 rounded-lg bg-[#121212] border border-white/10">
-                        <div className="text-[11px] text-neutral-400 flex items-center gap-1">
-                          <DollarSign className="w-3.5 h-3.5 text-emerald-400" />
-                          <span>Est. Revenue</span>
-                        </div>
-                        <div className="text-lg font-bold font-mono text-emerald-400 mt-1">
-                          ${(overview?.adMetrics?.estimatedEarningsUsd || 0).toFixed(2)}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Per-Slot Breakdown */}
-                    <div className="overflow-x-auto rounded-lg border border-white/10">
-                      <table className="w-full text-left text-xs font-mono">
-                        <thead className="bg-white/[0.04] text-neutral-400 border-b border-white/10">
-                          <tr>
-                            <th className="py-2 px-3">Slot</th>
-                            <th className="py-2 px-3">Status</th>
-                            <th className="py-2 px-3">Impressions</th>
-                            <th className="py-2 px-3">Clicks</th>
-                            <th className="py-2 px-3 text-right">CTR</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-white/[0.05]">
-                          {(
-                            [
-                              ['Header Banner', Boolean(headerAdHtml.trim()), overview?.adMetrics?.bySlot.header],
-                              ['Footer Banner', Boolean(footerAdHtml.trim()), overview?.adMetrics?.bySlot.footer],
-                              ['Sidebar Slot', Boolean(sidebarAdHtml.trim()), overview?.adMetrics?.bySlot.sidebar],
-                            ] as const
-                          ).map(([slotLabel, hasCode, m]) => (
-                            <tr key={slotLabel}>
-                              <td className="py-2 px-3 text-white font-sans font-medium">{slotLabel}</td>
-                              <td className="py-2 px-3">
-                                <span
-                                  className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                    adsEnabled && hasCode
-                                      ? 'bg-emerald-500/15 text-emerald-400'
-                                      : 'bg-neutral-800 text-neutral-500'
-                                  }`}
-                                >
-                                  {adsEnabled && hasCode ? 'Live' : hasCode ? 'Paused' : 'Empty'}
-                                </span>
-                              </td>
-                              <td className="py-2 px-3 text-neutral-300">{(m?.impressions || 0).toLocaleString()}</td>
-                              <td className="py-2 px-3 text-neutral-300">{(m?.clicks || 0).toLocaleString()}</td>
-                              <td className="py-2 px-3 text-right text-amber-400">{(m?.ctr || 0).toFixed(2)}%</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                    <p className="text-xs leading-relaxed text-neutral-400">
+                      This page does not record impressions or clicks. Revenue is not estimated from assumed CPM/CPC values; use the official AdSense report for verified earnings.
+                    </p>
                   </div>
 
                   <div className="flex justify-end pt-2">

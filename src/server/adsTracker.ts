@@ -13,13 +13,13 @@ export interface AdMetricsSummary {
   totalImpressions: number;
   totalClicks: number;
   overallCtr: number;
-  estimatedEarningsUsd: number;
+  estimatedEarningsUsd: null;
   bySlot: {
     header: { impressions: number; clicks: number; ctr: number };
     footer: { impressions: number; clicks: number; ctr: number };
     sidebar: { impressions: number; clicks: number; ctr: number };
   };
-  trackingStatus: 'active';
+  trackingStatus: 'disabled';
   connectedAdSenseClient: string | null;
   lastEventAt: number | null;
 }
@@ -120,16 +120,14 @@ export function getAdMetricsSummary(adSenseClientId?: string): AdMetricsSummary 
 
   const overallCtr = totalImpressions > 0 ? Math.round((totalClicks / totalImpressions) * 10000) / 100 : 0;
 
-  // Estimated revenue based on standard web publisher CPM ($1.50 per 1000 imps + $0.15 per click)
-  const estimatedEarningsUsd = Math.round(((totalImpressions / 1000) * 1.5 + totalClicks * 0.15) * 100) / 100;
-
   return {
     totalImpressions,
     totalClicks,
     overallCtr,
-    estimatedEarningsUsd,
+    // Revenue cannot be inferred reliably from generic CPM/CPC assumptions.
+    estimatedEarningsUsd: null,
     bySlot,
-    trackingStatus: 'active',
+    trackingStatus: 'disabled',
     connectedAdSenseClient: adSenseClientId || null,
     lastEventAt,
   };

@@ -1424,9 +1424,14 @@ function getOptimizationTips(from: string, to: string): string[] {
   if (optGroup === 'image') {
     return [
       `Open the wrench Options menu before converting ${from} to ${to} to set exact width/height bounds instead of scaling oversized camera files down in CSS.`,
-      to === 'WEBP' || to === 'AVIF' || to === 'JPG'
-        ? `Quality settings between 80 and 88 typically reduce ${to} file weight dramatically while keeping visual detail indistinguishable from lossless masters.`
-        : `If your ${from} source includes transparent regions and you convert to JPG or BMP, flatten or verify background contrast because opaque targets replace alpha transparency.`,
+      to === 'JPG' || to === 'JPEG' || to === 'WEBP' || to === 'AVIF'
+        ? `For lossy ${to} exports, use quality 80–90 only as a starting point, compare the result at its intended display size, and keep the original. Lossy encoding can discard image detail; no quality setting makes the export identical to a lossless source.`
+        : to === 'PNG'
+          ? `PNG stores decoded pixels losslessly, but resizing, color conversion, metadata handling, or details already lost in the ${from} source can still change the result.`
+          : `Inspect the exported ${to} image at its intended display size and keep the original if exact pixels, color profiles, or metadata matter.`,
+      to === 'JPG' || to === 'JPEG'
+        ? `JPEG does not support transparency. Convert Bytes fills transparent areas with white when exporting to JPG, so check that this background suits the image.`
+        : `If your ${from} source includes transparency, confirm that the ${to} output format and selected conversion route preserve it before sharing.`,
       `Enable metadata stripping when publishing ${to} assets publicly to remove bulky EXIF camera headers and GPS coordinates.`,
     ];
   }
@@ -1661,7 +1666,7 @@ export const BLOG_POSTS: BlogPost[] = [
     paragraphs: [
       'PDF files are designed to lock down visual layout so documents look identical across every printer and screen. However, when you need to edit content, update paragraphs, or extract data from a PDF, locked formatting becomes a major roadblock.',
       'Our dedicated PDF to DOCX conversion engine parses vector text positioning, font metrics, and structural blocks from your PDF source, intelligently re-flowing them into standard Microsoft Word paragraphs and tables.',
-      'Whether you are revising contracts, repurposing academic reports, or extracting tables for financial analysis, our secure browser-based tool delivers clean, editable DOCX files in seconds.',
+      'Whether you are revising a report or extracting text for analysis, the converter can process supported files in your browser. If this route needs server processing, the site asks before upload; review the exported DOCX for layout and accuracy.',
     ],
     sections: [
       {
@@ -1674,7 +1679,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: 'How Our Self-Contained PDF to DOCX Engine Works',
         paragraphs: [
-          'When you upload a PDF into Convert Bytes, the conversion worker executes inside an isolated temporary directory using our PDF-Parse and Word OpenXML compositor pipeline. Text streams, character encodings, and page breaks are normalized in memory without external cloud hops.',
+          'The available PDF-to-DOCX route determines where processing happens. Eligible browser conversions stay on your device; if server processing is needed, Convert Bytes asks for approval before upload. The converter extracts text and rebuilds an editable document, so check reading order, fonts, tables, and page breaks in the exported file.',
         ],
         bullets: [
           'Paragraph reconstruction joins wrapped lines into continuous editable Word text runs.',
@@ -1706,7 +1711,7 @@ export const BLOG_POSTS: BlogPost[] = [
       },
       {
         question: 'How long are my PDF and DOCX files kept on the server?',
-        answer: 'Source PDFs are purged right after job completion and exported DOCX downloads expire automatically within 15 minutes.',
+        answer: 'Eligible browser conversions keep the file on your device. If you approve server processing, temporary website files are cleaned up after delivery. API download links use the configured retention period, which defaults to 15 minutes; check the route and current settings for details.',
       },
     ],
     relatedPairs: [
@@ -2471,7 +2476,7 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
         : `4. Technical Architecture & Sandbox Safety`,
       paragraphs: [
         pipelineParagraph,
-        `Every workspace job runs inside an isolated per-job temporary folder protected against SSRF and ZipSlip directory traversal attacks. Source uploads are removed immediately once processing finishes, and temporary outputs expire automatically after 15 minutes.`,
+        `Processing location depends on the conversion route: eligible jobs run in the browser, while server processing requires upload approval. Website server jobs clean up temporary workspace files after delivery. API download links follow the configured retention period (15 minutes by default). URL-import checks and archive path safeguards apply only to the routes that use those features.`,
       ],
     },
     {
@@ -2517,8 +2522,8 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
           answer: `Convert Bytes uses ${engineLabel} to preserve structural integrity, character encoding, and crisp rendering. Opening the Options modal lets you tune lossless or high-DPI / high-bitrate settings whenever maximum precision is required.`,
         },
         {
-          question: `Is it safe to upload confidential ${from} files for ${to} conversion?`,
-          answer: `Yes. Every ${from} to ${to} job executes in an isolated temporary directory on our servers. Input files are purged right after processing and finished downloads are permanently deleted within 15 minutes.`,
+          question: `Can I use Convert Bytes for confidential ${from} files?`,
+          answer: `For highly sensitive files, use an offline tool you trust. Eligible conversions can run in your browser; if server processing is required, the site asks before uploading. Website server jobs clean up temporary files after delivery, while API download links follow the configured retention period (15 minutes by default). Convert Bytes has not undergone an external ISO 27001 audit and does not offer a commercial DPA or SLA.`,
         },
         {
           question: `Can I batch convert multiple ${from} files to ${to} at once?`,
@@ -2538,7 +2543,7 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
         },
         {
           question: `How are uploaded files protected and deleted?`,
-          answer: `Every job runs in an isolated temporary workspace directory with strict ZipSlip and SSRF checks, and files are automatically deleted within 15 minutes.`,
+          answer: `Eligible conversions may run in your browser. If server processing is needed, the site asks before upload and cleans up temporary website-job files after delivery. API download links follow the configured retention period (15 minutes by default). SSRF checks apply to URL-import routes, and archive path checks apply to archive extraction routes.`,
         },
       ];
 

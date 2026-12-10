@@ -128,7 +128,7 @@ test('checkEngineHealth reports status for all 6 core conversion engines across 
   assert.ok(engineIds.includes('archive'));
 });
 
-test('adsTracker records impressions and clicks, calculating CTR and estimated earnings', () => {
+test('adsTracker never invents ad revenue and reports tracking as disabled', () => {
   recordAdEvent('header', 'impression');
   recordAdEvent('header', 'impression');
   recordAdEvent('header', 'click');
@@ -137,6 +137,7 @@ test('adsTracker records impressions and clicks, calculating CTR and estimated e
   assert.ok(summary.totalImpressions >= 2);
   assert.ok(summary.totalClicks >= 1);
   assert.ok(summary.overallCtr > 0);
-  assert.equal(summary.trackingStatus, 'active');
+  assert.equal(summary.trackingStatus, 'disabled');
+  assert.equal(summary.estimatedEarningsUsd, null);
   assert.equal(summary.connectedAdSenseClient, 'ca-pub-test123');
 });

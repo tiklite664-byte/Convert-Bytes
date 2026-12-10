@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, ChevronRight, SlidersHorizontal } from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronRight, FileText, Image as ImageIcon, Music2, SlidersHorizontal, Video } from 'lucide-react';
 import { FORMAT_CATALOG } from '../data/formats';
 import {
   BLOG_POSTS,
@@ -47,35 +47,65 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
     return (
       <section
         aria-label="Popular Online File Converters"
-        className="bg-[#fafafa] dark:bg-[#141414] pt-3 sm:pt-4 pb-0 px-5 sm:px-8 border-b border-neutral-200/70 dark:border-white/[0.06]"
+        className="bg-gradient-to-b from-[#fafafa] to-white dark:from-[#141414] dark:to-[#101010] pt-8 sm:pt-10 pb-8 sm:pb-10 px-5 sm:px-8 border-b border-neutral-200/70 dark:border-white/[0.06]"
       >
-        <div className="max-w-[1140px] mx-auto pb-1">
-          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 mb-3">
-            <h2 className="font-display text-[19px] sm:text-[21px] font-bold text-neutral-900 dark:text-white tracking-tight">
-              Popular Online File Converters
-            </h2>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              Open a converter with the input and output formats already selected.
+        <div className="max-w-[1140px] mx-auto">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5 sm:mb-6">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#b5302d]/15 bg-[#b5302d]/[0.07] text-[#b5302d] dark:border-[#e05b57]/20 dark:bg-[#e05b57]/[0.1] dark:text-[#ee7772]">
+                <SlidersHorizontal className="size-[18px]" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#b5302d] dark:text-[#ee7772]">Browse by task</p>
+                <h2 className="font-display text-[21px] sm:text-[24px] font-bold text-neutral-900 dark:text-white tracking-tight">
+                  Popular Online File Converters
+                </h2>
+              </div>
+            </div>
+            <p className="max-w-[390px] text-[13px] text-neutral-500 dark:text-neutral-400 sm:text-right leading-relaxed">
+              Choose a tool to open its supported formats and options.
             </p>
           </div>
-          <nav aria-label="Popular conversion shortcuts" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          <nav aria-label="Popular conversion shortcuts" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             {FEATURED_SITELINKS.slice(0, 12).map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                onClick={(e) => handleLinkClick(e, item.href)}
-                className="group rounded-lg bg-white dark:bg-[#191919] border border-neutral-200/80 dark:border-white/[0.08] hover:border-[#b5302d]/70 px-4 py-3 transition-colors flex items-start justify-between gap-3"
-              >
-                <div className="min-w-0">
-                  <span className="block text-[13.5px] font-semibold text-neutral-900 dark:text-white group-hover:text-[#e05b57] transition-colors">
-                    {item.label}
-                  </span>
-                  <span className="mt-1 block text-[12px] text-neutral-500 dark:text-neutral-400 line-clamp-2 leading-snug">
-                    {item.summary}
-                  </span>
-                </div>
-                <ArrowRight className="w-3.5 h-3.5 text-neutral-400 group-hover:text-[#e05b57] shrink-0 mt-1 transition-colors" />
-              </a>
+              (() => {
+                const href = item.href.toLowerCase();
+                const isImage = /image|png|jpg|jpeg|webp|avif|jfif|tiff|svg/.test(href);
+                const isVideo = /video|mp4|mov|mkv|webm|compress-video/.test(href);
+                const isAudio = /audio|mp3|wav|flac|m4a|ogg|aac/.test(href);
+                const Icon = isImage ? ImageIcon : isVideo ? Video : isAudio ? Music2 : FileText;
+                const iconTone = isImage
+                  ? 'bg-sky-500/[0.09] text-sky-600 dark:bg-sky-400/[0.12] dark:text-sky-300'
+                  : isVideo
+                    ? 'bg-violet-500/[0.09] text-violet-600 dark:bg-violet-400/[0.12] dark:text-violet-300'
+                    : isAudio
+                      ? 'bg-emerald-500/[0.09] text-emerald-600 dark:bg-emerald-400/[0.12] dark:text-emerald-300'
+                      : 'bg-[#b5302d]/[0.08] text-[#b5302d] dark:bg-[#e05b57]/[0.12] dark:text-[#ee7772]';
+
+                return (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    onClick={(e) => handleLinkClick(e, item.href)}
+                    className="group flex min-h-[108px] items-start gap-3.5 rounded-2xl border border-neutral-200/80 bg-white/90 p-4 shadow-sm shadow-neutral-900/[0.025] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#b5302d]/35 hover:shadow-lg hover:shadow-[#b5302d]/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b5302d] dark:border-white/[0.08] dark:bg-[#191919] dark:shadow-black/10 dark:hover:border-[#e05b57]/45 dark:hover:shadow-[#b5302d]/[0.12] motion-reduce:transform-none motion-reduce:transition-none sm:p-[18px]"
+                  >
+                    <span className={`inline-flex size-10 shrink-0 items-center justify-center rounded-xl ${iconTone}`} aria-hidden="true">
+                      <Icon className="size-[19px]" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="block text-[13.5px] font-semibold text-neutral-900 transition-colors group-hover:text-[#b5302d] dark:text-white dark:group-hover:text-[#ee7772]">
+                          {item.label}
+                        </span>
+                        <ArrowRight className="size-4 shrink-0 text-neutral-400 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[#b5302d] dark:group-hover:text-[#ee7772] motion-reduce:transition-none" aria-hidden="true" />
+                      </span>
+                      <span className="mt-1.5 block text-[12px] text-neutral-500 dark:text-neutral-400 line-clamp-2 leading-relaxed">
+                        {item.summary}
+                      </span>
+                    </span>
+                  </a>
+                );
+              })()
             ))}
           </nav>
         </div>

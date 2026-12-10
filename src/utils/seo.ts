@@ -129,7 +129,7 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
     title: 'Convert Documents to PDF | Convert Bytes',
     h1: 'Convert Documents to PDF',
     description:
-      'Convert supported documents and images to PDF. This tool does not create or validate PDF/A archival conformance.',
+      'Convert supported documents and images to PDF online, then review the exported pages. This tool does not create or validate PDF/A archival conformance.',
     heroLead:
       'Choose PDF as the output format for supported document and image files. Review the exported pages before sharing.',
     defaultFrom: 'DOCX',
@@ -464,7 +464,7 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
     title: 'Interactive API Job Builder | Convert Bytes',
     h1: 'Interactive Job Builder',
     description:
-      'Build and review multi-task /api/v2/jobs JSON payloads, then submit a job to inspect the response.',
+      'Build a multi-task file-conversion API request, review its JSON payload, submit it to the Convert Bytes API, and inspect the response details.',
     heroLead:
       'Configure conversion formats, preview generated JSON requests, and execute real jobs live.',
     defaultFrom: 'DOCX',
@@ -1307,7 +1307,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       title: 'Convert Bytes PDF Converter — Free Online PDF Tools',
       h1: 'Convert Bytes PDF Converter',
       description:
-        'Convert PDF files to supported document and image formats. Available targets and options depend on the source file.',
+        'Convert PDF files to supported document and image formats. Available targets and options depend on the source file. Choose an output format to get started.',
       heroLead:
         'Choose a supported PDF conversion target and review available page or image settings before starting.',
     },
@@ -1451,8 +1451,6 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     }
   }
 
-  const isNonDirectBlogPair =
-    route.kind === 'blogPairArticle' && !isDirectPairConversion(route.from, route.to);
   const isNonSpecificPdfTool =
     route.kind === 'tool' && NON_INDEXABLE_TOOL_PATHS.has(route.tool.path);
 
@@ -1465,7 +1463,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
         route.page === 'verifyEmail')) ||
     (route.kind === 'pair' && route.directSupported === false) ||
     (route.kind === 'format' && route.entry.targets.length === 0) ||
-    isNonDirectBlogPair ||
+    route.kind === 'blogPairArticle' ||
     isNonSpecificPdfTool ||
     (route.kind === 'home' && (Boolean(route.isFallback) || Boolean(route.searchQuery)));
 
@@ -1479,7 +1477,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       ? 'noindex, nofollow'
       : (route.kind === 'pair' && route.directSupported === false) ||
           (route.kind === 'format' && route.entry.targets.length === 0) ||
-          isNonDirectBlogPair ||
+          route.kind === 'blogPairArticle' ||
           isNonSpecificPdfTool ||
           (route.kind === 'home' && (Boolean(route.isFallback) || Boolean(route.searchQuery)))
         ? 'noindex, follow'
@@ -2494,16 +2492,6 @@ export function buildRssFeedXml(origin: string): string {
       category: post.category,
       imageUrl: `${cleanOrigin}${post.imageUrl}`,
     })),
-    ...getAllPairBlogEntries()
-      .slice(0, 25)
-      .map((entry) => ({
-        title: entry.title,
-        link: `${cleanOrigin}${entry.href}`,
-        description: entry.summary,
-        pubDate: 'Mon, 23 Nov 2026 12:00:00 GMT',
-        category: `${entry.category} Guides`,
-        imageUrl: `${cleanOrigin}${entry.imageUrl}`,
-      })),
     {
       title: `Convert Bytes — Free Online File Converter (${summary.uniqueFormatsCount} Unique Formats)`,
       link: `${cleanOrigin}/`,
@@ -2725,15 +2713,6 @@ export function buildSitemapXml(
     urls.push({
       loc: `${cleanOrigin}/blog/${post.id}`,
       priority: '0.85',
-      changefreq: 'monthly',
-      lastmod: resolvedLastmod,
-    });
-  }
-
-  for (const pairArticle of getAllPairBlogEntries()) {
-    urls.push({
-      loc: `${cleanOrigin}${pairArticle.href}`,
-      priority: '0.75',
       changefreq: 'monthly',
       lastmod: resolvedLastmod,
     });
