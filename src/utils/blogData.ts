@@ -1463,10 +1463,17 @@ function getOptimizationTips(from: string, to: string): string[] {
       `Batch-queue multiple ${from} files together so you can export everything cleanly inside a single download bundle.`,
     ];
   }
+  if (to === 'TXT' || to === 'MD') {
+    return [
+      `Plain-text ${to} output keeps readable characters, but it does not preserve page layout, fonts, images, or rich document styling from ${from}.`,
+      `Check line breaks, paragraph order, and character encoding in the exported ${to} file, especially when the source contains tables or non-Latin text.`,
+      `If you need the original visual layout, choose a fixed-layout format such as PDF where that conversion is supported, and compare the result with the source.`,
+    ];
+  }
   return [
-    `Select 150 DPI or 300 DPI inside Options when converting ${from} to fixed-layout ${to} documents intended for print or legal review.`,
+    `Review page layout, fonts, tables, and pagination after converting ${from} to ${to}; rendering can vary with the source structure and available fonts.`,
     `Keep original source filenames descriptive—clean titles make multi-file batch exports and team handoffs much easier to audit.`,
-    `Review the browser preview modal immediately after converting ${from} to ${to} to verify pagination, headings, and character encoding before downloading.`,
+    `Compare the exported ${to} file with the source before sharing, particularly when headings, tables, or special characters matter.`,
   ];
 }
 
@@ -1936,9 +1943,9 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: '6 min read',
     category: 'Image Comparisons',
     categoryId: 'images',
-    title: 'PNG to WEBP: How Next-Gen Compression Cuts Image Weight by 85% While Preserving Transparency',
+    title: 'PNG to WEBP: How to Compare File Size, Image Quality, and Transparency',
     summary:
-      'Discover how Google’s WebP image format outperforms legacy PNG and JPEG files, improving Core Web Vitals and Google search rankings.',
+      'Learn when converting PNG images to WebP can reduce file size, what may change with lossy quality settings, and how to verify transparency and visual results.',
     imageUrl: '/blog-cover/png-to-webp-web-performance.png',
     imageAlt: 'PNG vs WEBP file size reduction and Core Web Vitals comparison cover',
     keywords: [
@@ -1949,41 +1956,41 @@ export const BLOG_POSTS: BlogPost[] = [
       'webp converter online',
     ],
     intro:
-      'Oversized PNG hero banners and product cutouts are one of the fastest ways to drag down Largest Contentful Paint (LCP) and frustrate mobile visitors. Converting PNG assets to WebP keeps full alpha transparency intact while cutting byte size dramatically.',
+      'Large image files can add to page payload, but the result of converting PNG to WebP depends on image content, dimensions, encoder settings, and whether lossy or lossless output is used. Check transparency and visual quality in the exported file before replacing the original.',
     paragraphs: [
-      'Page speed is a primary ranking signal in Google algorithms. Heavy PNG screenshots and illustrations often inflate page payloads past multiple megabytes. Converting PNG images to WebP format shrinks file size by up to 85% while preserving alpha-channel transparency.',
-      'WebP images load faster on mobile devices, reducing bounce rates and accelerating Largest Contentful Paint (LCP) metrics for superior SEO performance.',
-      'Optimize e-commerce product catalogs and blog assets instantly with our high-speed libvips transcoding engine.',
+      'WebP supports both lossy and lossless encoding and can represent transparency. Whether a particular WebP file is smaller than its PNG source depends on the image and conversion settings; there is no guaranteed percentage reduction.',
+      'A smaller image can reduce transferred bytes when it is actually served to visitors, but converting an image alone does not guarantee a Core Web Vitals improvement or a higher Google ranking. Image dimensions, responsive delivery, caching, and the rest of the page also matter.',
+      'Use the converter to create a candidate output, then compare its dimensions, file size, transparency, and appearance with the original before publishing it.',
     ],
     sections: [
       {
-        heading: 'How WebP Beats PNG on Both Lossless and Lossy Payloads',
+        heading: 'Compare WebP Lossy and Lossless Output',
         paragraphs: [
-          'Traditional PNG relies solely on 1990s-era DEFLATE compression without perceptual quantization. WebP introduces spatial prediction (VP8/VP8L) alongside an alpha mask channel, letting you keep razor-sharp transparent edges at a fraction of the byte cost.',
-          'Even in strict lossless mode, WebP typically shrinks transparent PNGs by 25%–30%; with quality tuned around 82–90, reductions of 70%–85% are routine without noticeable visual degradation.',
+          'Lossless WebP aims to retain decoded pixel values, while lossy WebP may discard image detail to reduce size. The size and appearance tradeoff varies by image, dimensions, encoder, and settings.',
+          'Do not assume a fixed reduction or that a quality value will look the same across images. Compare the actual output at its intended display size and retain the PNG when exact source pixels or editing compatibility are important.',
         ],
       },
       {
-        heading: 'Real-World Core Web Vitals Impact',
+        heading: 'What Image Conversion Can and Cannot Do for Page Speed',
         paragraphs: [
-          'Replacing a 1.4 MB PNG hero illustration with a 140 KB WebP file immediately cuts cellular load latency, eliminates Lighthouse "Serve images in next-gen formats" warnings, and boosts both organic SEO and conversion rates.',
+          'If a WebP output is smaller and your page serves it instead of the larger original, it can reduce the bytes transferred for that image. Measure the page after deployment: layout, responsive image selection, caching, network conditions, and other resources affect loading metrics. Conversion by itself does not promise a ranking or conversion-rate increase.',
         ],
       },
     ],
     comparisonRows: [
       { label: 'Compression Engine', fromValue: 'Lossless DEFLATE only', toValue: 'VP8 / VP8L lossy & lossless compression' },
       { label: 'Alpha Transparency', fromValue: 'Full 8-bit alpha channel', toValue: 'Full 8-bit alpha channel preserved' },
-      { label: 'Typical File Weight', fromValue: 'Heavy (500 KB – 3 MB+ for hero graphics)', toValue: 'Up to 85% lighter at matched clarity' },
+      { label: 'Typical File Weight', fromValue: 'Varies with dimensions, content, and encoder', toValue: 'Varies with dimensions, content, encoder, and quality settings' },
       { label: 'Best Used For', fromValue: 'Master editing assets & raw screenshots', toValue: 'Production websites, blogs & e-commerce' },
     ],
     faqs: [
       {
         question: 'Does converting PNG to WEBP keep transparent backgrounds?',
-        answer: 'Yes. Both Sharp and libvips preserve the full 8-bit alpha channel cleanly when transcoding PNG to WEBP.',
+        answer: 'WebP supports transparency, but the exact conversion path and settings determine the output. Open the converted file and check its background before replacing the PNG.',
       },
       {
         question: 'What quality setting works best for PNG to WEBP?',
-        answer: 'Quality 82–90 delivers near-lossless sharpness with massive payload savings; choose quality 100 for ultra-strict UI pixel accuracy.',
+        answer: 'There is no single best value for every image. Start with the available default, compare the output visually at its intended size, and keep the PNG if exact pixel preservation is required.',
       },
     ],
     relatedPairs: [
@@ -2404,7 +2411,6 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
 
   const fromProfile = getProfile(from, categoryId);
   const toProfile = getProfile(to, toEntry?.category || categoryId);
-  const engineLabel = fromEntry?.engine || 'Convert Bytes Self-Contained Engine';
   const pipelineParagraph = directPair
     ? getEnginePipelineExplanation(from, to, fromEntry?.engine)
     : `Direct codec conversion from ${from} to ${to} is not active in this self-contained workspace.${
@@ -2413,6 +2419,15 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
           : ` Review the ${from} Converter Hub to see actively supported direct targets or bundle ${from} assets into ZIP, TAR, or TGZ archives.`
       }`;
   const tips = getOptimizationTips(from, to);
+  const optionGroup = getOptionGroupForTarget(from, to);
+  const optionGuidance: Record<typeof optionGroup, string> = {
+    image: 'image quality, dimensions, and transparency where available',
+    video: 'video codec, resolution, frame rate, and compression where available',
+    audio: 'audio codec, channels, sample rate, and bitrate where available',
+    document: 'document layout and page settings where available',
+    archive: 'archive format and file selection where available',
+    spreadsheet: 'spreadsheet structure and output settings where available',
+  };
   const relatedPairs = getRelatedLinksForPair(from, to, categoryId);
 
   const title = directPair
@@ -2426,13 +2441,13 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
 
   const workflowSection: BlogSection = directPair
     ? {
-        heading: `3. Step-by-Step: How to Convert ${from} to ${to} Without Quality Loss`,
+        heading: `3. Step-by-Step: How to Convert ${from} to ${to} and Check the Result`,
         paragraphs: [
           `The public converter does not require an account for basic use. Processing location and available options depend on the format pair. Review the upload prompt if server processing is needed, and check the output before relying on it:`,
         ],
         bullets: [
           `Step 1 — Select Your ${from} File: Add a supported ${from} file or use a public URL when that import method is available. File-size limits depend on the processing route and deployment.`,
-          `Step 2 — Tune ${to} Options: Click the wrench Options icon before starting to adjust target parameters (quality, DPI, resolution, video codec, audio bitrate, or page sizing).`,
+          `Step 2 — Review ${to} Options: If options are available, choose settings relevant to this conversion, such as ${optionGuidance[optionGroup]}. Do not assume every setting is supported for every pair.`,
           `Step 3 — Process, Preview & Download: Start the conversion, approve a server upload if requested, inspect the output when preview is available, and download the result.`,
         ],
       }
@@ -2507,6 +2522,18 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
     { label: 'Best Used For', fromValue: fromProfile.bestFor, toValue: toProfile.bestFor },
   ];
 
+  const outputCaveat = to === 'TXT'
+    ? `TXT is plain text, so the conversion can retain readable text but not rich formatting, embedded images, or the original page layout. Check paragraph order, line breaks, and character encoding in the output.`
+    : optionGroup === 'image'
+      ? `The result depends on the source, target format, conversion route, and selected settings. Lossy image targets can discard detail; check dimensions, transparency, and appearance, then keep the original if exact pixels or metadata matter.`
+      : optionGroup === 'video'
+        ? `The result depends on source codecs and selected output settings. Re-encoding may change visual detail, audio, frame rate, or metadata; inspect playback and file properties before replacing the source.`
+        : optionGroup === 'audio'
+          ? `The result depends on source and target codecs and selected settings. Lossy re-encoding can discard audio detail and cannot restore information missing from the source; listen to the output before replacing it.`
+          : optionGroup === 'spreadsheet'
+            ? `The result depends on the source structure and target format. Plain tabular formats may not retain formulas, formatting, charts, or multiple sheets; inspect values and worksheet coverage.`
+            : `The result depends on the source structure, target format, and conversion route. Formatting, fonts, tables, metadata, or pagination may change; compare the output with the source before relying on it.`;
+
   const faqs: BlogFaqItem[] = directPair
     ? [
         {
@@ -2519,7 +2546,7 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
         },
         {
           question: `Will converting ${from} to ${to} reduce quality or alter my formatting?`,
-          answer: `Convert Bytes uses ${engineLabel} to preserve structural integrity, character encoding, and crisp rendering. Opening the Options modal lets you tune lossless or high-DPI / high-bitrate settings whenever maximum precision is required.`,
+          answer: outputCaveat,
         },
         {
           question: `Can I use Convert Bytes for confidential ${from} files?`,

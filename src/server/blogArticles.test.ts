@@ -57,6 +57,35 @@ test('buildPairBlogArticle and curated BLOG_POSTS produce long-form structured S
   assert.equal(pairArticle.comparisonRows.length, 8);
   assert.equal(pairArticle.faqs.length, 5);
 
+  const abwToTxt = buildPairBlogArticle('ABW', 'TXT');
+  const abwToTxtContent = [
+    abwToTxt.intro,
+    ...abwToTxt.sections.flatMap((section) => [...section.paragraphs, ...(section.bullets || [])]),
+    ...abwToTxt.faqs.map((faq) => `${faq.question} ${faq.answer}`),
+  ].join(' ');
+  assert.match(abwToTxtContent, /plain text/i);
+  assert.match(abwToTxtContent, /line breaks|page layout|formatting/i);
+  assert.doesNotMatch(abwToTxtContent, /\bDPI\b|\bbitrate\b|video codec/i);
+
+  const avifToJpg = buildPairBlogArticle('AVIF', 'JPG');
+  const avifFaq = avifToJpg.faqs.map((faq) => `${faq.question} ${faq.answer}`).join(' ');
+  assert.match(avifFaq, /lossy image targets/i);
+  assert.doesNotMatch(avifFaq, /bitrate|audio|video codec/i);
+
+  const pngToWebp = BLOG_POSTS.find((post) => post.id === 'png-to-webp-web-performance');
+  assert.ok(pngToWebp);
+  const pngToWebpCopy = [
+    pngToWebp.title,
+    pngToWebp.summary,
+    pngToWebp.intro,
+    ...pngToWebp.paragraphs,
+    ...pngToWebp.sections.flatMap((section) => section.paragraphs),
+    ...pngToWebp.comparisonRows.map((row) => `${row.fromValue} ${row.toValue}`),
+    ...pngToWebp.faqs.map((faq) => `${faq.question} ${faq.answer}`),
+  ].join(' ');
+  assert.doesNotMatch(pngToWebpCopy, /85%|25%[–-]30%|70%[–-]85%|boosts? (organic )?SEO|improves? Google rankings/i);
+  assert.match(pngToWebpCopy, /depends on|does not guarantee/i);
+
   const wordCount = [
     pairArticle.intro,
     ...pairArticle.sections.flatMap((s) => [...s.paragraphs, ...(s.bullets || [])]),
