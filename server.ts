@@ -1831,6 +1831,10 @@ export async function createApp(): Promise<express.Express> {
     return res.json({
       stats,
       settings,
+      uploadLimits: {
+        configuredMaxMb: settings.maxUploadMb,
+        websiteDirectUploadMaxMb: getServerUploadMaxMb(),
+      },
       catalog,
       topPairs: [],
       uptimeSeconds: Math.round(process.uptime()),

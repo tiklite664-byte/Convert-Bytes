@@ -177,6 +177,10 @@ interface AdminOverviewResponse {
     updatedAt: string;
   };
   settings: AdminPlatformSettings;
+  uploadLimits?: {
+    configuredMaxMb: number;
+    websiteDirectUploadMaxMb: number;
+  };
   catalog: {
     totalCatalogedFormats: number;
     uniqueFormatsCount: number;
@@ -2023,7 +2027,7 @@ export function AdminDashboard({
                         <div>
                           <h2 className="text-base font-bold text-white">Engine Health & Formats</h2>
                           <p className="text-xs text-neutral-400 mt-0.5">
-                            Live status of backend conversion engines ({overview?.engineHealth?.totalSupportedFormats || 99} formats)
+                            Latest live probe of backend engines ({overview?.engineHealth?.totalSupportedFormats || 99} formats); this is a point-in-time check, not uptime history.
                           </p>
                         </div>
                         <span
@@ -2824,7 +2828,7 @@ export function AdminDashboard({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label htmlFor="settings-upload" className="block text-xs font-semibold text-neutral-300 mb-1.5">
-                        Max Upload Limit (MB)
+                        Configured URL Import / Self-Hosted Limit (MB)
                       </label>
                       <input
                         id="settings-upload"
@@ -2835,7 +2839,9 @@ export function AdminDashboard({
                         onChange={(e) => setMaxUploadMb(Number(e.target.value))}
                         className="w-full px-3.5 py-2.5 rounded-lg bg-[#121212] border border-white/15 text-sm font-mono text-white outline-none focus:border-[#b5302d]"
                       />
-                      <p className="text-[11px] text-neutral-500 mt-1">Configured limit for URL imports and self-hosted uploads (1–500 MB). Managed deployments may enforce a lower request-size cap; the website displays the applicable upload limit before consent.</p>
+                      <p className="text-[11px] text-neutral-500 mt-1">
+                        URL import and self-hosted limit (1–500 MB). Current direct upload limit on this deployment: <strong className="text-neutral-300">{overview?.uploadLimits?.websiteDirectUploadMaxMb ?? 'checking…'} MB</strong>. The direct upload uses the lower deployment cap; the public converter shows it before asking for upload consent.
+                      </p>
                     </div>
 
                     <div>
