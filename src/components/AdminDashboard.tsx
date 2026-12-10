@@ -1587,20 +1587,29 @@ export function AdminDashboard({
 
                 {/* SUMMARY CARDS ROW (6 cards in 3x2 balanced grid) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {/* Total Conversions */}
+                  {/* Conversion event history */}
                   <div className="bg-[#181818] border border-white/[0.08] rounded-xl p-5 shadow-xs flex flex-col justify-between">
                     <div className="flex items-center justify-between text-neutral-400">
-                      <span className="text-xs font-medium">Total Conversions</span>
+                      <span className="text-xs font-medium">Logged Conversion Events</span>
                       <div className="p-2 rounded-lg bg-blue-500/10 text-blue-400">
                         <Layers className="w-4 h-4" />
                       </div>
                     </div>
                     <div className="mt-3">
                       <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-white">
-                        {dateRangeData.totalConversions.toLocaleString()}
+                        {overview?.analyticsAvailability?.conversionEventHistory === 'not-collected'
+                          ? 'Not collected'
+                          : dateRangeData.totalConversions.toLocaleString()}
                       </div>
                       <div className="mt-2 text-[11px] font-mono flex items-center gap-1.5">
-                        {dateRangeData.totalChange ? (
+                        {overview?.analyticsAvailability?.conversionEventHistory === 'not-collected' ? (
+                          <div className="text-neutral-500 leading-relaxed">
+                            <div>Detailed event history is disabled to avoid storing conversion activity.</div>
+                            <div className="mt-1">
+                              Temporary counter: {(overview?.stats.filesConverted || 0).toLocaleString()} successful · {formatBytes(overview?.stats.bytesProcessed || 0)} processed; may reset on Vercel.
+                            </div>
+                          </div>
+                        ) : dateRangeData.totalChange ? (
                           <>
                             <span
                               className={`inline-flex items-center gap-0.5 font-semibold ${
@@ -1617,10 +1626,6 @@ export function AdminDashboard({
                             </span>
                             <span className="text-neutral-500">vs prior period</span>
                           </>
-                        ) : dateRangeData.totalConversions === 0 && (overview?.stats.filesConverted || 0) > 0 ? (
-                          <span className="text-neutral-500">
-                            Current counter: {(overview?.stats.filesConverted || 0).toLocaleString()} conversions (may reset on Vercel)
-                          </span>
                         ) : (
                           <>
                             <span className="text-neutral-500">No prior period data</span>
