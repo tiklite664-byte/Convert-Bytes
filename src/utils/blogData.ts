@@ -290,7 +290,7 @@ const FORMAT_PROFILES: Record<string, Partial<FormatProfile>> = {
   JPG: {
     compression: 'Lossy DCT photographic compression (8-bit RGB)',
     fidelity: 'Smooth photographic gradients with tunable 1–100 quality control',
-    fileSize: 'Compact (typically 5x–10x smaller than PNG for real-world photos)',
+    fileSize: 'Often compact for photographs; the result depends on image content, dimensions, and quality settings',
     transparencyOrEditing: 'Opaque canvas (no alpha channel; flattens transparent backgrounds)',
     metadata: 'Full EXIF camera settings, GPS, orientation, and IPTC tags',
     browserSupport: 'Broad support across browsers, cameras, printers, and upload portals',
@@ -311,19 +311,19 @@ const FORMAT_PROFILES: Record<string, Partial<FormatProfile>> = {
   },
   WEBP: {
     compression: 'Modern VP8/VP8L (both lossy and lossless + alpha)',
-    fidelity: '25%–35% smaller than JPG/PNG at equivalent visual SSIM quality',
-    fileSize: 'Ultra-lean for Core Web Vitals and fast mobile page loads',
+    fidelity: 'Supports lossy and lossless encoding; visual results and output size depend on the source and settings',
+    fileSize: 'Can be smaller than a comparable JPG or PNG, but the result varies by image and encoder settings',
     transparencyOrEditing: 'Supports full 8-bit alpha transparency and animation',
     metadata: 'EXIF, XMP, and ICC color profiles',
     browserSupport: 'Supported across Chrome, Safari, Firefox, Edge, iOS, and Android',
-    strength: 'Dramatically improves Largest Contentful Paint (LCP) and SEO scores',
+    strength: 'Useful for web delivery when the target browsers and platforms support WebP',
     limitation: 'Some older desktop apps or strict upload forms still ask for JPG/PNG',
     bestFor: 'Modern websites, e-commerce catalogs, blog graphics, and Core Web Vitals',
   },
   AVIF: {
     compression: 'Next-gen AV1 intra-frame compression (high dynamic efficiency)',
-    fidelity: 'Up to 50% smaller than JPEG with superior gradient smoothness',
-    fileSize: 'Smallest raster payload among modern web image codecs',
+    fidelity: 'Can achieve smaller files than JPEG at similar visual quality in some workflows; results vary by image and encoder',
+    fileSize: 'Often efficient for web images, though output size depends on content, encoder, and quality settings',
     transparencyOrEditing: 'Supports 8/10/12-bit color and full alpha transparency',
     metadata: 'EXIF, XMP, and CICP color space tags',
     browserSupport: 'Supported in modern Chrome, Firefox, Safari, and Edge',
@@ -2437,7 +2437,7 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
     ? `Learn the key differences between ${from} (${fromName}) and ${to} (${toName}), when to convert ${from} to ${to}, and how to optimize quality, file size, and compatibility free online.`
     : `Compare ${from} (${fromName}) vs ${to} (${toName}), check workspace codec support, and explore safe archive packaging or compatible export formats.`;
 
-  const intro = `Choosing between ${from} (${fromName}) and ${to} (${toName}) comes down to a practical tradeoff between where a file came from and where it needs to work next. While ${from} excels at ${lowerFirst(fromProfile.bestFor)}, workflows across modern browsers, team handoffs, or downstream software frequently require ${to} for ${lowerFirst(toProfile.bestFor)}.`;
+  const intro = `${from} (${fromName}) is commonly used for ${lowerFirst(fromProfile.bestFor)}. Convert it to ${to} (${toName}) when the receiving app or workflow needs ${lowerFirst(toProfile.bestFor)}. Compare the actual output with the source because fidelity, file size, metadata, and compatibility depend on the formats and conversion settings.`;
 
   const workflowSection: BlogSection = directPair
     ? {
@@ -2479,9 +2479,9 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
         `Keep your original ${from} asset whenever ${lowerFirst(fromProfile.bestFor)} remains your priority. Target ${to} whenever downstream software or ${lowerFirst(toProfile.browserSupport)} specifically demands ${to} payloads.`,
       ],
       bullets: [
-        `Publishing & Delivery: Match ${to} compatibility for clients, browsers, and mobile feeds without desktop viewer barriers.`,
-        `Cross-Platform Editing & Pipelines: Feed clean ${to} structures into downstream editors, CMS portals, ETL jobs, or cloud storage.`,
-        `Predictable File Footprint: Target ${lowerFirst(toProfile.fileSize)} storage budgets without sacrificing essential fidelity or metadata.`,
+        `Publishing & Delivery: Choose ${to} when the destination app or service requests it or handles it more reliably.`,
+        `Editing & Pipelines: Check whether the next editor or workflow needs ${to} and which features it supports.`,
+        `File Size and Fidelity: Compare the actual ${to} output with the source; sizes and retained details vary with the file and settings.`,
       ],
     },
     workflowSection,
@@ -2593,7 +2593,7 @@ export function buildPairBlogArticle(fromRaw: string, toRaw: string): FullBlogAr
     slug,
     from,
     to,
-    date: 'November 23, 2026',
+    date: '',
     readTime: directPair ? '6 min read' : '5 min read',
     category: `${category} Guide`,
     categoryId,
