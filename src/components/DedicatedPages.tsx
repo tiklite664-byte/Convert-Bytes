@@ -501,7 +501,14 @@ function BlogArticleView({
   article: FullBlogArticle;
   onNavigate: (path: string) => void;
 }) {
-  const isDirectPair = Boolean(article.from && article.to);
+  const hasPairFormats = Boolean(article.from && article.to);
+  const isGeneratedPairGuide = hasPairFormats && !article.date;
+  const pairToolHref = hasPairFormats
+    ? `/${article.from?.toLowerCase()}-to-${article.to?.toLowerCase()}`
+    : '';
+  const hasPairTool = hasPairFormats && article.ctaHref === pairToolHref;
+  const pairTakeaway = article.faqs.find((faq) => faq.question.startsWith('Will converting'))?.answer
+    || article.faqs[0]?.answer;
 
   return (
     <div className="bg-[#fafafa] dark:bg-[#121212] min-h-[80vh] py-8 sm:py-14 px-4 sm:px-8">
@@ -534,7 +541,7 @@ function BlogArticleView({
           </a>
           <span aria-hidden="true" className="text-neutral-300 dark:text-neutral-700">/</span>
           <span className="text-neutral-900 dark:text-neutral-200 font-medium truncate max-w-[280px] sm:max-w-[420px]">
-            {isDirectPair ? `${article.from} to ${article.to} Guide` : article.title}
+            {hasPairFormats ? `${article.from} to ${article.to} Guide` : article.title}
           </span>
         </nav>
 
@@ -551,16 +558,20 @@ function BlogArticleView({
                 {getCategoryIcon(article.categoryId)}
                 <span>{article.category}</span>
               </span>
-              <span className="inline-flex items-center gap-1 tabular-nums">
-                <Clock className="w-3.5 h-3.5 text-neutral-400" />
-                <span>{article.readTime}</span>
-              </span>
-              <span aria-hidden="true" className="text-neutral-300 dark:text-neutral-700">·</span>
-              <span className="inline-flex items-center gap-1 tabular-nums">
-                <Calendar className="w-3.5 h-3.5 text-neutral-400" />
-                <span>{article.date}</span>
-              </span>
-              <span aria-hidden="true" className="text-neutral-300 dark:text-neutral-700">·</span>
+              {!isGeneratedPairGuide && (
+                <>
+                  <span className="inline-flex items-center gap-1 tabular-nums">
+                    <Clock className="w-3.5 h-3.5 text-neutral-400" />
+                    <span>{article.readTime}</span>
+                  </span>
+                  <span aria-hidden="true" className="text-neutral-300 dark:text-neutral-700">·</span>
+                  <span className="inline-flex items-center gap-1 tabular-nums">
+                    <Calendar className="w-3.5 h-3.5 text-neutral-400" />
+                    <span>{article.date}</span>
+                  </span>
+                  <span aria-hidden="true" className="text-neutral-300 dark:text-neutral-700">·</span>
+                </>
+              )}
               <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>Guide</span>
@@ -585,10 +596,10 @@ function BlogArticleView({
                 </div>
                 <div>
                   <span className="font-semibold text-neutral-900 dark:text-white">
-                    Convert Bytes Editorial Team
+                    {isGeneratedPairGuide ? 'Convert Bytes Format Reference' : 'Convert Bytes Editorial Team'}
                   </span>
                   <span className="block text-[11px] text-neutral-400">
-                    Practical format and service guides
+                    {isGeneratedPairGuide ? 'Format-specific compatibility notes' : 'Practical format and service guides'}
                   </span>
                 </div>
               </div>
@@ -611,8 +622,8 @@ function BlogArticleView({
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <span>
-                  {isDirectPair
-                    ? `Converting from ${article.from} to ${article.to} preserves core content structures while adapting to target container requirements.`
+                  {hasPairFormats
+                    ? pairTakeaway || 'Check whether this exact format pair is supported before choosing a conversion workflow.'
                     : 'Choose a service based on the exact format pair, file size, processing mode, and workflow you need.'}
                 </span>
               </li>
@@ -649,12 +660,12 @@ function BlogArticleView({
                   id="comparison-heading"
                   className="font-display text-[21px] sm:text-[24px] font-bold text-neutral-900 dark:text-white tracking-tight"
                 >
-                  {isDirectPair
+                  {hasPairFormats
                     ? `${article.from} vs ${article.to}: Technical Comparison`
                     : 'Technical Comparison Matrix'}
                 </h2>
                 <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">
-                  Direct benchmark specifications comparing container structures, codecs, and portability attributes.
+                  This table summarizes format details rather than measured conversion benchmarks. Actual output varies with the source file and conversion settings.
                 </p>
               </div>
 
@@ -769,24 +780,24 @@ function BlogArticleView({
 
           {/* Interactive Conversion Action Card */}
           <section
-            aria-label={isDirectPair ? 'Direct Conversion Tool' : 'Explore Convert Bytes'}
+            aria-label={hasPairTool ? 'Conversion Tool' : 'Explore Convert Bytes'}
             className="rounded-2xl border border-[#b5302d]/30 bg-gradient-to-br from-neutral-900 to-neutral-950 text-white p-6 sm:p-8 space-y-4 shadow-md"
           >
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-1.5 max-w-[540px]">
                 <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#fca5a5]">
                   <Zap className="w-3.5 h-3.5" />
-                  <span>{isDirectPair ? 'Ready to convert this format?' : 'Looking for a converter?'}</span>
+                  <span>{hasPairTool ? 'Ready to convert this format?' : 'Looking for a supported conversion?'}</span>
                 </div>
                 <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-                  {article.from && article.to
+                  {hasPairTool
                     ? `Convert ${article.from} to ${article.to} Online`
                     : article.ctaLabel}
                 </h2>
                 <p className="text-sm text-neutral-300 leading-relaxed">
-                  {isDirectPair
+                  {hasPairTool
                     ? 'Eligible local conversions stay in your browser. If server processing is needed, the site asks before upload; check the current size limit shown for your conversion.'
-                    : 'Browse the available format converters and check the processing mode and limits for the exact file conversion you need.'}
+                    : 'This exact pair does not have a dedicated conversion route. Browse the source format hub to check currently supported targets and processing limits.'}
                 </p>
               </div>
 
