@@ -1248,9 +1248,9 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       title: 'WEBP to PNG Converter Online Free | Convert Bytes',
       h1: 'WEBP to PNG Converter',
       description:
-        'Convert WEBP images to lossless transparent PNG online free. Preserve alpha channels, resize dimensions, or rotate images fast with libvips.',
+        'Convert WEBP images to PNG online in your browser. Keep transparency when it is present in the source, resize the image, and download a PNG for editors that need it.',
       heroLead:
-        'Convert WEBP to PNG online with full alpha-channel transparency preserved — crisp lossless output powered by Sharp and libvips.',
+        'Convert WEBP images to PNG for editors and apps that need PNG files. PNG encodes the decoded pixels losslessly, but it cannot restore detail already lost in a lossy WEBP source.',
     },
     'PNG->WEBP': {
       title: 'PNG to WEBP Converter Online Free | Convert Bytes',
@@ -1280,9 +1280,9 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       title: 'JFIF to JPG Converter Online Free | Convert Bytes',
       h1: 'JFIF to JPG Converter',
       description:
-        'Convert JFIF image files to standard JPG photos online free. Tune quality (1–100), resize dimensions, and strip EXIF metadata fast with Sharp & libvips.',
+        'Convert JFIF images to widely compatible JPG files in your browser. Adjust image quality or dimensions, and check whether changing the file extension is enough for your app.',
       heroLead:
-        'Convert JFIF images to JPG using available image options. Review the output to confirm quality and metadata handling.',
+        'JFIF is commonly used for JPEG image files. If an app only rejects the .jfif filename, changing it to .jpg may be enough; re-encoding can reduce image quality, so keep the original.',
     },
   };
 
@@ -1579,6 +1579,15 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       'PNG->JPG': [
         { question: 'Does PNG to JPG keep transparency?', answer: 'No. JPG has no alpha channel. Transparent areas are flattened onto a white background during conversion.' },
         { question: 'Can I adjust JPG quality?', answer: 'Yes. Set the JPEG quality in the output options. Lower quality can reduce file size but may add visible compression artifacts.' },
+      ],
+      'WEBP->PNG': [
+        { question: 'Will WEBP to PNG make a lossy image lossless?', answer: 'PNG stores the decoded pixels without further lossy compression, but it cannot restore detail that was already lost when the WEBP was created.' },
+        { question: 'Does the PNG keep WEBP transparency?', answer: 'PNG supports transparency. Transparent pixels are kept when the source WEBP contains an alpha channel and the browser can decode it.' },
+        { question: 'Why is the PNG file larger than the WEBP?', answer: 'WEBP often compresses images more efficiently. A PNG can be much larger, especially for photographs.' },
+      ],
+      'JFIF->JPG': [
+        { question: 'Is a JFIF file already a JPEG image?', answer: 'Usually, JFIF is a common interchange format for JPEG image data. If an app only rejects the .jfif extension, renaming the file to .jpg may be enough.' },
+        { question: 'Can converting JFIF to JPG reduce image quality?', answer: 'It can if the image is re-encoded with lossy JPEG compression. Keep the original and choose a high quality setting when visual detail matters.' },
       ],
       'MKV->MP4': [
         { question: 'Which codecs are used for MKV to MP4?', answer: 'The MP4 output uses H.264 video and AAC audio by default for broad playback support.' },
@@ -1934,15 +1943,19 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       articleSection: fullArticle.category,
       wordCount,
       inLanguage: 'en',
-      datePublished: parseBlogDateToIso(fullArticle.date),
-      dateModified: parseBlogDateToIso(fullArticle.date),
+      ...(route.kind === 'blogArticle' && fullArticle.date
+        ? {
+            datePublished: parseBlogDateToIso(fullArticle.date),
+            dateModified: parseBlogDateToIso(fullArticle.date),
+          }
+        : {}),
       mainEntityOfPage: {
         '@type': 'WebPage',
         '@id': canonicalUrl,
       },
       author: {
         '@type': 'Organization',
-        name: 'Convert Bytes Editorial',
+        name: route.kind === 'blogPairArticle' ? 'Convert Bytes Format Reference' : 'Convert Bytes Editorial',
         url: `${cleanOrigin}/about`,
       },
       publisher: {
@@ -2075,6 +2088,9 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
       route.kind === 'blogArticle'
         ? resolveBlogArticleBySlug(route.article.id) || route.article
         : buildPairBlogArticle(route.from, route.to);
+    const articleMeta = route.kind === 'blogArticle'
+      ? [article.date, article.category, article.readTime].filter(Boolean).join(' · ')
+      : '';
 
     const sectionsHtml = article.sections
       .map((sec) => {
@@ -2116,7 +2132,7 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
       `<header style="margin-bottom:24px;border-bottom:1px solid #262626;padding-bottom:14px"><a href="/" style="color:#ffffff;font-weight:700;text-decoration:none;font-size:18px">Convert Bytes</a> · <a href="/blog" style="color:#e05b57;text-decoration:none">Blog</a></header>`,
       `<main>`,
       `<article>`,
-      `<p style="font-size:13px;color:#a3a3a3">${escapeHtmlText(article.date)} · ${escapeHtmlText(article.category)} · ${escapeHtmlText(article.readTime)}</p>`,
+      articleMeta ? `<p style="font-size:13px;color:#a3a3a3">${escapeHtmlText(articleMeta)}</p>` : '',
       `<h1>${escapeHtmlText(article.title)}</h1>`,
       `<p>${escapeHtmlText(article.summary)}</p>`,
       `<img src="${escapeHtmlAttr(article.imageUrl)}" alt="${escapeHtmlAttr(article.imageAlt)}" width="1200" height="630" style="max-width:100%;height:auto;border-radius:12px" />`,
