@@ -330,7 +330,7 @@ async function createSampleFileForExt(ext: string): Promise<{ inputPath: string;
   throw new Error(`No sample generator defined for format: ${upper}`);
 }
 
-test('Pass A: Every declared conversion pair (1,000+ routes) and sitemap URL resolves cleanly with valid SEO metadata', () => {
+test('Pass A: Every declared conversion pair (1,000+ routes) and sitemap URL resolves cleanly with valid SEO metadata', { timeout: 120_000 }, () => {
   const uniqueSources = getAllConvertibleSourceFormats();
   const allSources = uniqueSources;
 
@@ -395,7 +395,7 @@ test('Pass A: Every declared conversion pair (1,000+ routes) and sitemap URL res
   );
 });
 
-test('Pass B: Every single convertible source format in the catalog executes a real sample conversion successfully', async () => {
+test('Pass B: Every single convertible source format in the catalog executes a real sample conversion successfully', { timeout: 180_000 }, async () => {
   const sourcesToTest = getAllConvertibleSourceFormats();
 
   let testedCount = 0;

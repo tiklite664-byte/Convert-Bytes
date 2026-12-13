@@ -1216,7 +1216,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       title: 'Convert Bytes MP3 to MP4 Converter — Free Audio to Video',
       h1: 'MP3 to MP4 Converter',
       description:
-        'Convert MP3 audio to MP4 video with the available output settings. Review the resulting file before sharing.',
+        'Convert MP3 audio to MP4 video online free. Adjust the available output settings, then review playback, codec support and file size before sharing.',
       heroLead:
         'Convert MP3 audio to MP4 video using the available processing route. Playback support depends on the output codec and device.',
     },
