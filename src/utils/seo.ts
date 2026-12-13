@@ -1216,7 +1216,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       title: 'Convert Bytes MP3 to MP4 Converter — Free Audio to Video',
       h1: 'MP3 to MP4 Converter',
       description:
-        'Convert MP3 audio to MP4 video with the available output settings. Review the resulting file before sharing.',
+        'Convert MP3 audio to MP4 video with the available output settings. Review the resulting file before sharing. Confirm your player supports the selected codecs.',
       heroLead:
         'Convert MP3 audio to MP4 video using the available processing route. Playback support depends on the output codec and device.',
     },
@@ -2068,6 +2068,7 @@ export const POPULAR_CONVERSION_LINKS: ReadonlyArray<{ href: string; label: stri
   { href: '/tiff-to-png', label: 'TIFF to PNG' },
   { href: '/webm-to-mp4', label: 'WEBM to MP4' },
   { href: '/ogg-to-mp3', label: 'OGG to MP3' },
+  { href: '/opus-to-mp3', label: 'OPUS to MP3' },
   { href: '/aac-to-mp3', label: 'AAC to MP3' },
 ];
 
