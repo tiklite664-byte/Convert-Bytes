@@ -587,8 +587,8 @@ test('buildSitemapXml includes optional lastmod for every URL defaulting to curr
   assert.equal([...omittedXml.matchAll(/<url>/g)].length, urlCount);
 });
 
-test('all 32 POPULAR_CONVERSION_LINKS resolve cleanly, emit FAQPage + WebApplication JSON-LD, appear in sitemap, and injectSeoIntoHtml is idempotent', () => {
-  assert.equal(POPULAR_CONVERSION_LINKS.length, 32);
+test('all 33 POPULAR_CONVERSION_LINKS resolve cleanly, emit FAQPage + WebApplication JSON-LD, appear in sitemap, and injectSeoIntoHtml is idempotent', () => {
+  assert.equal(POPULAR_CONVERSION_LINKS.length, 33);
   const origin = 'https://www.convertb.com';
   const xml = buildSitemapXml(origin);
   const seenHrefs = new Set<string>();
@@ -666,7 +666,7 @@ test('priority conversion pages have dedicated metadata and remain prominent in 
     POPULAR_CONVERSION_LINKS.slice(0, 4).map((item) => item.href),
     ['/pdf-to-docx', '/docx-to-pdf', '/wav-to-mp3', '/mp4-to-mp3']
   );
-  assert.equal(POPULAR_CONVERSION_LINKS.length, 32);
+  assert.equal(POPULAR_CONVERSION_LINKS.length, 33);
 
   const homeMeta = buildSeoMetadata(resolveAppRoute('/'), origin);
   assert.match(homeMeta.description, /Local processing is available for selected formats/);
