@@ -40,6 +40,8 @@ import { sanitizeConversionOptions } from './urlSafety';
 const require = createRequire(import.meta.url);
 const seekBzip = require('seek-bzip') as { decode: (buf: Uint8Array) => Uint8Array };
 const XLSX = (XLSXNamespace as unknown as { default?: typeof XLSXNamespace }).default || XLSXNamespace;
+// SheetJS ESM builds do not access Node fs until it is registered explicitly.
+XLSX.set_fs(fs);
 
 const execFileAsync = promisify(execFile);
 export const FFMPEG_BIN = ffmpegStatic || 'ffmpeg';
