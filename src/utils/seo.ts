@@ -549,7 +549,7 @@ export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
   terms: {
     title: 'Terms of Service | Convert Bytes',
     description:
-      'Usage terms, configurable upload size limits and automatic file retention, plus REST API rules for Convert Bytes.',
+      'Usage terms, configurable upload size limits and automatic file retention, plus REST API rules for the Convert Bytes file converter at ConvertB.com.',
     h1: 'Terms of Service',
     heroLead:
       'Usage rules, upload size boundaries, automatic file-retention settings, and REST v2 Jobs API guidelines for Convert Bytes.',
@@ -557,7 +557,7 @@ export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
   cookies: {
     title: 'Cookie & Privacy Preferences | Convert Bytes',
     description:
-      'Review essential browser storage and the cookies that third-party advertising providers may use when ads are enabled.',
+      'Review essential browser storage and the cookies that third-party advertising providers may use on ConvertB.com when ads are enabled.',
     h1: 'Cookie & Privacy Preferences',
     heroLead:
       'Review how Convert Bytes uses browser storage and what to expect from third-party advertising cookies when ads are enabled.',
@@ -581,7 +581,7 @@ export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
   contact: {
     title: 'Contact Support | Convert Bytes',
     description:
-      'Reach Convert Bytes support at support@convertb.com or use the online contact form when email delivery is configured.',
+      'Reach Convert Bytes support at support@convertb.com or use the online contact form when email delivery is configured on ConvertB.com.',
     h1: 'Contact Support',
     heroLead:
       'Submit bug reports, conversion questions, API inquiries, or copyright notices directly to Convert Bytes support.',
@@ -1057,6 +1057,10 @@ export function resolveAppRoute(pathname: string, search = '', hash = ''): Resol
 }
 
 function clampDescription(text: string): string {
+  if (text.length < 120) {
+    const padded = `${text} Free on ConvertB.com, no sign-up needed.`;
+    if (padded.length <= 160) return padded;
+  }
   if (text.length <= 160) return text;
   const truncated = text.slice(0, 157);
   const lastWordBoundary = truncated.lastIndexOf(' ');
@@ -1174,7 +1178,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     'M4A->MP3': {"title":"M4A to MP3 Converter Online Free | Convert Bytes","h1":"M4A to MP3 Converter","description":"Convert M4A audio to MP3 for wider playback compatibility. Choose bitrate, sample rate, mono or stereo, and trim the audio if needed.","heroLead":"Convert M4A recordings and music into widely playable MP3 files. Adjust bitrate, sample rate and channels, or trim the clip before conversion. Re-encoding cannot recover quality already lost."},
     'WEBM->MP4': {"title":"WebM to MP4 Converter Online Free | Convert Bytes","h1":"WebM to MP4 Converter","description":"Convert WebM video to MP4 for sharing and playback. Choose resolution, frame rate, codec and compression settings before downloading.","heroLead":"Convert WebM recordings to MP4 for broader device and app compatibility. Use H.264 for common playback support and adjust resolution, frame rate or compression to balance file size and quality."},
     'OPUS->MP3': {"title":"Opus to MP3 Converter Online Free | Convert Bytes","h1":"Opus to MP3 Converter","description":"Convert Opus audio to MP3 for playback in more apps and devices. Adjust bitrate, sample rate and audio channels, or trim a recording before export.","heroLead":"Convert Opus audio recordings to MP3 for broader player compatibility. Both codecs can be lossy, so select an appropriate output bitrate rather than expecting lost audio detail to be restored."},
-    'FLAC->WAV': {"title":"FLAC to WAV Converter Online Free | Convert Bytes","h1":"FLAC to WAV Converter","description":"Convert FLAC audio to PCM WAV for editing or playback. Choose the sample rate and audio channels to suit your project.","heroLead":"Decode FLAC audio to WAV for audio editors and players that require PCM. WAV files are usually larger; sample rate, channels and bit depth determine the output."},
+    'FLAC->WAV': {"title":"FLAC to WAV Converter Online Free | Convert Bytes","h1":"FLAC to WAV Converter","description":"Convert FLAC audio to PCM WAV for editing or playback. Choose the sample rate and audio channels to suit your editing project.","heroLead":"Decode FLAC audio to WAV for audio editors and players that require PCM. WAV files are usually larger; sample rate, channels and bit depth determine the output."},
     'JSON->CSV': {"title":"JSON to CSV Converter Online Free | Convert Bytes","h1":"JSON to CSV Converter","description":"Convert structured JSON records into CSV columns for Excel, spreadsheets and data analysis. Inspect the output before importing complex nested objects.","heroLead":"Turn JSON records into a CSV table for spreadsheet workflows. CSV is flat, so check nested objects, arrays, missing fields and column names before using the exported data."},
     'ICO->PNG': {"title":"ICO to PNG Converter Online Free | Convert Bytes","h1":"ICO to PNG Converter","description":"Convert Windows ICO icons to PNG images for graphics workflows. Review the output dimensions and transparency after conversion.","heroLead":"Export ICO icons to PNG for use in graphics editors and websites. ICO containers can contain several resolutions, so inspect the resulting PNG size before using it."},
     'TIFF->PNG': {"title":"TIFF to PNG Converter Online Free | Convert Bytes","h1":"TIFF to PNG Converter","description":"Convert TIFF images to PNG for viewing and editing in common applications. Inspect output dimensions, colors and page selection for multipage TIFFs.","heroLead":"Convert TIFF graphics and scans into PNG images. TIFF may contain multiple pages or specialized color data, so check the resulting image before relying on it for archival work."},
@@ -2618,9 +2622,21 @@ const HIGH_PRIORITY_SITELINK_PATHS = new Set([
   '/compress-video',
 ]);
 
+export type SitemapSegment = 'core' | 'pairs' | 'blog';
+
 export interface BuildSitemapOptions {
   includeLastmod?: boolean;
   lastmod?: string;
+  segment?: SitemapSegment;
+}
+
+export function buildSitemapIndexXml(origin: string): string {
+  const cleanOrigin = origin.replace(/\/+$/, '');
+  const segments: SitemapSegment[] = ['core', 'pairs', 'blog'];
+  const body = segments
+    .map((segment) => `  <sitemap><loc>${escapeXmlText(`${cleanOrigin}/sitemap-${segment}.xml`)}</loc></sitemap>`)
+    .join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</sitemapindex>\n`;
 }
 
 export function buildSitemapXml(
@@ -2737,7 +2753,14 @@ export function buildSitemapXml(
   const uniqueUrls = urls.filter((u) => {
     if (seenLocs.has(u.loc)) return false;
     seenLocs.add(u.loc);
-    return true;
+    if (!options.segment) return true;
+    const path = u.loc.slice(cleanOrigin.length) || '/';
+    const segment: SitemapSegment = path.startsWith('/blog/')
+      ? 'blog'
+      : /^\/[a-z0-9]+-to-[a-z0-9]+$/.test(path)
+        ? 'pairs'
+        : 'core';
+    return segment === options.segment;
   });
 
   const body = uniqueUrls

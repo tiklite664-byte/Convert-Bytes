@@ -8,6 +8,7 @@ import {
   buildLlmsTxt,
   buildRobotsTxt,
   buildRssFeedXml,
+  buildSitemapIndexXml,
   buildSitemapXml,
   buildWebManifest,
   injectSeoIntoHtml,
@@ -31,7 +32,14 @@ function emitSeoFilesPlugin(): Plugin {
         fs.writeFileSync(distIndexPath, preRenderedHome, 'utf8');
       }
       fs.writeFileSync(path.join(distDir, 'robots.txt'), buildRobotsTxt(origin), 'utf8');
-      fs.writeFileSync(path.join(distDir, 'sitemap.xml'), buildSitemapXml(origin, { includeLastmod: false }), 'utf8');
+      fs.writeFileSync(path.join(distDir, 'sitemap.xml'), buildSitemapIndexXml(origin), 'utf8');
+      for (const segment of ['core', 'pairs', 'blog'] as const) {
+        fs.writeFileSync(
+          path.join(distDir, `sitemap-${segment}.xml`),
+          buildSitemapXml(origin, { includeLastmod: false, segment }),
+          'utf8'
+        );
+      }
       fs.writeFileSync(path.join(distDir, 'llms.txt'), buildLlmsTxt(origin), 'utf8');
       fs.writeFileSync(path.join(distDir, 'llms-full.txt'), buildLlmsFullTxt(origin), 'utf8');
       fs.writeFileSync(path.join(distDir, 'feed.xml'), buildRssFeedXml(origin), 'utf8');

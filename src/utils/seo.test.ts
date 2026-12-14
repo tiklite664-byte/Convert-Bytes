@@ -8,6 +8,7 @@ import {
   buildRobotsTxt,
   buildRssFeedXml,
   buildSeoMetadata,
+  buildSitemapIndexXml,
   buildSitemapXml,
   buildWebManifest,
   CATEGORY_CONVERTER_ROUTES,
@@ -120,6 +121,17 @@ test('buildRobotsTxt and buildSitemapXml expose crawlable categories, tools, api
   const robots = buildRobotsTxt('https://example.com');
   assert.equal(robots.includes('Sitemap: https://example.com/sitemap.xml'), true);
   assert.equal(robots.includes('Sitemap: https://example.com/feed.xml'), false);
+  const index = buildSitemapIndexXml('https://example.com');
+  assert.equal(index.includes('<loc>https://example.com/sitemap-core.xml</loc>'), true);
+  assert.equal(index.includes('<loc>https://example.com/sitemap-pairs.xml</loc>'), true);
+  assert.equal(index.includes('<loc>https://example.com/sitemap-blog.xml</loc>'), true);
+  const count = (xmlText: string) => (xmlText.match(/<loc>/g) || []).length;
+  const fullCount = count(buildSitemapXml('https://example.com'));
+  const segmentTotal = (['core', 'pairs', 'blog'] as const).reduce(
+    (sum, segment) => sum + count(buildSitemapXml('https://example.com', { segment })),
+    0
+  );
+  assert.equal(segmentTotal, fullCount);
   assert.equal(robots.includes('Disallow: /dashboard'), true);
   assert.equal(robots.includes('Disallow: /api/'), true);
 

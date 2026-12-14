@@ -88,6 +88,7 @@ import {
   buildRobotsTxt,
   buildRssFeedXml,
   buildSeoMetadata,
+  buildSitemapIndexXml,
   buildSitemapXml,
   buildWebManifest,
   injectSeoIntoHtml,
@@ -2110,8 +2111,20 @@ export async function createApp(): Promise<express.Express> {
         'X-Content-Type-Options': 'nosniff',
         'Cache-Control': 'public, max-age=3600',
       })
+      .send(buildSitemapIndexXml(siteOrigin));
+  });
+
+  app.get(['/sitemap-core.xml', '/sitemap-pairs.xml', '/sitemap-blog.xml'], (req, res) => {
+    const segment = req.path.includes('pairs') ? 'pairs' : req.path.includes('blog') ? 'blog' : 'core';
+    res
+      .status(200)
+      .set({
+        'Content-Type': 'application/xml; charset=utf-8',
+        'X-Content-Type-Options': 'nosniff',
+        'Cache-Control': 'public, max-age=3600',
+      })
       // Do not emit a fresh lastmod for every URL on every request; content-level edit dates are not tracked.
-      .send(buildSitemapXml(siteOrigin, { includeLastmod: false }));
+      .send(buildSitemapXml(siteOrigin, { includeLastmod: false, segment }));
   });
 
   app.get(/^\/blog-cover\/([a-z0-9._-]+)\.png$/i, (req, res) => {
