@@ -119,6 +119,7 @@ test('injectSeoIntoHtml marks preview deployments noindex', () => {
 test('buildRobotsTxt and buildSitemapXml expose crawlable categories, tools, apis, formats, and pair URLs', () => {
   const robots = buildRobotsTxt('https://example.com');
   assert.equal(robots.includes('Sitemap: https://example.com/sitemap.xml'), true);
+  assert.equal(robots.includes('Sitemap: https://example.com/feed.xml'), false);
   assert.equal(robots.includes('Disallow: /dashboard'), true);
   assert.equal(robots.includes('Disallow: /api/'), true);
 
@@ -294,7 +295,7 @@ test('all 13 target SEO keyword routes resolve cleanly with tailored titles, 120
 
 test('home SERP metadata emits WebSite, SiteNavigationElement sitelinks, og:image, JFIF->JPG, and crawlable SSR shell', () => {
   const homeMeta = buildSeoMetadata(resolveAppRoute('/'), 'https://example.com');
-  assert.equal(homeMeta.title, 'Convert Bytes — Online File Converter');
+  assert.equal(homeMeta.title, 'ConvertB.com | Convert Bytes Online File Converter');
   assert.equal(homeMeta.description.length >= 120 && homeMeta.description.length <= 160, true);
   assert.equal(homeMeta.jsonLd.some((d) => d['@type'] === 'WebSite' && d['name'] === 'Convert Bytes'), true);
   assert.equal(homeMeta.jsonLd.some((d) => d['@type'] === 'WebApplication' && d['name'] === 'Convert Bytes'), true);
@@ -332,7 +333,7 @@ test('home SERP metadata emits WebSite, SiteNavigationElement sitelinks, og:imag
     assert.ok(buildSitemapXml('https://example.com').includes(`<loc>https://example.com${path}</loc>`));
   }
   assert.equal(rendered.includes('<a href="/mp4-to-mp3">MP4 to MP3 Converter</a>'), true);
-  assert.match(rendered, /<div id="root"><\/div><!--SSR_SHELL_START--><noscript>[\s\S]+<h1>Convert Any File<\/h1>[\s\S]+<\/noscript>/);
+  assert.match(rendered, /<div id="root"><\/div><!--SSR_SHELL_START--><noscript>[\s\S]+<h1>Convert Bytes File Converter<\/h1>[\s\S]+<\/noscript>/);
   assert.equal(rendered.includes('Frequently Asked Questions'), true);
 
   const cadMeta = buildSeoMetadata(resolveAppRoute('/cad-converter'), 'https://example.com');
@@ -354,6 +355,10 @@ test('home SERP metadata emits WebSite, SiteNavigationElement sitelinks, og:imag
 test('Organization, SearchAction, hreflang, ?q= parameter hygiene, llms.txt, and webmanifest work cleanly', () => {
   const homeMeta = buildSeoMetadata(resolveAppRoute('/'), 'https://example.com');
   assert.equal(homeMeta.jsonLd.some((d) => d['@type'] === 'Organization' && d.name === 'Convert Bytes'), true);
+  const organization = homeMeta.jsonLd.find((d) => d['@type'] === 'Organization') as
+    | { alternateName?: string[] }
+    | undefined;
+  assert.deepEqual(organization?.alternateName, ['ConvertB.com', 'convertb.com', 'www.convertb.com', 'ConvertB']);
   const webSite = homeMeta.jsonLd.find((d) => d['@type'] === 'WebSite') as
     | { potentialAction?: { '@type'?: string; target?: string } }
     | undefined;
@@ -484,9 +489,9 @@ test('info/legal/blog routes emit unique H1s (never Convert Any File), RSS inclu
     seenPublicH1s.add(m.h1);
   }
 
-  // Homepage retains 'Convert Any File'
+  // Homepage uses the branded H1
   const homeMeta = buildSeoMetadata(resolveAppRoute('/'), origin);
-  assert.equal(homeMeta.h1, 'Convert Any File');
+  assert.equal(homeMeta.h1, 'Convert Bytes File Converter');
 
   // Pair & format SSR HTML links to corresponding format guides
   const docxPdfHtml = injectSeoIntoHtml(shellHtml, resolveAppRoute('/docx-to-pdf'), origin);
@@ -669,7 +674,8 @@ test('priority conversion pages have dedicated metadata and remain prominent in 
   assert.equal(POPULAR_CONVERSION_LINKS.length, 32);
 
   const homeMeta = buildSeoMetadata(resolveAppRoute('/'), origin);
-  assert.match(homeMeta.description, /Local processing is available for selected formats/);
+  assert.match(homeMeta.description, /ConvertB\.com is the official home of Convert Bytes/);
+  assert.match(homeMeta.heroLead, /Selected formats run in your browser/);
   assert.equal(homeMeta.heroLead.includes('straight from your browser'), false);
   const privacyMeta = buildSeoMetadata(resolveAppRoute('/privacy'), origin);
   assert.equal(privacyMeta.description.includes('at most 15 minutes'), false);

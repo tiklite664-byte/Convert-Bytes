@@ -1076,12 +1076,12 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
 
   const catalogStats = getCatalogSummary();
 
-  let title = 'Convert Bytes — Online File Converter';
+  let title = 'ConvertB.com | Convert Bytes Online File Converter';
   let description =
-    'Convert supported image, document, audio, and video formats online. Local processing is available for selected formats; server uploads require approval.';
-  let h1 = 'Convert Any File';
+    'ConvertB.com is the official home of Convert Bytes, a free file converter for documents, images, audio, video and archives, with browser conversion.';
+  let h1 = 'Convert Bytes File Converter';
   let heroLead =
-    'Choose a file to see compatible output formats. Selected formats run in your browser; server processing starts only after you approve an upload.';
+    'Welcome to ConvertB.com, the official Convert Bytes converter. Choose a file to see compatible output formats. Selected formats run in your browser; server processing starts only after you approve an upload.';
   let ogType: 'website' | 'article' = 'website';
   let ogImageUrl = `${cleanOrigin}/og-image.png`;
   let keywords: string[] | undefined;
@@ -1821,7 +1821,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       '@type': 'Organization',
       '@id': `${cleanOrigin}/#organization`,
       name: BRAND_NAME,
-      alternateName: 'www.convertb.com',
+      alternateName: ['ConvertB.com', 'convertb.com', 'www.convertb.com', 'ConvertB'],
       url: `${cleanOrigin}/`,
       logo: {
         '@type': 'ImageObject',
@@ -1841,7 +1841,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       '@type': 'WebSite',
       '@id': `${cleanOrigin}/#website`,
       name: BRAND_NAME,
-      alternateName: ['Convert Bytes', 'www.convertb.com', 'convertb.com'],
+      alternateName: ['ConvertB.com', 'convertb.com', 'www.convertb.com', 'ConvertB'],
       url: `${cleanOrigin}/`,
       publisher: { '@id': `${cleanOrigin}/#organization` },
       potentialAction: {
@@ -2382,7 +2382,6 @@ export function buildRobotsTxt(origin: string): string {
     'Disallow: /api/',
     '',
     `Sitemap: ${cleanOrigin}/sitemap.xml`,
-    `Sitemap: ${cleanOrigin}/feed.xml`,
     '',
   ].join('\n');
 }

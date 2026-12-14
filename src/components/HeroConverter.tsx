@@ -116,7 +116,7 @@ function FormatIcon({ ext, className }: { ext: string; className?: string }) {
 const HERO_CATALOG_SUMMARY = getCatalogSummary();
 
 export function HeroConverter({
-  heroTitle = 'Convert Any File',
+  heroTitle = 'Convert Bytes File Converter',
   heroSubtitle = `Choose a file and an output format. ${HERO_CATALOG_SUMMARY.directConversionPairsCount.toLocaleString('en-US')} listed source-to-target pairs cover ${HERO_CATALOG_SUMMARY.uniqueFormatsCount} formats across documents, images, audio, video, spreadsheets, vector graphics, CAD, and archives. Processing location depends on the format; server uploads require your approval.`,
   sourceFormat,
   targetFormat,
