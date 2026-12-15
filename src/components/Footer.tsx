@@ -24,6 +24,11 @@ export function Footer({ darkMode, onToggleTheme, onNavigate }: FooterProps) {
           <p className="text-[12.5px] text-neutral-500 dark:text-neutral-400">
             Convert files across supported formats in your browser or with an approved server job.
           </p>
+          <p className="text-[12.5px]">
+            <a href="mailto:support@convertb.com" className="text-[#c84844] hover:underline">
+              support@convertb.com
+            </a>
+          </p>
         </div>
 
         <nav aria-label="Footer navigation" className="grid grid-cols-2 sm:grid-cols-4 gap-8 sm:gap-12 text-left flex-1 md:max-w-[560px]">
@@ -117,7 +122,7 @@ export function Footer({ darkMode, onToggleTheme, onNavigate }: FooterProps) {
                   onClick={(e) => handleLink(e, '/cookies')}
                   className="text-[#c84844] hover:underline"
                 >
-                  Cookies
+                  Cookie Policy
                 </a>
               </li>
               <li>
@@ -156,6 +161,11 @@ export function Footer({ darkMode, onToggleTheme, onNavigate }: FooterProps) {
                 </a>
               </li>
               <li>
+                <a href="mailto:support@convertb.com" className="text-[#c84844] hover:underline">
+                  support@convertb.com
+                </a>
+              </li>
+              <li>
                 <a
                   href="/sitemap.xml"
                   className="text-neutral-500 dark:text-neutral-400 hover:text-[#c84844] hover:underline"
@@ -183,10 +193,13 @@ export function Footer({ darkMode, onToggleTheme, onNavigate }: FooterProps) {
             Popular Converters
           </span>
           {[
+            ['/document-converter', 'Document Converter'],
             ['/pdf-converter', 'PDF Converter'],
             ['/image-converter', 'Image Converter'],
             ['/video-converter', 'Video Converter'],
             ['/audio-converter', 'Audio Converter'],
+            ['/spreadsheet-converter', 'Spreadsheet Converter'],
+            ['/blog', 'Format Guides'],
             ['/compress-video', 'Compress Video'],
             ['/save-website-pdf', 'Save Website PDF'],
             ['/compress-png', 'Compress PNG'],

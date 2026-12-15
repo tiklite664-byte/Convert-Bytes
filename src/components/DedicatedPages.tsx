@@ -56,6 +56,18 @@ import { API_PAGE_ROUTES, CATEGORY_CONVERTER_ROUTES, INFO_PAGE_META } from '../u
 import { FORMAT_CATEGORIES, type FormatCategoryId } from '../data/formats';
 import { getCatalogSummary } from '../utils/conversionLogic';
 import { buildApiJobPayload, formatBytes } from '../utils/conversionLogic';
+import {
+  LEGAL_LAST_REVIEWED,
+  LEGAL_SECTIONS_BY_KIND,
+  SUPPORT_EMAIL,
+  type LegalDocumentKind,
+} from '../utils/legalContent';
+import {
+  ABOUT_SECTIONS,
+  CONTACT_SECTIONS,
+  PRICING_SECTIONS,
+  SECURITY_SECTIONS,
+} from '../utils/infoContent';
 
 interface PageNavProps {
   onNavigate: (path: string) => void;
@@ -67,199 +79,54 @@ interface PageNavProps {
  * 1. LEGAL PAGES: /privacy & /terms (Sticky TOC + Editorial Sections)
  * ========================================================================== */
 
-interface LegalSection {
-  id: string;
-  title: string;
-  body: string[];
-  bullets?: string[];
+function renderLinkedText(text: string, onNavigate: (path: string) => void) {
+  const parts = text.split(/(https:\/\/[^\s)]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|\/(?:privacy|terms|cookies|security|contact|status|docs)(?=[\s.,;:)]|$))/g);
+  return parts.map((part, index) => {
+    if (/^https:\/\//.test(part)) {
+      const href = part.replace(/[.,;:]$/, '');
+      const suffix = part.slice(href.length);
+      return (
+        <span key={index}>
+          <a href={href} target="_blank" rel="noopener noreferrer" className="font-medium text-[#c84844] hover:underline break-all">
+            {href}
+          </a>
+          {suffix}
+        </span>
+      );
+    }
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(part)) {
+      return (
+        <a key={index} href={`mailto:${part}`} className="font-medium text-[#c84844] hover:underline">
+          {part}
+        </a>
+      );
+    }
+    if (/^\/(privacy|terms|cookies|security|contact|status|docs)$/.test(part)) {
+      return (
+        <a
+          key={index}
+          href={part}
+          onClick={(event) => {
+            event.preventDefault();
+            onNavigate(part);
+          }}
+          className="font-medium text-[#c84844] hover:underline"
+        >
+          {part}
+        </a>
+      );
+    }
+    return <span key={index}>{part}</span>;
+  });
 }
-
-const PRIVACY_SECTIONS: LegalSection[] = [
-  {
-    id: 'contact-info',
-    title: '1. Operator Identity & Contact Information',
-    body: [
-      'Convert Bytes operates as an independent, self-contained file conversion workspace running bundled conversion engines directly on our Node.js server runtime.',
-      'Canonical Domain: Convert Bytes runs exclusively at www.convertb.com as a standalone open-engine conversion platform.',
-    ],
-    bullets: [
-      'Operator: Convert Bytes (Independent Engineering Project)',
-      'Support Email: support@convertb.com',
-      'Contact form sends inquiries by email when support email delivery is configured; otherwise it displays a direct support email fallback',
-      'Service Scope: Free browser conversion queue, optional user dashboard, and REST /api/v2/jobs endpoints',
-    ],
-  },
-  {
-    id: 'data-processing',
-    title: '2. Data Processing on Convert Bytes',
-    body: [
-      'Supported files are processed in your browser. If local conversion fails or is unavailable, the website asks for permission before uploading that file.',
-      'When you approve a server upload or submit a URL for server processing, the service uses a temporary workspace for the request.',
-    ],
-  },
-  {
-    id: 'storage-retention',
-    title: '3. Data Deletion & Telemetry Storage',
-    body: [
-      'For conversions delivered directly through the website, the server removes the temporary workspace after the response completes or the transfer fails.',
-      'API jobs that return download links expire according to the server retention setting, which defaults to 15 minutes. Expired links become unavailable, and temporary files are scheduled for cleanup.',
-      'The website analytics and ad-event endpoints currently acknowledge requests without retaining page-view, search, or ad-event records.',
-    ],
-  },
-  {
-    id: 'security-controls',
-    title: '4. URL Fetching & Archive Security',
-    body: [
-      'To protect infrastructure and users against server-side request forgery (SSRF) and malicious containers, every remote import and archive unpack passes strict pre-execution checks.',
-    ],
-    bullets: [
-      'URL imports validate HTTP/HTTPS schemes and block localhost, loopback, link-local, and private RFC1918 IP ranges',
-      'Archive unpacking enforces strict path-traversal (ZipSlip) normalization before writing temporary files',
-      'Conversions execute via bundled JavaScript, WASM, and Node native packages (Sharp/libvips, PDF-Lib, PDF.js, SheetJS, Mammoth, Fonteditor, Archiver) plus a bundled static FFmpeg binary without system-wide host OS dependencies',
-    ],
-  },
-  {
-    id: 'cookies-storage',
-    title: '5. Analytics, Advertising & Cookies',
-    body: [
-      'The service does not use uploaded file contents for advertising or model training. Technical safeguards and data handling depend on whether a conversion runs locally or uses an approved server job.',
-      'The website analytics and ad-event endpoints currently acknowledge requests without retaining page-view, search, or ad-event records. Hosting providers may process separate connection logs under their own policies.',
-      'Advertising Disclosure: When advertising placements (such as Google AdSense) are enabled by the site administrator, third-party vendors including Google may use cookies to serve ads based on a user’s prior visits to this website or other websites. Users may opt out of personalized advertising by visiting Google Ads Settings (https://adssettings.google.com) or www.aboutads.info.',
-      'Optional Accounts: You can convert files anonymously with zero signup. Your sign-in session is kept in this browser. Display name and conversion presets are saved only in this browser on this device; they are not synced, and clearing site data removes them. If you configure a webhook or use the REST API, its URL or API key is sent to our service for server-side authentication or delivery. Personal conversion history and file names are not stored in your account.',
-    ],
-  },
-  {
-    id: 'your-rights',
-    title: '6. Your Rights & Support Requests',
-    body: [
-      'Signed-in users can log out to end their session. Temporary API downloads can be removed through the job deletion endpoint.',
-      'If you submit an inquiry via /contact or support@convertb.com, we use your contact details solely to respond to your technical or privacy question.',
-    ],
-  },
-];
-
-const TERMS_SECTIONS: LegalSection[] = [
-  {
-    id: 'allowed-usage',
-    title: '1. Allowed Usage & Scope',
-    body: [
-      'Convert Bytes provides free browser-based file conversion tools and programmatic REST endpoints for lawful document, image, audio, video, spreadsheet, vector, CAD, ebook, archive, and font processing.',
-      'You must hold sufficient rights or authorization for any content submitted to the service.',
-    ],
-    bullets: [
-      'Browser conversions depend on format and device memory; the current server-upload limit is shown before you approve an upload; URL imports follow the configured limit',
-      'Automated stress-flooding, port scanning via import/url, or probing internal network addresses is strictly prohibited',
-      'Temporary API download URLs expire according to the configured retention window (15 minutes by default)',
-    ],
-  },
-  {
-    id: 'retention-sla',
-    title: '2. Ephemeral Processing & Best-Effort Availability',
-    body: [
-      'Files are converted on a best-effort, stateless per-job basis without a commercial SLA. Temporary API downloads expire according to the configured retention window. Convert Bytes is not intended for persistent file hosting or backups.',
-    ],
-  },
-  {
-    id: 'api-usage',
-    title: '3. REST API & Account Rules',
-    body: [
-      'Developers may integrate POST /api/v2/jobs (import/url, convert, export/url), POST /api/convert, and GET /api/formats into local tools or workflows.',
-      'Signed-in accounts with a verified email can access account features such as API credentials and webhooks. Requests must supply valid public URLs (HTTP/HTTPS) and supported target formats. API access remains subject to the published endpoint and deployment limits.',
-    ],
-  },
-  {
-    id: 'liability',
-    title: '4. Warranties & Limitation of Liability',
-    body: [
-      'While we employ tested open-source engines including Sharp, PDF-Lib, PDF.js, Mammoth, SheetJS, FFmpeg, Fonteditor, and Archiver, complex proprietary binary inputs may experience structural approximations. Always verify critical outputs before production distribution, and do not submit regulated sensitive data.',
-    ],
-  },
-  {
-    id: 'privacy-link',
-    title: '5. Privacy & Security Safeguards',
-    body: [
-      'Files are read as needed to perform the conversion you request. File contents are not used for advertising or model training. See the Privacy Policy (/privacy) and Security overview (/security) for processing and retention details.',
-    ],
-  },
-];
-
-const COOKIES_SECTIONS: LegalSection[] = [
-  {
-    id: 'essential-storage',
-    title: '1. Essential Functional Storage',
-    body: [
-      'Convert Bytes keeps browser storage minimal and functional. We store your light/dark theme choice (cc_theme), optional signed-in account session (cc_token) locally in your browser so the interface works reliably.',
-    ],
-  },
-  {
-    id: 'privacy-analytics',
-    title: '2. First-Party Analytics and Third-Party Cookies',
-    body: [
-      'The website analytics and ad-event endpoints currently acknowledge requests without retaining page-view, search, or ad-event records. When advertising is enabled, third-party providers may set their own cookies as described below.',
-    ],
-    bullets: [
-      'Essential browser storage may include theme, session, and privacy preference values',
-    ],
-  },
-  {
-    id: 'adsense-cookies',
-    title: '3. Google AdSense & Third-Party Ad Cookies',
-    body: [
-      'When advertising is active on public converter pages, third-party vendors, including Google, use cookies to serve ads based on a user’s prior visits to this website or other websites.',
-      'Google’s use of advertising cookies enables it and its partners to serve ads to users based on their visit to this site and/or other sites on the Internet.',
-    ],
-    bullets: [
-      'Opt out of personalized Google advertising at https://adssettings.google.com',
-      'Opt out of third-party vendor personalized ad cookies at https://www.aboutads.info/choices/',
-    ],
-  },
-];
-
-const DMCA_SECTIONS: LegalSection[] = [
-  {
-    id: 'ephemeral-nature',
-    title: '1. Ephemeral Automated Processing Notice',
-    body: [
-      'Convert Bytes operates strictly as an automated, user-directed file format conversion utility. We do not host public file libraries, searchable user uploads, or permanent user media galleries.',
-      'Server conversions delivered directly through the website clean up their temporary workspace after delivery. Temporary API download links expire according to the configured retention window.',
-    ],
-  },
-  {
-    id: 'takedown-procedure',
-    title: '2. Reporting Copyright Concerns (DMCA Notice)',
-    body: [
-      'We respect intellectual property rights under the Digital Millennium Copyright Act (17 U.S.C. § 512) and applicable international copyright laws. If you believe any page or cached URL reference on Convert Bytes infringes your copyright, please contact our designated agent:',
-    ],
-    bullets: [
-      'Contact Email: support@convertb.com (Subject: DMCA Takedown Notice)',
-      'Include identification of the copyrighted work and exact URL in question',
-      'Include your contact information and good-faith authorization statement under penalty of perjury',
-      'Or use the /contact form; email delivery must be configured for online submissions',
-    ],
-  },
-  {
-    id: 'repeat-infringers',
-    title: '3. Abuse Prevention & User Responsibility',
-    body: [
-      'Users may only upload or import files they own or have explicit legal permission to process. Accounts or API keys found automating copyright infringement or URL scraping abuse are suspended immediately.',
-    ],
-  },
-];
 
 export function LegalDocumentPage({
   kind,
   onNavigate,
   title,
   lead,
-}: PageNavProps & { kind: 'privacy' | 'terms' | 'cookies' | 'dmca' }) {
-  const sections =
-    kind === 'privacy'
-      ? PRIVACY_SECTIONS
-      : kind === 'terms'
-        ? TERMS_SECTIONS
-        : kind === 'cookies'
-          ? COOKIES_SECTIONS
-          : DMCA_SECTIONS;
+}: PageNavProps & { kind: LegalDocumentKind }) {
+  const sections = LEGAL_SECTIONS_BY_KIND[kind];
   const [activeId, setActiveId] = useState(sections[0].id);
   useEffect(() => {
     setActiveId(sections[0].id);
@@ -278,7 +145,7 @@ export function LegalDocumentPage({
       <div className="max-w-[1140px] mx-auto">
         <div className="max-w-3xl">
           <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-            Last reviewed: December 6, 2026
+            Last reviewed: {LEGAL_LAST_REVIEWED}
           </p>
           <h1
             className="mt-2 font-display text-[34px] sm:text-[42px] font-bold tracking-tight text-neutral-900 dark:text-white leading-tight"
@@ -321,7 +188,7 @@ export function LegalDocumentPage({
                 {[
                   ['/privacy', 'Privacy Policy'],
                   ['/terms', 'Terms of Service'],
-                  ['/cookies', 'Cookie & Privacy Preferences'],
+                  ['/cookies', 'Cookie Policy'],
                   ['/dmca', 'DMCA & Copyright Policy'],
                   ['/security', 'Security Overview'],
                 ].map(([href, label]) => (
@@ -352,13 +219,13 @@ export function LegalDocumentPage({
                     key={idx}
                     className="text-[14.5px] sm:text-[15px] text-neutral-700 dark:text-neutral-300 leading-[1.7]"
                   >
-                    {p}
+                    {renderLinkedText(p, onNavigate)}
                   </p>
                 ))}
                 {sec.bullets && (
                   <ul className="list-disc pl-5 space-y-1.5 text-[14.5px] text-neutral-600 dark:text-neutral-400 leading-[1.65]">
                     {sec.bullets.map((b, idx) => (
-                      <li key={idx}>{b}</li>
+                      <li key={idx}>{renderLinkedText(b, onNavigate)}</li>
                     ))}
                   </ul>
                 )}
@@ -758,7 +625,7 @@ function BlogArticleView({
                     key={pIdx}
                     className="text-[15.5px] sm:text-[16px] text-neutral-700 dark:text-neutral-300 leading-[1.8]"
                   >
-                    {p}
+                    {renderLinkedText(p, onNavigate)}
                   </p>
                 ))}
                 {sec.bullets && sec.bullets.length > 0 && (
@@ -1628,11 +1495,11 @@ export function PricingPage({ onNavigate, title, lead }: PageNavProps) {
             <h2 className="font-display text-lg font-semibold text-neutral-900 dark:text-white">
               Website converter
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
-              The public converter is currently available without a subscription. An account is not
-              required for the basic conversion queue. Supported formats and file-size limits vary
-              by conversion method and device.
-            </p>
+            {PRICING_SECTIONS[0].paragraphs.map((paragraph) => (
+              <p key={paragraph} className="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+                {renderLinkedText(paragraph, onNavigate)}
+              </p>
+            ))}
             <a
               href="/"
               onClick={(e) => {
@@ -1649,11 +1516,11 @@ export function PricingPage({ onNavigate, title, lead }: PageNavProps) {
             <h2 className="font-display text-lg font-semibold text-neutral-900 dark:text-white">
               API and account tools
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
-              Sign in to manage API credentials and developer features. Availability, request
-              limits, and file-size constraints are described in the API documentation and may
-              depend on the active deployment.
-            </p>
+            {PRICING_SECTIONS[1].paragraphs.map((paragraph) => (
+              <p key={paragraph} className="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+                {renderLinkedText(paragraph, onNavigate)}
+              </p>
+            ))}
             <a
               href="/apis/file-conversion"
               onClick={(e) => {
@@ -1668,12 +1535,9 @@ export function PricingPage({ onNavigate, title, lead }: PageNavProps) {
 
           <div className="md:col-span-2 p-5 rounded-xl border border-neutral-200 dark:border-white/[0.08] bg-neutral-50 dark:bg-[#191919] text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
             <strong className="font-semibold text-neutral-900 dark:text-white">Processing and limits</strong>
-            <p className="mt-1.5">
-              Supported conversions run in your browser when a local engine is available. Server
-              processing is offered only after you approve an upload. Direct upload limits and API
-              retention settings depend on the deployed route; see the Security and Privacy pages
-              for details.
-            </p>
+            {PRICING_SECTIONS[2].paragraphs.map((paragraph) => (
+              <p key={paragraph} className="mt-1.5">{renderLinkedText(paragraph, onNavigate)}</p>
+            ))}
           </div>
         </div>
       </section>
@@ -1686,38 +1550,12 @@ export function PricingPage({ onNavigate, title, lead }: PageNavProps) {
  * ========================================================================== */
 
 export function SecurityPage({ onNavigate, title, lead }: PageNavProps) {
-  const pillars = [
-    {
-      icon: Lock,
-      title: 'Isolated Per-Job Workspaces',
-      desc: 'Every uploaded file or URL import is assigned an isolated server directory scoped solely to that job ID. Jobs cannot traverse or read sibling job artifacts.',
-    },
-    {
-      icon: Trash2,
-      title: 'Temporary File Cleanup',
-      desc: 'Supported files may convert in your browser. Website server conversions clean up temporary files after delivery. API download links expire according to the configured retention period.',
-    },
-    {
-      icon: ShieldCheck,
-      title: 'Strict SSRF URL Filtering',
-      desc: 'Remote fetches via import/url and /api/convert-url validate HTTP/HTTPS targets and reject localhost, loopback, IPv6 unique-local, and private network ranges.',
-    },
-    {
-      icon: Archive,
-      title: 'ZipSlip Archive Safeguards',
-      desc: 'Archive extraction validates every entry path against resolved canonical roots so malformed ZIP/TAR archives cannot write outside the sandbox folder.',
-    },
-    {
-      icon: Layers,
-      title: 'Bundled Open-Source Engines',
-      desc: 'Conversions execute through vetted Node/WASM packages (Sharp/libvips, PDF-Lib, PDF.js, SheetJS, Mammoth, Fonteditor, Archiver) plus a bundled static FFmpeg binary without system-wide OS installs.',
-    },
-    {
-      icon: FileCheck2,
-      title: 'File Contents and Site Analytics',
-      desc: 'Uploaded files are used to perform the requested conversion, not for advertising or model training. The website analytics and ad-event endpoints currently return without retaining those events; hosting providers may process separate connection logs.',
-    },
-  ];
+  const pillarIcons = [Lock, Trash2, ShieldCheck, Archive, Layers, FileCheck2];
+  const pillars = SECURITY_SECTIONS.slice(0, 5).map((section, index) => ({
+    icon: pillarIcons[index],
+    title: section.heading,
+    desc: section.paragraphs.join(' '),
+  }));
 
   return (
     <div className="bg-[#fafafa] dark:bg-[#141414] min-h-[70vh]">
@@ -1777,15 +1615,13 @@ export function SecurityPage({ onNavigate, title, lead }: PageNavProps) {
 
           <div className="p-6 rounded-xl border border-amber-500/30 bg-amber-50/60 dark:bg-amber-950/15 space-y-2">
             <h2 className="font-display text-sm font-bold text-neutral-900 dark:text-white">
-              Governance &amp; Audit Scope Transparency
+              {SECURITY_SECTIONS[5].heading}
             </h2>
-            <p className="text-[13.5px] text-neutral-700 dark:text-neutral-300 leading-relaxed">
-              Convert Bytes is an independent open-engine platform (www.convertb.com). While we
-              enforce per-job isolation, SSRF checks, ZipSlip validation, Bearer session tokens for
-              Dashboard endpoints, and 15-minute file expiry in code, this workspace has <strong>not</strong> undergone an external ISO 27001 audit and
-              does <strong>not</strong> offer a commercial Data Processing Agreement (DPA) or SLA. Use
-              it for everyday, non-sensitive, or testing files. Browser conversions depend on the format and device. Server-upload limits are displayed before approval, and URL imports follow the configured deployment limit.
-            </p>
+            {SECURITY_SECTIONS[5].paragraphs.map((paragraph) => (
+              <p key={paragraph} className="text-[13.5px] text-neutral-700 dark:text-neutral-300 leading-relaxed">
+                {renderLinkedText(paragraph, onNavigate)}
+              </p>
+            ))}
           </div>
         </div>
       </section>
@@ -1845,9 +1681,9 @@ export function AboutPage({ onNavigate, title, lead }: PageNavProps) {
         {/* Why Convert Bytes */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {[
-            ['Custom Workflows', 'Chain URL imports, format options (DPI, codec, quality), and ZIP packaging in one queue or API call.'],
-            ['Browser-First Privacy', 'Upload files without registering an account, preview supported outputs in-browser, or delete them anytime.'],
-            ['Free REST API Sandbox', 'Use POST /api/v2/jobs with clean import/url, convert, and export/url task objects at zero cost.'],
+            ['Choose by Destination', ABOUT_SECTIONS[1].paragraphs[0]],
+            ['Browser-First Privacy', ABOUT_SECTIONS[0].paragraphs[1]],
+            ['Free, Ad-Supported Service', ABOUT_SECTIONS[2].paragraphs[0]],
             ['Open Format Inspection', 'Every format page exposes target compatibility and engine attribution right before converting.'],
           ].map(([title, desc]) => (
             <div
@@ -1872,14 +1708,15 @@ export function AboutPage({ onNavigate, title, lead }: PageNavProps) {
           <h2 className="font-display text-2xl font-bold text-neutral-900 dark:text-white">
             Imprint &amp; Independent Operator Notice
           </h2>
-          <p className="text-[14.5px] text-neutral-700 dark:text-neutral-300 leading-relaxed">
-            Convert Bytes (https://www.convertb.com) is an independent open-engine file conversion
-            platform engineered for fast, self-contained document and media transformations.
-          </p>
+          {ABOUT_SECTIONS[3].paragraphs.map((paragraph) => (
+            <p key={paragraph} className="text-[14.5px] text-neutral-700 dark:text-neutral-300 leading-relaxed">
+              {renderLinkedText(paragraph, onNavigate)}
+            </p>
+          ))}
           <ul className="list-disc pl-5 space-y-1 text-[13.5px] text-neutral-600 dark:text-neutral-400">
-            <li>Platform Name: Convert Bytes (https://www.convertb.com)</li>
-            <li>Support Email: support@convertb.com (or email-enabled form at /contact)</li>
-            <li>Service Model: Free best-effort browser &amp; REST conversion platform (no SLA / DPA)</li>
+            {ABOUT_SECTIONS[3].bullets?.map((bullet) => (
+              <li key={bullet}>{renderLinkedText(bullet, onNavigate)}</li>
+            ))}
           </ul>
           <div className="pt-2 flex flex-wrap gap-4 text-xs font-medium">
             <a
@@ -1968,8 +1805,14 @@ export function ContactPage({ onNavigate, title, lead }: PageNavProps) {
           </p>
           <div className="p-4 rounded-lg border border-neutral-200 dark:border-white/[0.08] bg-white dark:bg-[#191919] space-y-1.5 text-xs text-neutral-600 dark:text-neutral-400">
             <p className="font-semibold text-neutral-900 dark:text-white">Direct Support &amp; Operator Info</p>
-            <p>Email: <span className="font-mono text-neutral-800 dark:text-neutral-200">support@convertb.com</span></p>
-            <p>Scope: Independent free conversion platform (www.convertb.com). Best-effort engineering support.</p>
+            <p>
+              Email:{' '}
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="font-mono font-medium text-[#c84844] hover:underline">
+                {SUPPORT_EMAIL}
+              </a>
+            </p>
+            <p>{CONTACT_SECTIONS[0].paragraphs[0]}</p>
+            <p>{CONTACT_SECTIONS[1].paragraphs[1]}</p>
           </div>
           <div className="pt-2 space-y-2.5 text-sm">
             <a
@@ -2070,6 +1913,10 @@ export function ContactPage({ onNavigate, title, lead }: PageNavProps) {
                 {status.text}
               </p>
             )}
+
+            <p className="text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
+              {renderLinkedText(CONTACT_SECTIONS[1].paragraphs[0], onNavigate)}
+            </p>
 
             <button
               type="submit"

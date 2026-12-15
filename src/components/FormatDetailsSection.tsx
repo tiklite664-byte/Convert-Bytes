@@ -21,15 +21,62 @@ import {
   getRelatedImageConverters,
   type ResolvedAppRoute,
 } from '../utils/seo';
+import {
+  buildCategoryGuide,
+  buildFormatGuide,
+  buildPairGuide,
+  type ConversionGuide,
+} from '../utils/conversionGuides';
 
 const OPTIONS_BY_GROUP: Record<OptionGroup, string[]> = {
-  image: ['Zero-Upload Browser Canvas Mode', 'Quality (1–100)', 'Width / Height (px)', 'Rotate (0°/90°/180°/270°)', 'Grayscale Filter', 'Strip EXIF Metadata'],
-  video: ['Trim / Cut Clip (Start & End Time)', 'Video Codec (H.264 / H.265 / VP9)', 'Resolution (360p–1080p)', 'FPS Rate', 'CRF Compression'],
-  audio: ['Trim / Cut Clip (Start & End Time)', 'Audio Bitrate (96k–320k)', 'Sample Rate (22/44.1/48 kHz)', 'Channels (Mono / Stereo)'],
-  document: ['Page Size (A4 / Letter / Legal)', 'Render DPI (72 / 150 / 300)'],
-  spreadsheet: ['Structured Delimiter Normalization', 'Sheet Tabular Mapping'],
-  archive: ['DEFLATE Compression Level', 'ZipSlip Safe Paths'],
+  image: ['Quality where supported', 'Width / Height (px)', 'Rotate where supported', 'Grayscale where supported', 'Strip metadata where supported'],
+  video: ['Trim where supported', 'Codec where supported', 'Resolution', 'Frame rate', 'Compression where supported'],
+  audio: ['Trim where supported', 'Bitrate where supported', 'Sample rate', 'Channels'],
+  document: ['Page size where supported', 'Render DPI where supported'],
+  spreadsheet: ['Header and column checks', 'Delimiter options where supported', 'First-sheet export where applicable'],
+  archive: ['Archive format', 'Extraction check', 'Original file unchanged when packaging'],
 };
+
+function ConversionGuideArticle({
+  guide,
+  links,
+  onLinkClick,
+}: {
+  guide: ConversionGuide;
+  links: Array<{ href: string; label: string }>;
+  onLinkClick: (event: React.MouseEvent<HTMLAnchorElement>, path: string) => void;
+}) {
+  return (
+    <article className="mt-8 rounded-lg bg-white dark:bg-[#191919] border border-neutral-200/80 dark:border-white/[0.08] p-6">
+      <h2 className="font-display text-[20px] font-bold text-neutral-900 dark:text-white">{guide.title}</h2>
+      <p className="mt-2 text-[13.5px] text-neutral-600 dark:text-neutral-400 leading-relaxed">{guide.intro}</p>
+      <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+        {guide.sections.map((section) => (
+          <section key={section.heading}>
+            <h3 className="font-display text-[15px] font-bold text-neutral-900 dark:text-white">{section.heading}</h3>
+            {section.paragraphs.map((paragraph) => (
+              <p key={paragraph} className="mt-2 text-[13px] text-neutral-600 dark:text-neutral-400 leading-relaxed">{paragraph}</p>
+            ))}
+            {section.bullets && (
+              <ul className="mt-2 list-disc pl-5 space-y-1.5 text-[13px] text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                {section.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}
+              </ul>
+            )}
+          </section>
+        ))}
+      </div>
+      {links.length > 0 && (
+        <nav aria-label="Related conversion resources" className="mt-6 pt-4 border-t border-neutral-100 dark:border-white/[0.06] flex flex-wrap gap-x-4 gap-y-2 text-[13px]">
+          {links.map((link) => (
+            <a key={link.href} href={link.href} onClick={(event) => onLinkClick(event, link.href)} className="font-semibold text-[#e05b57] hover:underline">
+              {link.label}
+            </a>
+          ))}
+        </nav>
+      )}
+    </article>
+  );
+}
 
 interface FormatDetailsSectionProps {
   route: ResolvedAppRoute;
@@ -230,7 +277,7 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
                 </h2>
                 <p className="mt-2.5 text-[13.5px] text-neutral-600 dark:text-neutral-400 leading-relaxed">
                   {(toEntry?.description ??
-                    `${route.to} target output format generated with full fidelity and standards compliance`).replace(/\.$/, '')}.
+                    `${route.to} destination format; compare the converted output with the source before relying on it`).replace(/\.$/, '')}.
                   {toEntry?.engine ? ` Handled via ${toEntry.engine}.` : ''}
                 </p>
               </div>
@@ -259,7 +306,7 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
             <div className="mt-6 rounded-lg bg-white dark:bg-[#191919] border border-neutral-200/80 dark:border-white/[0.08] px-5 py-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-xs font-semibold text-neutral-900 dark:text-white">
                 <SlidersHorizontal className="w-3.5 h-3.5 text-[#e05b57]" />
-                <span>Available {route.from} → {route.to} Options:</span>
+                <span>Possible {route.from} → {route.to} options (availability varies):</span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {supportedOpts.map((opt) => (
@@ -285,6 +332,20 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
               </div>
             </div>
           )}
+
+          <ConversionGuideArticle
+            guide={buildPairGuide(route.from, route.to)}
+            links={[
+              ...(categoryMeta ? [{ href: `/${categoryMeta.slug}`, label: categoryMeta.title }] : []),
+              { href: getFormatPath(route.from), label: `${route.from} Converter Hub` },
+              { href: getFormatPath(route.to), label: `${route.to} Converter Hub` },
+              ...(isDirectPairConversion(route.from, route.to)
+                ? [{ href: `/blog/${route.from.toLowerCase()}-to-${route.to.toLowerCase()}`, label: `${route.from} vs ${route.to} Guide` }]
+                : []),
+              { href: '/blog', label: 'All Format Guides' },
+            ]}
+            onLinkClick={handleLinkClick}
+          />
 
           {relatedImages.length > 0 && (
             <nav aria-label="Related image converters" className="mt-8">
@@ -447,6 +508,15 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
             </div>
           </div>
 
+          <ConversionGuideArticle
+            guide={buildCategoryGuide(route.category.id, route.category.title)}
+            links={[
+              { href: getPairPath(route.defaultFrom, route.defaultTo), label: `${route.defaultFrom} to ${route.defaultTo}` },
+              { href: '/blog', label: 'All Format Guides' },
+            ]}
+            onLinkClick={handleLinkClick}
+          />
+
           {(() => {
             const catCurated = BLOG_POSTS.filter((p) => p.categoryId === route.category.id);
             const catPairs = getAllPairBlogEntries()
@@ -578,7 +648,19 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
           </div>
         </article>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <ConversionGuideArticle
+          guide={buildFormatGuide(route.entry)}
+          links={[
+            { href: `/${categoryMeta.slug}`, label: categoryMeta.title },
+            ...(route.entry.targets.length > 0
+              ? [{ href: getPairPath(route.ext, defaultTarget), label: `${route.ext} to ${defaultTarget}` }]
+              : []),
+            { href: '/blog', label: 'All Format Guides' },
+          ]}
+          onLinkClick={handleLinkClick}
+        />
+
+        <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-8">
           {convertFromList.length > 0 && (
             <div>
               <h3 className="font-semibold uppercase tracking-[0.14em] text-[11px] text-neutral-500 dark:text-neutral-400 mb-3">

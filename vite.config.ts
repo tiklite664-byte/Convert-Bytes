@@ -32,7 +32,9 @@ function emitSeoFilesPlugin(): Plugin {
         fs.writeFileSync(distIndexPath, preRenderedHome, 'utf8');
       }
       fs.writeFileSync(path.join(distDir, 'robots.txt'), buildRobotsTxt(origin), 'utf8');
-      fs.writeFileSync(path.join(distDir, 'sitemap.xml'), buildSitemapIndexXml(origin), 'utf8');
+      const sitemapIndexXml = buildSitemapIndexXml(origin);
+      fs.writeFileSync(path.join(distDir, 'sitemap.xml'), sitemapIndexXml, 'utf8');
+      fs.writeFileSync(path.join(distDir, 'sitemap_index.xml'), sitemapIndexXml, 'utf8');
       for (const segment of ['core', 'pairs', 'blog'] as const) {
         fs.writeFileSync(
           path.join(distDir, `sitemap-${segment}.xml`),
@@ -42,8 +44,12 @@ function emitSeoFilesPlugin(): Plugin {
       }
       fs.writeFileSync(path.join(distDir, 'llms.txt'), buildLlmsTxt(origin), 'utf8');
       fs.writeFileSync(path.join(distDir, 'llms-full.txt'), buildLlmsFullTxt(origin), 'utf8');
-      fs.writeFileSync(path.join(distDir, 'feed.xml'), buildRssFeedXml(origin), 'utf8');
-      fs.writeFileSync(path.join(distDir, 'manifest.webmanifest'), buildWebManifest(origin), 'utf8');
+      const rssFeedXml = buildRssFeedXml(origin);
+      fs.writeFileSync(path.join(distDir, 'feed.xml'), rssFeedXml, 'utf8');
+      fs.writeFileSync(path.join(distDir, 'rss.xml'), rssFeedXml, 'utf8');
+      const webManifest = buildWebManifest(origin);
+      fs.writeFileSync(path.join(distDir, 'manifest.webmanifest'), webManifest, 'utf8');
+      fs.writeFileSync(path.join(distDir, 'site.webmanifest'), webManifest, 'utf8');
     },
   };
 }

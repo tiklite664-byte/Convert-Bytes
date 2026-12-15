@@ -1,6 +1,7 @@
 import express from 'express';
 import fs from 'node:fs';
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -404,8 +405,37 @@ async function checkBinaryVersion(cmd: string, args: string[]): Promise<{ availa
   }
 }
 
+const PUBLIC_TEXT_CACHE_CONTROL = 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800';
+const PUBLIC_API_CACHE_CONTROL = 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800';
+
 export async function createApp(): Promise<express.Express> {
   const app = express();
+  const publicTextCache = new Map<string, string>();
+  const cachedPublicText = (key: string, builder: () => string): string => {
+    const cached = publicTextCache.get(key);
+    if (cached) return cached;
+    const value = builder();
+    publicTextCache.set(key, value);
+    return value;
+  };
+  let ffmpegHealthCache: { expiresAt: number; value: { available: boolean; version: string } } | null = null;
+  let statsCache: { expiresAt: number; value: ReturnType<typeof readStats> } | null = null;
+  const formatsSummary = getCatalogSummary();
+  const enrichedFormats = FORMAT_CATALOG.map((entry) => {
+    const supportedTargets = getSupportedTargets(entry.ext);
+    return {
+      ext: entry.ext,
+      name: entry.name,
+      category: entry.category,
+      description: entry.description,
+      engine: entry.engine,
+      directlyConvertible: entry.targets.length > 0,
+      targets: getFormatEntry(entry.ext)?.targets || entry.targets,
+      supportedTargets,
+    };
+  });
+  const formatsResponseCache = new Map<string, string>();
+  const ssrHtmlCache = new Map<string, { html: string; etag: string; robots?: string; canonicalUrl: string; statusCode: number; cacheControl: string }>();
   app.set('trust proxy', 1);
   app.use((req, res, next) => {
     const rawHost = req.get('x-forwarded-host')?.split(',')[0]?.trim() || req.get('host') || '';
@@ -432,8 +462,13 @@ export async function createApp(): Promise<express.Express> {
 
 
   app.get('/api/health', async (_req, res) => {
-    const ffmpeg = await checkBinaryVersion(FFMPEG_BIN, ['-version']);
+    if (!ffmpegHealthCache || ffmpegHealthCache.expiresAt <= Date.now()) {
+      const value = await checkBinaryVersion(FFMPEG_BIN, ['-version']);
+      ffmpegHealthCache = { value, expiresAt: Date.now() + (value.available ? 300_000 : 30_000) };
+    }
+    const ffmpeg = ffmpegHealthCache.value;
     const sharpAvailable = Boolean(sharp.versions?.vips);
+    res.setHeader('Cache-Control', 'public, max-age=15, s-maxage=30, stale-while-revalidate=60, stale-if-error=300');
     res.json({
       status: ffmpeg.available && sharpAvailable ? 'operational' : 'degraded',
       timestamp: new Date().toISOString(),
@@ -456,11 +491,16 @@ export async function createApp(): Promise<express.Express> {
   });
 
   app.get('/api/stats', (_req, res) => {
-    res.json(readStats());
+    if (!statsCache || statsCache.expiresAt <= Date.now()) {
+      statsCache = { value: readStats(), expiresAt: Date.now() + 30_000 };
+    }
+    res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600, stale-if-error=3600');
+    res.json(statsCache.value);
   });
 
   app.get('/api/config', (_req, res) => {
     const s = getPlatformSettings();
+    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=120, stale-while-revalidate=600, stale-if-error=600');
     res.json({
       maxUploadMb: s.maxUploadMb,
       serverUploadMaxMb: getServerUploadMaxMb(),
@@ -481,49 +521,43 @@ export async function createApp(): Promise<express.Express> {
     const fromFilter = typeof req.query.from === 'string' ? normalizeExtension(req.query.from) : '';
     const toFilter = typeof req.query.to === 'string' ? normalizeExtension(req.query.to) : '';
     const convertibleOnly = req.query.convertibleOnly === 'true';
-
-    const summary = getCatalogSummary();
-
-    const enriched = FORMAT_CATALOG.map((entry) => {
-      const supportedTargets = getSupportedTargets(entry.ext);
-      return {
-        ext: entry.ext,
-        name: entry.name,
-        category: entry.category,
-        description: entry.description,
-        engine: entry.engine,
-        directlyConvertible: entry.targets.length > 0,
-        targets: getFormatEntry(entry.ext)?.targets || entry.targets,
-        supportedTargets,
-      };
-    });
-
-    const filtered = enriched.filter((item) => {
-      if (categoryFilter && item.category !== categoryFilter) return false;
-      if (fromFilter && item.ext !== fromFilter) return false;
-      if (toFilter && !item.supportedTargets.includes(toFilter)) return false;
-      if (convertibleOnly && !item.directlyConvertible) return false;
-      return true;
-    });
-
-    res.json({
-      totalCatalogedFormats: summary.totalCatalogedFormats,
-      uniqueFormatsCount: summary.uniqueFormatsCount,
-      convertibleSourceFormatsCount: summary.convertibleSourceFormatsCount,
-      archiveOnlyFormatsCount: summary.archiveOnlyFormatsCount,
-      totalDeclaredPairs: summary.totalDeclaredPairs,
-      directConversionPairsCount: summary.directConversionPairsCount,
-      supportedPairsFromConvertibleSourcesCount: summary.supportedPairsFromConvertibleSourcesCount,
-      allSupportedPairsCount: summary.allSupportedPairsCount,
-      archivePackagingPairsCount: summary.archivePackagingPairsCount,
-      categories: FORMAT_CATEGORIES,
-      count: filtered.length,
-      uniqueFormatCount: new Set(filtered.map((item) => item.ext)).size,
-      formats: filtered,
-    });
+    const cacheKey = `${categoryFilter}|${fromFilter}|${toFilter}|${convertibleOnly ? '1' : '0'}`;
+    let payload = formatsResponseCache.get(cacheKey);
+    if (!payload) {
+      const filtered = enrichedFormats.filter((item) => {
+        if (categoryFilter && item.category !== categoryFilter) return false;
+        if (fromFilter && item.ext !== fromFilter) return false;
+        if (toFilter && !item.supportedTargets.includes(toFilter)) return false;
+        if (convertibleOnly && !item.directlyConvertible) return false;
+        return true;
+      });
+      payload = JSON.stringify({
+        totalCatalogedFormats: formatsSummary.totalCatalogedFormats,
+        uniqueFormatsCount: formatsSummary.uniqueFormatsCount,
+        convertibleSourceFormatsCount: formatsSummary.convertibleSourceFormatsCount,
+        archiveOnlyFormatsCount: formatsSummary.archiveOnlyFormatsCount,
+        totalDeclaredPairs: formatsSummary.totalDeclaredPairs,
+        directConversionPairsCount: formatsSummary.directConversionPairsCount,
+        supportedPairsFromConvertibleSourcesCount: formatsSummary.supportedPairsFromConvertibleSourcesCount,
+        allSupportedPairsCount: formatsSummary.allSupportedPairsCount,
+        archivePackagingPairsCount: formatsSummary.archivePackagingPairsCount,
+        categories: FORMAT_CATEGORIES,
+        count: filtered.length,
+        uniqueFormatCount: new Set(filtered.map((item) => item.ext)).size,
+        formats: filtered,
+      });
+      if (formatsResponseCache.size >= 32) {
+        const oldestKey = formatsResponseCache.keys().next().value;
+        if (oldestKey) formatsResponseCache.delete(oldestKey);
+      }
+      formatsResponseCache.set(cacheKey, payload);
+    }
+    res.setHeader('Cache-Control', PUBLIC_API_CACHE_CONTROL);
+    res.type('application/json').send(payload);
   });
 
   app.get('/api/samples', (_req, res) => {
+    res.setHeader('Cache-Control', PUBLIC_API_CACHE_CONTROL);
     res.json({ samples: SAMPLE_CATALOG });
   });
 
@@ -534,6 +568,7 @@ export async function createApp(): Promise<express.Express> {
         return res.status(404).json({ error: 'Sample not found' });
       }
       res.setHeader('Content-Type', sample.spec.mimeType);
+      res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000, stale-if-error=2592000');
       res.setHeader('Content-Disposition', formatContentDisposition('inline', sample.spec.filename));
       return res.sendFile(sample.path);
     } catch (err) {
@@ -2040,9 +2075,9 @@ export async function createApp(): Promise<express.Express> {
       .status(200)
       .set({
         'Content-Type': 'text/plain; charset=utf-8',
-        'Cache-Control': 'public, max-age=3600',
+        'Cache-Control': PUBLIC_TEXT_CACHE_CONTROL,
       })
-      .send(buildRobotsTxt(siteOrigin));
+      .send(cachedPublicText(`robots:${siteOrigin}`, () => buildRobotsTxt(siteOrigin)));
   });
 
   app.get(['/llms.txt', '/llms.txt/', '/.well-known/llms.txt'], (req, res) => {
@@ -2051,9 +2086,9 @@ export async function createApp(): Promise<express.Express> {
       .set({
         'Content-Type': 'text/plain; charset=utf-8',
         'X-Robots-Tag': 'all',
-        'Cache-Control': 'public, max-age=3600',
+        'Cache-Control': PUBLIC_TEXT_CACHE_CONTROL,
       })
-      .send(buildLlmsTxt(siteOrigin));
+      .send(cachedPublicText(`llms:${siteOrigin}`, () => buildLlmsTxt(siteOrigin)));
   });
 
   app.get(['/llms-full.txt', '/llms-full.txt/'], (req, res) => {
@@ -2062,9 +2097,9 @@ export async function createApp(): Promise<express.Express> {
       .set({
         'Content-Type': 'text/plain; charset=utf-8',
         'X-Robots-Tag': 'all',
-        'Cache-Control': 'public, max-age=3600',
+        'Cache-Control': PUBLIC_TEXT_CACHE_CONTROL,
       })
-      .send(buildLlmsFullTxt(siteOrigin));
+      .send(cachedPublicText(`llms-full:${siteOrigin}`, () => buildLlmsFullTxt(siteOrigin)));
   });
 
   app.get(['/feed.xml', '/rss.xml', '/feed.xml/'], (req, res) => {
@@ -2073,9 +2108,9 @@ export async function createApp(): Promise<express.Express> {
       .set({
         'Content-Type': 'application/rss+xml; charset=utf-8',
         'X-Robots-Tag': 'all',
-        'Cache-Control': 'public, max-age=3600',
+        'Cache-Control': PUBLIC_TEXT_CACHE_CONTROL,
       })
-      .send(buildRssFeedXml(siteOrigin));
+      .send(cachedPublicText(`feed:${siteOrigin}`, () => buildRssFeedXml(siteOrigin)));
   });
 
   app.get('/:key.txt', (req, res, next) => {
@@ -2083,7 +2118,7 @@ export async function createApp(): Promise<express.Express> {
     if (req.params.key === expectedKey) {
       return res
         .status(200)
-        .set({ 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' })
+        .set({ 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': PUBLIC_TEXT_CACHE_CONTROL })
         .send(expectedKey);
     }
     return next();
@@ -2094,9 +2129,9 @@ export async function createApp(): Promise<express.Express> {
       .status(200)
       .set({
         'Content-Type': 'application/manifest+json; charset=utf-8',
-        'Cache-Control': 'public, max-age=3600',
+        'Cache-Control': PUBLIC_TEXT_CACHE_CONTROL,
       })
-      .send(buildWebManifest(siteOrigin));
+      .send(cachedPublicText(`manifest:${siteOrigin}`, () => buildWebManifest(siteOrigin)));
   });
 
   app.get(['/sitemap', '/sitemap/'], (_req, res) => {
@@ -2109,9 +2144,9 @@ export async function createApp(): Promise<express.Express> {
       .set({
         'Content-Type': 'application/xml; charset=utf-8',
         'X-Content-Type-Options': 'nosniff',
-        'Cache-Control': 'public, max-age=3600',
+        'Cache-Control': PUBLIC_TEXT_CACHE_CONTROL,
       })
-      .send(buildSitemapIndexXml(siteOrigin));
+      .send(cachedPublicText(`sitemap-index:${siteOrigin}`, () => buildSitemapIndexXml(siteOrigin)));
   });
 
   app.get(['/sitemap-core.xml', '/sitemap-pairs.xml', '/sitemap-blog.xml'], (req, res) => {
@@ -2121,10 +2156,10 @@ export async function createApp(): Promise<express.Express> {
       .set({
         'Content-Type': 'application/xml; charset=utf-8',
         'X-Content-Type-Options': 'nosniff',
-        'Cache-Control': 'public, max-age=3600',
+        'Cache-Control': PUBLIC_TEXT_CACHE_CONTROL,
       })
       // Do not emit a fresh lastmod for every URL on every request; content-level edit dates are not tracked.
-      .send(buildSitemapXml(siteOrigin, { includeLastmod: false, segment }));
+      .send(cachedPublicText(`sitemap-${segment}:${siteOrigin}`, () => buildSitemapXml(siteOrigin, { includeLastmod: false, segment })));
   });
 
   app.get(/^\/blog-cover\/([a-z0-9._-]+)\.png$/i, (req, res) => {
@@ -2135,18 +2170,21 @@ export async function createApp(): Promise<express.Express> {
         .status(200)
         .set({
           'Content-Type': 'image/png',
-          'Cache-Control': 'public, max-age=86400',
+          'Cache-Control': 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000, stale-if-error=2592000',
           'X-Content-Type-Options': 'nosniff',
         })
         .send(pngBuffer);
     }
-    const fallbackOg = path.resolve(process.cwd(), 'public', 'og-image.png');
-    if (fs.existsSync(fallbackOg)) {
+    const fallbackOg = [
+      path.resolve(process.cwd(), 'dist', 'og-image.png'),
+      path.resolve(process.cwd(), 'public', 'og-image.png'),
+    ].find((candidate) => fs.existsSync(candidate));
+    if (fallbackOg) {
       return res
         .status(200)
         .set({
           'Content-Type': 'image/png',
-          'Cache-Control': 'public, max-age=3600',
+          'Cache-Control': 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000, stale-if-error=2592000',
         })
         .sendFile(fallbackOg);
     }
@@ -2179,7 +2217,8 @@ export async function createApp(): Promise<express.Express> {
         const route = resolveAppRoute(req.path, search);
         const seo = buildSeoMetadata(route, origin);
         const previewDeployment = process.env.VERCEL_ENV === 'preview';
-        const html = injectSeoIntoHtml(transformed, route, origin, previewDeployment);
+        const settings = getPlatformSettings();
+        const html = injectSeoIntoHtml(transformed, route, origin, previewDeployment, { adsEnabled: settings.adsEnabled, adsenseClient: settings.adsenseClient });
         const headers: Record<string, string> = { 'Content-Type': 'text/html; charset=utf-8' };
         if (previewDeployment) {
           headers['X-Robots-Tag'] = 'noindex, nofollow';
@@ -2229,32 +2268,70 @@ export async function createApp(): Promise<express.Express> {
         return next();
       }
       try {
-        const rawHtml = readProdHtmlTemplate();
         const searchIndex = req.originalUrl.indexOf('?');
         const search = searchIndex !== -1 ? req.originalUrl.slice(searchIndex) : '';
         const origin = siteOrigin;
-        const route = resolveAppRoute(req.path, search);
-        const seo = buildSeoMetadata(route, origin);
         const previewDeployment = process.env.VERCEL_ENV === 'preview';
-        const html = injectSeoIntoHtml(rawHtml, route, origin, previewDeployment);
+        const settings = getPlatformSettings();
+        const cacheKey = !search && !previewDeployment
+          ? `${req.path}|${origin}|${settings.updatedAt}|${settings.adsEnabled}|${settings.adsenseClient}`
+          : '';
+        let cached = cacheKey ? ssrHtmlCache.get(cacheKey) : undefined;
+        if (cached && cacheKey) {
+          ssrHtmlCache.delete(cacheKey);
+          ssrHtmlCache.set(cacheKey, cached);
+        }
+        if (!cached) {
+          const rawHtml = readProdHtmlTemplate();
+          const route = resolveAppRoute(req.path, search);
+          const seo = buildSeoMetadata(route, origin);
+          const html = injectSeoIntoHtml(rawHtml, route, origin, previewDeployment, { adsEnabled: settings.adsEnabled, adsenseClient: settings.adsenseClient });
+          const statusCode = route.kind === 'home' && route.isFallback ? 404 : 200;
+          const isPrivateRoute =
+            previewDeployment ||
+            (route.kind === 'info' && ['dashboard', 'admin', 'login', 'register', 'verifyEmail'].includes(route.page));
+          const cacheControl = isPrivateRoute
+            ? 'private, no-store'
+            : statusCode === 404
+              ? 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600, stale-if-error=3600'
+              : seo.robots?.startsWith('noindex')
+                ? 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400, stale-if-error=86400'
+                : 'public, max-age=0, s-maxage=21600, stale-while-revalidate=86400, stale-if-error=86400';
+          cached = {
+            html,
+            etag: `W/"${createHash('sha1').update(html).digest('hex')}"`,
+            robots: previewDeployment ? 'noindex, nofollow' : seo.robots,
+            canonicalUrl: seo.canonicalUrl,
+            statusCode,
+            cacheControl,
+          };
+          if (cacheKey && statusCode === 200) {
+            if (ssrHtmlCache.size >= 192) {
+              const oldestKey = ssrHtmlCache.keys().next().value;
+              if (oldestKey) ssrHtmlCache.delete(oldestKey);
+            }
+            ssrHtmlCache.set(cacheKey, cached);
+          }
+        }
         const headers: Record<string, string> = {
           'Content-Type': 'text/html; charset=utf-8',
-          'Cache-Control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400',
+          'Cache-Control': cached.cacheControl,
+          ETag: cached.etag,
         };
-        if (previewDeployment) {
-          headers['X-Robots-Tag'] = 'noindex, nofollow';
-        } else if (seo.robots && seo.robots.startsWith('noindex')) {
-          headers['X-Robots-Tag'] = seo.robots;
+        if (cached.robots?.startsWith('noindex')) {
+          headers['X-Robots-Tag'] = cached.robots;
         } else {
           headers['X-Robots-Tag'] = 'index, follow, max-image-preview:large, max-snippet:-1';
           headers['Link'] = [
-            `<${seo.canonicalUrl}>; rel="canonical"`,
+            `<${cached.canonicalUrl}>; rel="canonical"`,
             `<${origin}/sitemap.xml>; rel="sitemap"; type="application/xml"`,
             `<${origin}/llms.txt>; rel="alternate"; type="text/markdown"`,
           ].join(', ');
         }
-        const statusCode = route.kind === 'home' && route.isFallback ? 404 : 200;
-        return res.status(statusCode).set(headers).end(html);
+        if (req.headers['if-none-match'] === cached.etag) {
+          return res.status(304).set(headers).end();
+        }
+        return res.status(cached.statusCode).set(headers).end(cached.html);
       } catch (err) {
         return next(err);
       }

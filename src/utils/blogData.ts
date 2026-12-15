@@ -1655,9 +1655,9 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: '7 min read',
     category: 'Document Comparisons',
     categoryId: 'documents',
-    title: 'PDF to Word (DOCX): How to Extract Editable Text and Rebuild Layouts Without Formatting Corruption',
+    title: 'PDF to Word (DOCX): Extract Selectable Text Into Editable Paragraphs',
     summary:
-      'Master the art of converting fixed-layout PDF documents into fully editable Microsoft Word DOCX files with pristine paragraph and table structures.',
+      'Extract selectable PDF text into editable Word DOCX paragraphs, with clear limits for scanned pages, columns, tables, fonts, and layout.',
     imageUrl: '/blog-cover/pdf-to-word-complete-guide.png',
     imageAlt: 'PDF to DOCX document conversion workflow diagram in Convert Bytes',
     keywords: [
@@ -1672,7 +1672,7 @@ export const BLOG_POSTS: BlogPost[] = [
       'PDF files are built to freeze visual appearance—ensuring a contract, textbook, or report looks identical on an office printer and a smartphone screen. The moment you need to edit a clause, update figures, or reuse whole sections inside Microsoft Word or Google Docs, that fixed layout turns from a safeguard into a bottleneck.',
     paragraphs: [
       'PDF files are designed to lock down visual layout so documents look identical across every printer and screen. However, when you need to edit content, update paragraphs, or extract data from a PDF, locked formatting becomes a major roadblock.',
-      'Our dedicated PDF to DOCX conversion engine parses vector text positioning, font metrics, and structural blocks from your PDF source, intelligently re-flowing them into standard Microsoft Word paragraphs and tables.',
+      'The PDF to DOCX route extracts selectable text into editable Word paragraphs. It does not recreate the original page layout, and scanned image-only pages require a separate OCR tool.',
       'Whether you are revising a report or extracting text for analysis, the converter can process supported files in your browser. If this route needs server processing, the site asks before upload; review the exported DOCX for layout and accuracy.',
     ],
     sections: [
@@ -1680,17 +1680,17 @@ export const BLOG_POSTS: BlogPost[] = [
         heading: 'PDF vs DOCX: Architectural Differences That Matter',
         paragraphs: [
           'Understanding why PDF to Word conversion requires specialized parsing starts with how each format stores content. A PDF page is essentially a coordinate canvas: every word sits at an X/Y position rather than inside a logical paragraph container. Microsoft Word DOCX, by contrast, is a ZIP-compressed OpenXML package built on flowing paragraphs, styles, section margins, and table grids.',
-          'Naive copy-paste from a PDF viewer frequently inserts hard line breaks at the end of every printed line, breaks multi-column layouts out of order, and mangles bulleted lists. A proper PDF-to-DOCX converter reconstructs line spacing, detects paragraph boundaries, and emits native Word XML paragraphs so editing feels natural.',
+          'Copy-paste from a PDF viewer can insert hard line breaks, reorder columns, and break lists. Text extraction into DOCX can make prose easier to edit, but columns, tables, footnotes, headers, fonts, and reading order may still need manual correction.',
         ],
       },
       {
-        heading: 'How Our Self-Contained PDF to DOCX Engine Works',
+        heading: 'What the PDF to DOCX Route Does and Does Not Do',
         paragraphs: [
           'The available PDF-to-DOCX route determines where processing happens. Eligible browser conversions stay on your device; if server processing is needed, Convert Bytes asks for approval before upload. The converter extracts text and rebuilds an editable document, so check reading order, fonts, tables, and page breaks in the exported file.',
         ],
         bullets: [
-          'Paragraph reconstruction joins wrapped lines into continuous editable Word text runs.',
-          'Page boundaries and section structure are mapped cleanly so long reports remain organized.',
+          'Selectable text is exported into editable Word paragraphs; exact columns, tables, and page layout are not guaranteed.',
+          'Scanned image-only pages need separate OCR before text can be extracted.',
           'Output layout and document size depend on the source file and conversion route. Review the exported document before sharing or relying on it.',
         ],
       },
@@ -1739,9 +1739,9 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: '6 min read',
     category: 'Image Comparisons',
     categoryId: 'images',
-    title: 'HEIC to JPG: Unlocking Apple iPhone Photos for Universal Compatibility Across Windows and Web Browsers',
+    title: 'HEIC vs JPG: Compatibility Guide and What Convert Bytes Cannot Decode',
     summary:
-      'A complete guide to converting high-efficiency Apple HEIC camera photos into standard JPEG images for hassle-free sharing and uploading.',
+      'HEIC and JPG compatibility explained. Convert Bytes cannot decode HEIC directly; use iPhone Most Compatible capture or export JPEG from Photos, Files, or another tool.',
     imageUrl: '/blog-cover/heic-to-jpg-compatibility-guide.png',
     imageAlt: 'Apple HEIC vs universal JPEG image compatibility comparison cover',
     keywords: [
@@ -1755,7 +1755,7 @@ export const BLOG_POSTS: BlogPost[] = [
       'Since iOS 11, Apple iPhones capture photographs in High Efficiency Image Container (HEIC) format using HEVC compression. While HEIC cuts mobile storage consumption nearly in half, transferring those photos to Windows PCs, web portals, or legacy CMS tools often triggers unsupported format errors.',
     paragraphs: [
       'Apple iOS devices capture photos in the HEIC container format to save valuable storage space. While efficient for mobile devices, HEIC files often trigger unsupported format errors on Windows PCs, older photo viewers, and web upload forms.',
-      'Our HEIC to JPG conversion overview breaks down why HEIC behaves differently from standard JPEG, when JPEG remains essential, and how to handle Apple camera libraries cleanly across platforms.',
+      'Convert Bytes does not provide direct HEIC decoding. This guide explains why HEIC behaves differently from JPEG, how to capture or export JPEG from Apple devices, and when archive packaging is the only Convert Bytes route for an existing HEIC file.',
       'Understand color depth, EXIF metadata handling, and compression tradeoffs before publishing photography online.',
     ],
     sections: [
@@ -1767,9 +1767,9 @@ export const BLOG_POSTS: BlogPost[] = [
         ],
       },
       {
-        heading: 'Managing Quality, Color Profiles, and EXIF Orientation',
+        heading: 'How to Get a JPG From an iPhone Photo',
         paragraphs: [
-          'A frequent pitfall when converting mobile photography is rotated portrait shots or washed-out colors when Display P3 profiles are stripped carelessly. Always keep quality around 88–95 when preparing JPEG archival copies, and strip EXIF GPS tags selectively before posting publicly.',
+          'For future photos, choose Settings > Camera > Formats > Most Compatible to capture JPEG. For existing photos, export or share a JPEG copy from Apple Photos or Files, or use a dedicated HEIC decoder. Convert Bytes can only package the original HEIC file in ZIP, TAR, or TGZ; packaging does not make it a JPG. Check orientation, color, and EXIF location data in the exported JPEG before public sharing.',
         ],
       },
     ],
@@ -1788,6 +1788,10 @@ export const BLOG_POSTS: BlogPost[] = [
         question: 'Can I configure my iPhone to shoot JPEG automatically?',
         answer: 'Yes—under iOS Settings > Camera > Formats, choosing "Most Compatible" saves photos directly as JPEG instead of HEIC.',
       },
+      {
+        question: 'Can Convert Bytes convert HEIC to JPG?',
+        answer: 'No. Direct HEIC decoding is not available here. Export JPEG from Apple Photos or Files, use a dedicated HEIC decoder, or package the original HEIC in an archive for transport.',
+      },
     ],
     relatedPairs: [
       { label: 'JPG to WEBP Guide', href: '/blog/jpg-to-webp' },
@@ -1795,8 +1799,8 @@ export const BLOG_POSTS: BlogPost[] = [
       { label: 'WEBP to JPG Guide', href: '/blog/webp-to-jpg' },
       { label: 'HEIC Archive Packaging', href: '/blog/heic-to-zip' },
     ],
-    ctaLabel: 'Open HEIC Compatibility & Converter',
-    ctaHref: '/heic-to-jpg',
+    ctaLabel: 'Open Image Converter',
+    ctaHref: '/image-converter',
   },
   {
     id: 'png-to-svg-vector-tracing',
@@ -1807,9 +1811,9 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: '6 min read',
     category: 'Vector Comparisons',
     categoryId: 'vector',
-    title: 'PNG to SVG: Transforming Raster Bitmap Logos into Infinite-Resolution Scalable Vector Graphics',
+    title: 'PNG vs SVG: Why a PNG Cannot Become an Editable Vector Here',
     summary:
-      'Discover why converting pixel-based PNG logos and icons into resolution-independent SVG vector files is crucial for modern web design and branding.',
+      'PNG and SVG compatibility explained. Convert Bytes cannot trace PNG pixels into editable SVG paths; keep the vector source or use a dedicated tracing tool.',
     imageUrl: '/blog-cover/png-to-svg-vector-tracing.png',
     imageAlt: 'Raster PNG pixels compared to scalable SVG vector Bézier paths',
     keywords: [
@@ -1824,7 +1828,7 @@ export const BLOG_POSTS: BlogPost[] = [
     paragraphs: [
       'Raster images like PNG and JPEG rely on a fixed grid of colored pixels. When scaled up for billboards, large displays, or high-DPI retina screens, raster graphics blur and pixelate.',
       'Understanding the exact structural divide between PNG bitmaps and SVG XML vector artwork helps designers pick the right format for UI icons, responsive websites, and high-DPI exports.',
-      'Whether shipping vector SVGs to production or rasterizing SVG masters back to crisp PNGs for social platforms, knowing how both formats behave saves hours of rework.',
+      'Convert Bytes does not offer PNG-to-SVG vector tracing. It can rasterize an existing SVG master to PNG, JPG, WEBP, or PDF when a fixed-size output is needed.',
     ],
     sections: [
       {
@@ -1837,7 +1841,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: 'When to Use SVG vs When to Export High-DPI PNG',
         paragraphs: [
-          'Keep logos, charts, line illustrations, and UI icons in SVG on your website for zero blur at 1x, 2x, and 4x pixel densities. Whenever social media profiles, email newsletters, or legacy software refuse SVG uploads, use our SVG to PNG engine to render crisp anti-aliased bitmaps at the exact dimensions required.',
+          'Keep logos, charts, line illustrations, and UI icons in SVG when the original vector source exists. A PNG cannot be turned back into editable paths by this converter; use the original design file or a dedicated tracing tool and manually clean the result. When a platform refuses SVG uploads, Convert Bytes can rasterize SVG to PNG at chosen dimensions.',
         ],
       },
     ],
@@ -1849,12 +1853,12 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
     faqs: [
       {
-        question: 'Can photographs be converted usefully from PNG to SVG?',
-        answer: 'Complex photography does not vectorize cleanly into small SVGs; vector SVG shines on logos, icons, typography, and geometric illustrations.',
+        question: 'Can Convert Bytes convert PNG to SVG?',
+        answer: 'No. PNG-to-SVG tracing is not available here. Keep the original vector source or use a dedicated tracing tool, then inspect and clean the paths manually.',
       },
       {
         question: 'Can I convert my SVG masters back into crisp PNG or PDF?',
-        answer: 'Yes! Our live SVG to PNG, JPG, WEBP, and PDF converter uses Sharp/libvips to rasterize SVG artwork at exact pixel dimensions with full alpha transparency.',
+        answer: 'Yes. Convert Bytes can rasterize SVG artwork to PNG, JPG, WEBP, and PDF. Choose dimensions or DPI for the destination and check transparency and text rendering in the output.',
       },
     ],
     relatedPairs: [
@@ -1863,7 +1867,7 @@ export const BLOG_POSTS: BlogPost[] = [
       { label: 'DXF to SVG Guide', href: '/blog/dxf-to-svg' },
       { label: 'PNG to WEBP Guide', href: '/blog/png-to-webp' },
     ],
-    ctaLabel: 'Explore PNG & SVG Compatibility',
+    ctaLabel: 'Convert SVG to PNG',
     ctaHref: '/svg-to-png',
   },
   {
@@ -1875,9 +1879,9 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: '6 min read',
     category: 'Document Comparisons',
     categoryId: 'documents',
-    title: 'DOCX to PDF: The Definitive Guide to Preserving Fonts, Margins, and Typography Without Layout Shifts',
+    title: 'DOCX to PDF: Export Word Text to Fixed Pages and Check the Layout',
     summary:
-      'Learn why converting Microsoft Word DOCX files to professional PDF documents is essential for legal compliance, resume distribution, and exact-match printing.',
+      'Export DOCX text to paginated PDF for sharing and printing, with clear limits for complex layout, images, styles, fonts, and tables.',
     imageUrl: '/blog-cover/docx-to-pdf-ultimate-guide.png',
     imageAlt: 'DOCX to PDF pagination and layout locking guide cover',
     keywords: [
@@ -1888,24 +1892,24 @@ export const BLOG_POSTS: BlogPost[] = [
       'free docx to pdf converter',
     ],
     intro:
-      'Sending an editable DOCX resume, legal brief, or invoice directly to an external recipient risks broken page breaks, substituted system fonts, and accidental edits. Exporting DOCX to PDF locks every heading, margin, and line wrap into an immutable portable page container.',
+      'Sending an editable DOCX resume, brief, or invoice can expose the document to accidental edits and different rendering in other word processors. A PDF gives recipients fixed pages, but this converter focuses on document text and may change complex layout.',
     paragraphs: [
-      'When you share a Microsoft Word DOCX document across different operating systems or word processors like LibreOffice, Google Docs, or Microsoft Office, fonts, line wraps, and table borders frequently shift. Converting your DOCX files to PDF locks in vector typography and exact margin geometry.',
-      'Our dedicated DOCX to PDF conversion engine parses OpenXML paragraphs, headings, and styling definitions, rebuilding them into pristine vector PDF pages using enterprise-grade PDF libraries.',
-      'Submit academic research, legal briefs, and resumes with absolute confidence in exact-match layout rendering.',
+      'When a DOCX document moves between Microsoft Office, LibreOffice, and Google Docs, fonts, line wraps, and table borders can shift. Exporting to PDF creates fixed pages for sharing, but the result still needs visual review.',
+      'The Convert Bytes DOCX to PDF route exports document text into paginated PDF. Complex layout, images, styles, fonts, headers, footers, and tables may change or be simplified.',
+      'Review every page before using the PDF as a resume, academic submission, legal document, or print copy. Keep the DOCX source as the editable original.',
     ],
     sections: [
       {
         heading: 'Why Sending Raw Word Files Breaks Formatting',
         paragraphs: [
           'Every word processor uses slightly different line-breaking heuristics and system font fallbacks. A two-page DOCX crafted on Windows with Calibri can easily spill onto three pages on macOS or inside a browser preview.',
-          'Exporting to PDF embeds layout geometry directly into standardized ISO 32000 pages (A4, Letter, or Legal), ensuring recruiters, clients, and print shops see the exact page breaks you intended.',
+          'A correctly exported PDF fixes page breaks for recipients, but conversion itself can introduce new breaks or styling changes. Compare the PDF with the DOCX before sending it.',
         ],
       },
       {
         heading: 'Customizing Page Size and Document Options',
         paragraphs: [
-          'Inside Convert Bytes, you can pick between standard A4, US Letter, and Legal page dimensions in the Options modal before running your DOCX to PDF job—ideal when preparing international applications or legal filings.',
+          'Inside Convert Bytes, choose an available A4, US Letter, or Legal page size before conversion, then review pagination, images, tables, and fonts in the exported PDF.',
         ],
       },
     ],

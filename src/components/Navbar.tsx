@@ -175,8 +175,7 @@ export function Navbar({ darkMode, onToggleTheme, onNavigate, currentUser, onLog
                                     .replace('Compress PNG Images', 'Compress PNG')
                                     .replace('Compress JPG Images', 'Compress JPG')
                                     .replace('Compress Video Free', 'Compress Video')
-                                    .replace('Merge & Package PDF', 'Merge PDF')
-                                    .replace('PDF Text Extraction', 'PDF OCR')
+                                    .replace('Merge PDF Files', 'Merge PDF')
                                     .replace('Create ZIP Archive', 'Create Archive')
                                     .replace('Extract & Repackage Archive', 'Extract Archive')}
                                 </a>

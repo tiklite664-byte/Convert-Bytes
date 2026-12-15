@@ -31,9 +31,12 @@ import {
   convertLocally,
 } from './utils/localConverter';
 import {
+  ADSENSE_CLIENT_ID,
   buildFaqPageJsonLd,
   buildSeoMetadata,
   getPairPath,
+  isAdSenseEligibleRoute,
+  isValidAdsenseClient,
   resolveAppRoute,
   validateJsonLd,
   type ResolvedAppRoute,
@@ -186,7 +189,7 @@ export default function App() {
           const encoded = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
           expires = Number(JSON.parse(atob(encoded)).exp) * 1000;
         } catch { /* Legacy sessions cannot be renewed. */ }
-        if (refreshToken && expires < Date.now() + 120000) {
+        if (refreshToken && expires < Date.now() + 600000) {
           const data = await postAuth('refresh', { refreshToken });
           if (cancelled || localStorage.getItem('cc_token') !== original) return;
           storeSupabaseSession(data);
@@ -220,8 +223,18 @@ export default function App() {
       }
     };
     void validate();
-    const timer = window.setInterval(() => { void validate(); }, 60000);
-    return () => { cancelled = true; window.clearInterval(timer); };
+    const validateWhenVisible = () => {
+      if (document.visibilityState === 'visible') void validate();
+    };
+    const timer = window.setInterval(validateWhenVisible, 300000);
+    document.addEventListener('visibilitychange', validateWhenVisible);
+    window.addEventListener('focus', validateWhenVisible);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', validateWhenVisible);
+      window.removeEventListener('focus', validateWhenVisible);
+    };
   }, []);
 
 
@@ -322,7 +335,7 @@ export default function App() {
 
   const refreshPublicConfig = useCallback(async () => {
     try {
-      const resp = await fetch('/api/config', { cache: 'no-store' });
+      const resp = await fetch('/api/config');
       if (resp.ok) {
         const data = await resp.json();
         setPublicConfig(data);
@@ -337,6 +350,20 @@ export default function App() {
   useEffect(() => {
     refreshPublicConfig();
   }, [refreshPublicConfig]);
+
+  useEffect(() => {
+    if (!publicConfig?.adsEnabled || !isAdSenseEligibleRoute(route)) return;
+    if (document.querySelector('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]')) return;
+    const client = isValidAdsenseClient(publicConfig.adsenseClient)
+      ? publicConfig.adsenseClient.trim()
+      : ADSENSE_CLIENT_ID;
+    const script = document.createElement('script');
+    script.id = 'cc-adsense';
+    script.async = true;
+    script.crossOrigin = 'anonymous';
+    script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(client)}`;
+    document.head.appendChild(script);
+  }, [publicConfig?.adsEnabled, publicConfig?.adsenseClient, route]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);

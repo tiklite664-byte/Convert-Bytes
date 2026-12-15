@@ -425,7 +425,7 @@ test('info/legal/blog routes emit unique H1s (never Convert Any File), RSS inclu
     ['/blog', 'Format Conversion Guides & Technical Blog', `${origin}/blog`],
     ['/privacy', 'Privacy Policy', `${origin}/privacy`],
     ['/terms', 'Terms of Service', `${origin}/terms`],
-    ['/cookies', 'Cookie & Privacy Preferences', `${origin}/cookies`],
+    ['/cookies', 'Cookie Policy', `${origin}/cookies`],
     ['/dmca', 'DMCA & Copyright Policy', `${origin}/dmca`],
     ['/contact', 'Contact Support', `${origin}/contact`],
     ['/status', 'Conversion Engine Status', `${origin}/status`],
@@ -723,4 +723,103 @@ test('priority conversion copy is specific and unsupported HEIC does not promise
   assert.ok(unsupported.robots?.startsWith('noindex'));
   assert.equal(unsupported.howToSteps.length, 0);
   assert.ok(unsupported.faqItems.some(f => f.answer.includes('not currently available')));
+});
+
+test('AdSense script is route-gated, deduplicated, and legal/info SSR is substantive', () => {
+  const origin = 'https://www.convertb.com';
+  const baseHtml = '<!doctype html><html><head><meta name="google-adsense-account" content="ca-pub-4480464845251405" /><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4480464845251405"></script><title>Old</title><meta name="description" content="Old" /><meta property="og:title" content="Old" /><meta property="og:description" content="Old" /></head><body><div id="root"></div></body></html>';
+  const scriptCount = (html: string) => [...html.matchAll(/adsbygoogle\.js/g)].length;
+
+  for (const path of ['/', '/png-to-jpg', '/image-converter', '/pdf-converter', '/merge-pdf', '/blog', '/blog/pdf-to-word-complete-guide', '/about', '/pricing', '/security']) {
+    const html = injectSeoIntoHtml(baseHtml, resolveAppRoute(path), origin);
+    assert.equal(scriptCount(html), 1, `Expected one AdSense script for ${path}`);
+    assert.equal([...html.matchAll(/name="google-adsense-account"/g)].length, 1, `Expected one AdSense meta for ${path}`);
+  }
+
+  for (const path of ['/privacy', '/terms', '/cookies', '/dmca', '/contact', '/status', '/login', '/register', '/verify-email', '/dashboard', '/admin', '/heic-to-jpg', '/heic-converter', '/compress-pdf', '/blog/png-to-jpg', '/docs', '/apis/merge-pdf']) {
+    const html = injectSeoIntoHtml(baseHtml, resolveAppRoute(path), origin);
+    assert.equal(scriptCount(html), 0, `Expected no AdSense script for ${path}`);
+  }
+
+  const disabled = injectSeoIntoHtml(baseHtml, resolveAppRoute('/'), origin, false, { adsEnabled: false });
+  assert.equal(scriptCount(disabled), 0);
+  const preview = injectSeoIntoHtml(baseHtml, resolveAppRoute('/'), origin, true);
+  assert.equal(scriptCount(preview), 0);
+
+  const privacy = injectSeoIntoHtml(baseHtml, resolveAppRoute('/privacy'), origin);
+  assert.match(privacy, /Google AdSense, including Auto ads/);
+  assert.match(privacy, /partner-sites/);
+  assert.match(privacy, /adssettings\.google\.com/);
+  assert.match(privacy, /mailto:support@convertb\.com/);
+  assert.match(privacy, /Last reviewed: December 15, 2026/);
+
+  const contact = injectSeoIntoHtml(baseHtml, resolveAppRoute('/contact'), origin);
+  assert.match(contact, /mailto:support@convertb\.com/);
+  assert.match(contact, /What happens to your message/);
+
+  const cookies = injectSeoIntoHtml(baseHtml, resolveAppRoute('/cookies'), origin);
+  assert.match(cookies, /<h1>Cookie Policy<\/h1>/);
+  assert.match(cookies, /cc_theme_preference/);
+  assert.doesNotMatch(cookies, /Cookie &amp; Privacy Preferences|Cookie & Privacy Preferences/);
+});
+
+test('pair category and format SSR guides contain route-specific limitations and checks', () => {
+  const origin = 'https://www.convertb.com';
+  const baseHtml = '<!doctype html><html><head><title>Old</title><meta name="description" content="Old" /><meta property="og:title" content="Old" /><meta property="og:description" content="Old" /></head><body><div id="root"></div></body></html>';
+
+  const pair = injectSeoIntoHtml(baseHtml, resolveAppRoute('/png-to-jpg'), origin);
+  assert.match(pair, /When JPG is the better destination/);
+  assert.match(pair, /does not preserve an alpha channel/);
+  assert.match(pair, /Settings and processing route/);
+  assert.match(pair, /PNG Converter Hub/);
+  assert.match(pair, /JPG Converter Hub/);
+
+  const category = injectSeoIntoHtml(baseHtml, resolveAppRoute('/image-converter'), origin);
+  assert.match(category, /Image Converter: Choosing a Format and Checking the Result/);
+  assert.match(category, /What to check after converting/);
+  assert.match(category, /archive-packaging or compatibility only/);
+
+  const format = injectSeoIntoHtml(baseHtml, resolveAppRoute('/heic-converter'), origin);
+  assert.match(format, /HEIC Compatibility Guide/);
+  assert.match(format, /Direct decoding is not available/);
+  assert.match(format, /packaging does not make it readable/);
+});
+
+test('feature claim metadata matches implemented merge compression OCR and API routes', () => {
+  const origin = 'https://www.convertb.com';
+  const merge = buildSeoMetadata(resolveAppRoute('/merge-pdf'), origin);
+  assert.equal(merge.h1, 'Merge PDF Files');
+  assert.match(merge.description, /2 to 20 PDF files/);
+  assert.doesNotMatch(`${merge.title} ${merge.description} ${merge.heroLead}`, /ZIP bundle|package/i);
+  assert.ok(merge.faqItems.some((item) => item.answer.includes('not a ZIP bundle')));
+
+  const compressPng = buildSeoMetadata(resolveAppRoute('/compress-png'), origin);
+  assert.match(compressPng.description, /Same-format PNG optimization is not offered/);
+  assert.doesNotMatch(compressPng.description, /lossless optimization/);
+
+  const compressJpg = buildSeoMetadata(resolveAppRoute('/compress-jpg'), origin);
+  assert.doesNotMatch(compressJpg.description, /isolated server-side/);
+
+  const ocr = buildSeoMetadata(resolveAppRoute('/pdf-ocr'), origin);
+  assert.equal(ocr.h1, 'PDF Text Extraction');
+  assert.ok(ocr.faqItems.some((item) => item.answer.includes('does not perform OCR') || item.answer.includes('No. It extracts')));
+
+  const iwork = buildSeoMetadata(resolveAppRoute('/apis/iwork-to-pdf'), origin);
+  assert.match(iwork.h1, /Compatibility/);
+  assert.match(iwork.description, /cannot be decoded directly/);
+
+  const compressPdfApi = buildSeoMetadata(resolveAppRoute('/apis/compress-pdf'), origin);
+  assert.match(compressPdfApi.h1, /Rendering & Export/);
+  assert.match(compressPdfApi.description, /not guaranteed/);
+
+  const mergeApi = buildSeoMetadata(resolveAppRoute('/apis/merge-pdf'), origin);
+  assert.match(mergeApi.description, /\/api\/merge-pdf/);
+  assert.doesNotMatch(mergeApi.description, /ZIP downloads/);
+
+  const watermark = buildSeoMetadata(resolveAppRoute('/apis/watermark'), origin);
+  assert.match(watermark.description, /Adding a watermark is not supported/);
+
+  const robots = buildRobotsTxt(origin);
+  assert.match(robots, /User-agent: Mediapartners-Google/);
+  assert.match(robots, /User-agent: AdsBot-Google/);
 });

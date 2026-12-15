@@ -1,6 +1,8 @@
 import { Activity, CheckCircle2, Loader2, ShieldCheck, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ActiveModalType } from '../types/converter';
+import { CONTACT_SECTIONS } from '../utils/infoContent';
+import { SUPPORT_EMAIL } from '../utils/legalContent';
 
 interface InfoModalProps {
   type: Exclude<ActiveModalType, null | 'api'>;
@@ -66,7 +68,7 @@ export function InfoModal({ type, onClose }: InfoModalProps) {
     blog: 'Engineering & Format Notes',
     privacy: 'Privacy Policy',
     terms: 'Terms of Service',
-    cookies: 'Cookie & Privacy Preferences',
+    cookies: 'Cookie Policy',
     dmca: 'DMCA & Copyright Policy',
     imprint: 'Imprint',
     contact: 'Contact Us',
@@ -105,8 +107,9 @@ export function InfoModal({ type, onClose }: InfoModalProps) {
           {type === 'pricing' && (
             <div className="space-y-4">
               <p>
-                The public converter is currently available without a subscription. Supported formats may run
-                in the browser, while server processing requires your approval. API access is documented separately.
+                The public converter is currently available without a subscription and is supported by
+                advertising on eligible public pages. Supported formats may run in the browser, while server
+                processing requires your approval. API access is documented separately.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="p-4 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#161616]">
@@ -143,15 +146,16 @@ export function InfoModal({ type, onClose }: InfoModalProps) {
           {type === 'security' && (
             <>
               <p>
-                Every conversion runs in an isolated temporary job directory on the server. Source
-                uploads are removed immediately after conversion completes, and output artifacts
-                are purged automatically after 15 minutes or immediately when you click the delete
-                button in the queue.
+                Supported pairs can convert in your browser without a server upload. Approved server
+                jobs use a temporary workspace; website files are cleaned up after delivery, and API
+                download links expire according to the configured retention period, which defaults to
+                15 minutes.
               </p>
               <ul className="list-disc pl-5 space-y-1.5 text-neutral-600 dark:text-neutral-400">
                 <li>Strict URL import validation blocks private network and loopback SSRF targets.</li>
                 <li>Archive extraction enforces path-traversal checks (ZipSlip protection).</li>
-                <li>Zero file content mining, profiling, or third-party data sharing.</li>
+                <li>File contents are not used for advertising or model training.</li>
+                <li>Google AdSense may process advertising identifiers on eligible public pages; see the Privacy and Cookie policies.</li>
                 <li>Independent free workspace (no ISO 27001 certification or commercial DPA).</li>
               </ul>
             </>
@@ -211,10 +215,10 @@ export function InfoModal({ type, onClose }: InfoModalProps) {
           {type === 'about' && (
             <div className="space-y-3">
               <p>
-                Convert Bytes is an independent open-engine file conversion workspace combining
-                self-contained media and document libraries (FFmpeg, Sharp/libvips, PDF.js, PDF-Lib,
-                Mammoth, SheetJS, Fonteditor, and Archiver) behind a clean web interface and REST v2
-                Jobs API.
+                Convert Bytes is an independent, ad-supported file-conversion service with format
+                guides, browser conversion for supported pairs, approved server jobs, and a REST v2
+                Jobs API. Archive-only formats are labeled as packaging or compatibility rather than
+                direct conversion.
               </p>
               <p className="text-xs text-neutral-500 dark:text-neutral-400">
                 Operator domain: https://www.convertb.com · Free independent web conversion platform.
@@ -248,9 +252,19 @@ export function InfoModal({ type, onClose }: InfoModalProps) {
           {type === 'privacy' && (
             <div className="space-y-2.5">
               <p>
-                Uploaded files are processed solely in isolated temporary server workspaces to fulfill
-                the requested conversion job. Website temporary files are cleaned up after delivery. API output links expire according to their
-                configured retention, 15 minutes by default, or when deleted through the API.
+                Supported pairs can convert in your browser. Approved server uploads use a temporary
+                workspace to fulfill the requested job, and website temporary files are cleaned up
+                after delivery. API output links expire according to their configured retention, 15
+                minutes by default, or when deleted through the API.
+              </p>
+              <p>
+                ConvertB.com uses Google AdSense, including Auto ads, on eligible public pages. Google
+                and its partners may use cookies, web beacons, IP addresses, and similar identifiers
+                for personalized or non-personalized advertising. File contents are not used for ads.
+              </p>
+              <p>
+                Read the full <a href="/privacy" className="font-semibold text-[#c84844] hover:underline">Privacy Policy</a> and{' '}
+                <a href="/cookies" className="font-semibold text-[#c84844] hover:underline">Cookie Policy</a>.
               </p>
               <p className="text-xs text-neutral-500 dark:text-neutral-400">
                 Personal conversion history, filenames, and file contents are not stored in account
@@ -270,30 +284,41 @@ export function InfoModal({ type, onClose }: InfoModalProps) {
           )}
 
           {type === 'cookies' && (
-            <p>
-              Convert Bytes does not implement device fingerprinting. Essential storage may support
-              theme and sign-in preferences. When advertising is enabled, third-party providers may
-              use their own cookies under their policies.
-            </p>
+            <div className="space-y-2.5">
+              <p>
+                Essential browser storage supports theme, optional sign-in, display name, and presets.
+                Google AdSense and its partners may use cookies, web beacons, IP addresses, and similar
+                identifiers on eligible public pages to serve, limit, and measure ads.
+              </p>
+              <p>
+                Manage personalized ads at{' '}
+                <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#c84844] hover:underline">Google Ad Settings</a>{' '}
+                or read the full <a href="/cookies" className="font-semibold text-[#c84844] hover:underline">Cookie Policy</a>.
+              </p>
+            </div>
           )}
 
           {type === 'dmca' && (
             <p>
               Server-processed files use temporary folders that are cleaned up after delivery. API
               download links expire according to the configured retention period. Report copyright or abuse concerns with exact details to
-              support@convertb.com.
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-[#c84844] hover:underline">{SUPPORT_EMAIL}</a>.
             </p>
           )}
 
           {type === 'imprint' && (
             <p>
-              Convert Bytes · Independent Open-Engine File Conversion Platform (www.convertb.com)
-              · Support: support@convertb.com or the Contact form.
+              Convert Bytes · Independent ad-supported file-conversion platform (www.convertb.com)
+              · Support: <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-[#c84844] hover:underline">{SUPPORT_EMAIL}</a> or the{' '}
+              <a href="/contact" className="font-semibold text-[#c84844] hover:underline">Contact form</a>.
             </p>
           )}
 
           {type === 'contact' && (
             <form onSubmit={handleContactSubmit} className="space-y-3.5">
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                Email <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-[#c84844] hover:underline">{SUPPORT_EMAIL}</a> or use this form. {CONTACT_SECTIONS[1].paragraphs[0]}
+              </p>
               <div>
                 <label htmlFor="contact-name" className="block text-xs font-medium mb-1">
                   Your Name

@@ -21,10 +21,32 @@ import {
   resolveBlogArticleBySlug,
   type BlogPost,
 } from './blogData';
+import {
+  buildCategoryGuide,
+  buildFormatGuide,
+  buildPairGuide,
+  type ConversionGuide,
+} from './conversionGuides';
+import {
+  LEGAL_LAST_REVIEWED,
+  LEGAL_SECTIONS_BY_KIND,
+  type LegalDocumentKind,
+} from './legalContent';
+import {
+  ABOUT_SECTIONS,
+  BLOG_SECTIONS,
+  CONTACT_SECTIONS,
+  PRICING_SECTIONS,
+  SECURITY_SECTIONS,
+  STATUS_SECTIONS,
+  buildApiInfoSections,
+  type InfoContentSection,
+} from './infoContent';
 
 export const BRAND_NAME = 'Convert Bytes';
 export const BRAND_SITE_URL = 'https://www.convertb.com';
 export const BRAND_SUPPORT_EMAIL = 'support@convertb.com';
+export const ADSENSE_CLIENT_ID = 'ca-pub-4480464845251405';
 
 export function getResolvedFormatEntry(ext: string): FormatEntry | undefined {
   return getFormatEntry(ext);
@@ -90,9 +112,9 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
     title: 'Save Website as PDF | Convert Bytes',
     h1: 'Save Website as PDF',
     description:
-      'Convert any web page or HTML markup file into a clean, print-ready PDF document online with customizable page size and layout.',
+      'Render a public webpage URL as a PDF with Chromium, or convert uploaded HTML text to a simple paginated PDF. Login-only and dynamic pages may differ.',
     heroLead:
-      'Import a webpage URL or upload HTML markup to export clean, portable PDF files right from your browser.',
+      'Submit a public webpage URL for server rendering as PDF, or upload HTML for a text-focused PDF export. Complex scripts, login walls, and dynamic content may not reproduce exactly.',
     defaultFrom: 'HTML',
     defaultTo: 'PDF',
     openUrlImport: true,
@@ -105,7 +127,7 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
     description:
       'Capture a public webpage as a PNG image. The page is rendered on the server after you submit its URL; full-page captures have a maximum height.',
     heroLead:
-      'Capture and export sharp transparent or full-resolution PNG output from uploaded files or web URLs.',
+      'Render a public webpage on the server and export a PNG screenshot. Webpage backgrounds are normally opaque; full-page captures have a maximum height.',
     defaultFrom: 'HTML',
     defaultTo: 'PNG',
     openUrlImport: true,
@@ -150,12 +172,12 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
   {
     path: '/merge-pdf',
     section: 'PDF Tools',
-    title: 'Merge & Package PDF | Convert Bytes',
-    h1: 'Merge & Package PDF',
+    title: 'Merge PDF Files Online | Convert Bytes',
+    h1: 'Merge PDF Files',
     description:
-      'Queue multiple PDF files and batch-package or convert them together into a single ZIP bundle or clean document output free online.',
+      'Combine 2 to 20 PDF files in queue order into one merged PDF. Server upload approval and file-size limits apply; encrypted or corrupt PDFs may fail.',
     heroLead:
-      'Add multiple PDFs to package cleanly or convert your document queue in a single batch workflow.',
+      'Queue at least two PDFs, arrange them in the order you want, approve server processing, and download one merged PDF. Bookmarks, forms, signatures, and metadata may not carry over.',
     defaultFrom: 'PDF',
     defaultTo: 'ZIP',
   },
@@ -201,9 +223,9 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
     title: 'Compress PNG | Convert Bytes',
     h1: 'Compress PNG Images',
     description:
-      'Reduce PNG image file size using lossless optimization or high-efficiency WEBP encoding powered by bundled Sharp & libvips free in browser.',
+      'Reduce PNG size by converting to WEBP, JPG, or another raster format with quality and resizing. Same-format PNG optimization is not offered.',
     heroLead:
-      'Shrink heavy PNG graphics into crisp WEBP or tuned raster files with per-job quality sliders.',
+      'Convert a PNG to WEBP by default, or choose another raster output, then tune quality and dimensions. Transparency survives only when the destination format supports it.',
     defaultFrom: 'PNG',
     defaultTo: 'WEBP',
   },
@@ -213,9 +235,9 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
     title: 'Compress JPG | Convert Bytes',
     h1: 'Compress JPG Images',
     description:
-      'Optimize JPG photographs online free with custom compression quality, resizing dimensions, and EXIF metadata stripping online with isolated server-side processing.',
+      'Reduce JPG photo size by converting to WEBP or re-encoding with quality, resizing, and metadata options. Processing route depends on the selected pair and device.',
     heroLead:
-      'Compress large JPG photos to lightweight WEBP or strip EXIF overhead while keeping sharp detail.',
+      'Convert JPG photos to WEBP by default, or choose another supported output and balance quality, dimensions, metadata, and file size.',
     defaultFrom: 'JPG',
     defaultTo: 'WEBP',
   },
@@ -225,7 +247,7 @@ export const TOOL_ROUTES: ToolRouteMeta[] = [
     title: 'Convert Bytes Compress Video Online — Reduce MP4 Free',
     h1: 'Compress Video Free',
     description:
-      'Reduce MP4, MOV, MKV, and AVI file sizes online with Convert Bytes compress video tool. Downscale to 720p or 480p and tune CRF bitrate free.',
+      'Reduce MP4, MOV, MKV, and AVI file sizes by re-encoding with resolution, frame-rate, codec, and compression options. Server approval and upload limits apply.',
     heroLead:
       'Reduce video file size by adjusting supported resolution, frame-rate, and encoding options. Smaller files may have lower visual quality.',
     defaultFrom: 'MP4',
@@ -265,13 +287,13 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
   {
     path: '/apis/iwork-to-pdf',
     section: 'Convert Files',
-    label: 'iWork to PDF API',
-    title: 'iWork & Document Packaging API | Convert Bytes',
-    h1: 'iWork & Document Packaging API',
+    label: 'iWork Compatibility API',
+    title: 'iWork Compatibility & Document Packaging API | Convert Bytes',
+    h1: 'iWork Compatibility & Document Packaging API',
     description:
-      'Integrate document archival, metadata inspection, and automated PDF conversion workflows programmatically using our unified REST v2 Jobs API.',
+      'Pages, Numbers, and Keynote files cannot be decoded directly here. Package iWork files in archives or convert supported documents through the REST v2 Jobs API.',
     heroLead:
-      'Submit structured document tasks and automated archive packaging jobs through /api/v2/jobs.',
+      'Direct iWork-to-PDF conversion is unavailable. Use archive packaging for Pages, Numbers, or Keynote files, or submit supported document formats to /api/v2/jobs.',
     defaultFrom: 'ODT',
     defaultTo: 'PDF',
   },
@@ -343,13 +365,13 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
   {
     path: '/apis/compress-pdf',
     section: 'Optimize Files',
-    label: 'Compress PDF API',
-    title: 'Compress PDF API | Convert Bytes',
-    h1: 'Compress PDF API',
+    label: 'PDF Rendering & Export API',
+    title: 'PDF Rendering & Export API | Convert Bytes',
+    h1: 'PDF Rendering & Export API',
     description:
-      'Control rendering DPI, target format, and document payload efficiency programmatically using REST v2 jobs with automatic 15-minute deletion.',
+      'Render PDF pages or export supported documents through REST v2 jobs. Dedicated PDF compression and size reduction are not guaranteed.',
     heroLead:
-      'Tune DPI and target format options on document pipelines directly inside /api/v2/jobs requests.',
+      'Use /api/v2/jobs to export supported documents to PDF or render PDF pages to images. This is not a dedicated PDF optimizer and output may not be smaller.',
     defaultFrom: 'DOCX',
     defaultTo: 'PDF',
   },
@@ -370,12 +392,12 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
     path: '/apis/merge-pdf',
     section: 'Other APIs',
     label: 'Merge PDF API',
-    title: 'Merge & Batch PDF API | Convert Bytes',
-    h1: 'Batch PDF & Archive API',
+    title: 'Merge PDF API | Convert Bytes',
+    h1: 'Merge PDF API',
     description:
-      'Combine and package multi-file conversion jobs or bundle finished PDF outputs into clean ZIP downloads via POST /api/v2/jobs REST pipelines.',
+      'POST 2 to 20 PDF files as multipart form data to /api/merge-pdf to combine them in submitted order into one PDF job with a temporary download link.',
     heroLead:
-      'Orchestrate multi-file tasks and batch ZIP exports inside isolated per-job workspaces.',
+      'Send PDF files in the multipart files field to /api/merge-pdf. Encrypted or corrupt files may fail, and bookmarks, forms, signatures, and metadata may not carry over.',
     defaultFrom: 'PDF',
     defaultTo: 'ZIP',
   },
@@ -386,20 +408,20 @@ export const API_PAGE_ROUTES: ApiPageRouteMeta[] = [
     title: 'Thumbnail Generation API | Convert Bytes',
     h1: 'Thumbnail API',
     description:
-      'Generate sized PNG, JPG, and WEBP thumbnails from PDF documents, SVG vectors, and high-res images programmatically over POST /api/v2/jobs.',
+      'Create resized PNG, JPG, and WEBP raster exports from supported PDF, SVG, and image sources through POST /api/v2/jobs using width, height, and DPI options where available.',
     heroLead:
-      'Create fast custom-width raster thumbnails for PDFs, SVGs, and media assets via /api/v2/jobs.',
+      'Export a resized raster image for thumbnail use and inspect page selection, dimensions, and transparency in the result before production use.',
     defaultFrom: 'SVG',
     defaultTo: 'PNG',
   },
   {
     path: '/apis/watermark',
     section: 'Other APIs',
-    label: 'Watermark & Transforms API',
+    label: 'Image & Media Transforms API',
     title: 'Image & Media Transforms API | Convert Bytes',
     h1: 'Image & Media Transforms API',
     description:
-      'Apply rotation, grayscale filters, quality tuning, dimensions, and format transcoding in automated conversion pipelines via POST /api/v2/jobs.',
+      'Apply rotation, grayscale, quality, dimension, metadata, and format-transcoding options through POST /api/v2/jobs. Adding a watermark is not supported.',
     heroLead:
       'Pass image transform options such as rotation, grayscale, width, height, and quality inside JSON jobs.',
     defaultFrom: 'PNG',
@@ -504,7 +526,7 @@ export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
   pricing: {
     title: 'Pricing and Usage | Convert Bytes',
     description:
-      'The public converter is currently available without a subscription. Browser-only conversion depends on format and device memory; server-upload limits depend on the active deployment.',
+      'The public converter is currently available without a subscription and is supported by advertising. Browser conversion, server-upload limits, and API features vary by route.',
     h1: 'Pricing and Usage',
     heroLead:
       'The public converter is currently available without a subscription. Processing support, file-size limits, and account features vary by conversion route.',
@@ -526,7 +548,7 @@ export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
   about: {
     title: 'About Convert Bytes | Convert Bytes',
     description:
-      'Independent open-engine conversion platform running bundled Sharp, PDF.js, PDF-Lib, SheetJS, Mammoth, Archiver and static FFmpeg engines.',
+      'Convert Bytes is an independent, ad-supported file converter with format guides, browser conversion for supported pairs, approved server jobs, and a REST API.',
     h1: 'About Convert Bytes',
     heroLead: `Independent open-engine conversion workspace supporting ${CATALOG_SUMMARY_SNAPSHOT.uniqueFormatsCount} unique formats (${CATALOG_SUMMARY_SNAPSHOT.convertibleSourceFormatsCount} supported source formats across 11 categories).`,
   },
@@ -555,12 +577,12 @@ export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
       'Usage rules, upload size boundaries, automatic file-retention settings, and REST v2 Jobs API guidelines for Convert Bytes.',
   },
   cookies: {
-    title: 'Cookie & Privacy Preferences | Convert Bytes',
+    title: 'Cookie Policy | Convert Bytes',
     description:
-      'Review essential browser storage and the cookies that third-party advertising providers may use on ConvertB.com when ads are enabled.',
-    h1: 'Cookie & Privacy Preferences',
+      'Review essential browser storage, Google Fonts requests, and Google AdSense cookies and identifiers used on eligible public pages of ConvertB.com.',
+    h1: 'Cookie Policy',
     heroLead:
-      'Review how Convert Bytes uses browser storage and what to expect from third-party advertising cookies when ads are enabled.',
+      'Review browser storage used by Convert Bytes and how Google AdSense and other providers may use cookies and similar identifiers.',
   },
   dmca: {
     title: 'DMCA & Copyright Policy | Convert Bytes',
@@ -581,7 +603,7 @@ export const INFO_PAGE_META: Record<InfoRouteSlug, InfoPageMeta> = {
   contact: {
     title: 'Contact Support | Convert Bytes',
     description:
-      'Reach Convert Bytes support at support@convertb.com or use the online contact form when email delivery is configured on ConvertB.com.',
+      'Email support@convertb.com or use the Convert Bytes contact form for conversion questions, bug reports, API inquiries, privacy requests, and copyright notices.',
     h1: 'Contact Support',
     heroLead:
       'Submit bug reports, conversion questions, API inquiries, or copyright notices directly to Convert Bytes support.',
@@ -1337,10 +1359,10 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     } else {
       title = `${route.from} to ${route.to} Converter | Convert Bytes`;
       description = clampDescription(
-        `Convert ${route.from} (${fromName}) to ${route.to} (${toName}) online. Choose available output options and download the converted file without signing up.`
+        `Convert ${route.from} (${fromName}) to ${route.to} (${toName}) online. Check settings, limitations, processing route, and output quality before downloading.`
       );
       h1 = `${route.from} to ${route.to} Converter`;
-      heroLead = `Convert ${route.from} to ${route.to} online. Choose the available output settings and download your converted file. Output quality and preserved features depend on the source and target formats.`;
+      heroLead = `Convert ${route.from} to ${route.to} online, then compare the result with the source. The guide below explains when ${route.to} fits, what can change, which settings matter, and how this pair is processed.`;
     }
 
     if (route.fromEntry) {
@@ -1366,7 +1388,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     } else {
       title = `${route.ext} Converter | Convert Bytes`;
       description = clampDescription(
-        `${route.ext} (${route.entry.name}) online file converter. Convert ${route.ext} files to ${targetsPreview || 'ZIP, TAR, TGZ'} fast with high quality.`
+        `${route.ext} (${route.entry.name}) converter and guide. Convert ${route.ext} to ${targetsPreview || 'ZIP, TAR, TGZ'} and check target trade-offs before downloading.`
       );
       h1 = `${route.ext} Converter`;
       heroLead = `Convert ${route.ext} (${route.entry.name}) files online. ${route.entry.description}`;
@@ -1397,8 +1419,8 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       h1 = route.category.title;
       heroLead =
         remainingCount > 0
-          ? `Online ${route.category.title.toLowerCase()} supporting ${topExts} and ${remainingCount} more formats — fast, high-fidelity conversion online.`
-          : `Online ${route.category.title.toLowerCase()} supporting ${topExts} — fast, high-fidelity conversion online with isolated server-side processing.`;
+          ? `Convert ${topExts} and ${remainingCount} more ${route.category.label.toLowerCase()} formats. Compare destination trade-offs, processing routes, and output checks before downloading.`
+          : `Convert ${topExts} ${route.category.label.toLowerCase()} formats. Compare destination trade-offs, processing routes, and output checks before downloading.`;
     }
     breadcrumbs.push({ name: route.category.title, item: canonicalUrl });
   } else if (route.kind === 'tool') {
@@ -1533,11 +1555,11 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       },
       {
         name: `Adjust ${route.to} output settings`,
-        text: `Verify ${route.to} (${toName}) as the target format and click the wrench icon to customize quality, DPI, codec, bitrate, or dimensions.`,
+        text: `Verify ${route.to} (${toName}) as the target format and review only the options shown for this pair. ${buildPairGuide(route.from, route.to).sections[2].bullets?.[0] ?? ''}`,
       },
       {
         name: `Download your ${route.to} file`,
-        text: `Click Convert to process inside an isolated sandbox, preview the converted ${route.to} result, and download immediately.`,
+        text: `${buildPairGuide(route.from, route.to).sections[2].paragraphs[0]} Compare the ${route.to} output with the source before replacing or sharing it.`,
       },
     ];
     faqTitle = `${route.from} to ${route.to} Questions & Answers`;
@@ -1573,7 +1595,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
         { question: 'Does WAV restore audio detail lost in an AAC recording?', answer: 'No. WAV preserves the decoded audio, but cannot recover information removed in earlier encoding.' },
       ],
       'PDF->DOCX': [
-        { question: 'Can this convert a scanned PDF to editable Word text?', answer: 'This route extracts existing selectable PDF text. Image-only scans need OCR first; use the PDF OCR tool before converting.' },
+        { question: 'Can this convert a scanned PDF to editable Word text?', answer: 'This route extracts existing selectable PDF text. Image-only scans need a separate OCR tool first; Convert Bytes does not provide OCR.' },
         { question: 'Will the Word file keep the exact PDF layout?', answer: 'No. Text is exported into editable paragraphs, so columns, tables, fonts, and page layout may need manual adjustment.' },
       ],
       'DOCX->PDF': [
@@ -1610,7 +1632,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
         { question: 'How do I choose the PNG dimensions?', answer: 'Set the desired width, height, or DPI in the output options. PNG has a fixed pixel size, unlike scalable SVG.' },
       ],
       'PDF->TXT': [
-        { question: 'Can PDF to TXT read a scanned document?', answer: 'Only if the PDF already contains selectable text. Run OCR first for a scan that contains page images only.' },
+        { question: 'Can PDF to TXT read a scanned document?', answer: 'Only if the PDF already contains selectable text. Use a separate OCR tool first for a scan that contains page images only; Convert Bytes does not provide OCR.' },
         { question: 'Will TXT keep PDF tables and page layout?', answer: 'No. Plain text keeps extracted characters and line breaks where available, not the PDF page design or table formatting.' },
       ],
       'CSV->XLSX': [
@@ -1635,21 +1657,27 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       ],
     };
     const pairSpecificFaqs: Record<string, SeoFaqItem[]> = {"AVIF->JPG":[{"question":"Will AVIF to JPG preserve transparency?","answer":"No. JPEG has no alpha channel. Use PNG if transparency is important."},{"question":"What JPEG quality should I choose?","answer":"Try 85–95 for photos where detail matters, or a lower setting for smaller files. JPEG re-encoding is lossy."}],"AVIF->PNG":[{"question":"Is AVIF to PNG lossless?","answer":"PNG stores decoded pixels losslessly, but cannot restore details lost during the original AVIF encoding."},{"question":"Why is the PNG file larger?","answer":"AVIF is designed for efficient compression, while PNG uses lossless compression. Photos may become substantially larger."}],"M4A->MP3":[{"question":"Which MP3 bitrate should I choose?","answer":"For speech, 96–128 kbps may be enough. For music, try 192–320 kbps depending on the source and size requirements."},{"question":"Does conversion improve audio quality?","answer":"No. Converting an already compressed recording to MP3 cannot restore lost audio detail."}],"WEBM->MP4":[{"question":"Which video codec should I choose?","answer":"H.264 is a practical choice for broad playback compatibility. Other codecs can have different device support."},{"question":"How do I reduce MP4 file size?","answer":"Lower resolution or increase compression. Preview the result because smaller files can lose detail."}],"OPUS->MP3":[{"question":"Can I convert a voice note to MP3?","answer":"If the recording is an unencrypted supported Opus file, choose MP3 as the output format."},{"question":"Does a higher MP3 bitrate restore quality?","answer":"No. A higher bitrate may reduce additional encoding losses, but cannot recover details lost in the source."}],"FLAC->WAV":[{"question":"Is FLAC to WAV always bit-perfect?","answer":"Not necessarily. The WAV encoder uses 16-bit PCM, and changing sample rate or channels can alter the audio."},{"question":"Why is WAV larger than FLAC?","answer":"FLAC compresses audio losslessly, whereas PCM WAV typically stores samples without compression."}],"JSON->CSV":[{"question":"What JSON works best for CSV?","answer":"A list of objects with consistent keys is a good starting point. Each record becomes a row and keys become columns."},{"question":"Can CSV represent nested JSON?","answer":"CSV does not preserve the JSON tree structure. Flatten complex records first or review how nested fields are represented in the result."}],"ICO->PNG":[{"question":"Can an ICO contain more than one image?","answer":"Yes. An ICO can contain several icon sizes and bit depths. A single PNG does not automatically preserve every embedded icon."},{"question":"Can PNG support transparent icons?","answer":"Yes, PNG supports alpha transparency. Inspect the output to confirm that the source transparency was decoded correctly."}],"TIFF->PNG":[{"question":"Does PNG support multiple TIFF pages?","answer":"A normal PNG is a single image. Check the output for multipage TIFFs rather than assuming every page is exported."},{"question":"Is PNG compression lossless?","answer":"Yes for the stored decoded pixels, but changing bit depth, color space or dimensions can still alter the original data."}],"MD->PDF":[{"question":"Can I convert a .md file to PDF?","answer":"Yes. Select your Markdown file and PDF as the output format."},{"question":"Will complex Markdown styling look identical?","answer":"Not necessarily. Custom CSS, diagrams, math and advanced extensions may require a dedicated renderer; check the exported PDF."}],"EPUB->PDF":[{"question":"Can I convert DRM-protected EPUB books?","answer":"No. Protected books are not supported; use an unencrypted file you are authorized to convert."},{"question":"Will the PDF layout match the EPUB?","answer":"Not necessarily. Reflowable text, fonts and pagination may change when exported to fixed PDF pages."}]};
+    const pairGuide = buildPairGuide(route.from, route.to);
     if (route.directSupported === false) {
       howToTitle = `${route.from} to ${route.to} Compatibility`;
       howToSteps = [];
       faqItems = [
-        { question: `Can I convert ${route.from} to ${route.to} here?`, answer: 'Direct conversion for this pair is not currently available. Archive packaging does not change the original file format.' },
+        ...pairGuide.faqs,
         { question: 'Which alternatives are available?', answer: 'Check the supported output formats listed for your source file before starting a job.' },
       ];
     } else {
       const pairKey = `${route.from}->${route.to}`;
       const specific = highIntentPairFaqs[pairKey] || pairSpecificFaqs[pairKey];
-      if (specific) faqItems = [...specific, ...faqItems.slice(1)];
-      else faqItems[0] = {
-        question: `Will ${route.from} to ${route.to} preserve the original quality?`,
-        answer: 'Output quality depends on the source and destination formats and selected options. Lossy formats may discard information; conversion cannot restore details already lost.',
-      };
+      if (specific) {
+        const specificQuestions = new Set(specific.map((item) => item.question));
+        faqItems = [
+          ...specific,
+          ...pairGuide.faqs.filter((item) => !specificQuestions.has(item.question)),
+          faqItems[1],
+        ].slice(0, 5);
+      } else {
+        faqItems = [...pairGuide.faqs, faqItems[1], faqItems[3]];
+      }
     }
   } else if (route.kind === 'format') {
     howToTitle = `How to Convert ${route.ext} Files Online`;
@@ -1660,7 +1688,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       },
       {
         name: `Pick a target format from ${route.ext}`,
-        text: `Choose ${route.entry.targets.slice(0, 4).join(', ') || 'ZIP, TAR, TGZ'} and tailor quality, DPI, or compression parameters.`,
+        text: `Choose ${route.entry.targets.slice(0, 4).join(', ') || 'ZIP, TAR, TGZ'} for the destination app or workflow, then review only the options shown for that pair.`,
       },
       {
         name: 'Convert and download the result',
@@ -1673,22 +1701,12 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
         question: `What is a ${route.ext} (${route.entry.name}) file?`,
         answer: `${route.entry.description}${route.entry.engine ? ` Handled in this workspace by ${route.entry.engine}.` : ''}`,
       },
-      {
-        question: `What formats can I convert ${route.ext} into?`,
-        answer:
-          route.entry.targets.length > 0
-            ? `You can directly convert ${route.ext} to ${route.entry.targets.join(', ')} with per-job quality and encoding controls.`
-            : `Direct codec decoding for ${route.ext} is unavailable here, so ${route.ext} files can be safely packaged into ZIP, TAR, or TGZ archives.`,
-      },
+      ...buildFormatGuide(route.entry).faqs,
       {
         question: `How much does the ${route.ext} Converter cost?`,
-        answer: 'The public website converter is currently available without a subscription. Processing support and file-size limits vary by format and route.',
+        answer: 'The public website converter is currently available without a subscription and is supported by advertising. Processing support and file-size limits vary by format and route.',
       },
-      {
-        question: `How secure is ${route.ext} file processing?`,
-        answer: 'Website conversions that need a server use temporary files and clean up after delivery. API download links expire after the configured retention period.',
-      },
-    ];
+    ].slice(0, 5);
   } else if (route.kind === 'category') {
     howToTitle = `How to Use the Online ${route.category.title}`;
     howToSteps = [
@@ -1709,15 +1727,19 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
     faqItems = [
       {
         question: `Which ${route.category.label.toLowerCase()} formats are supported?`,
-        answer: `Our ${route.category.title} includes live engines starting with ${route.defaultFrom} to ${route.defaultTo} and covers every major ${route.category.label.toLowerCase()} standard listed in the catalog below.`,
+                answer: buildCategoryGuide(route.category.id, route.category.title).faqs[0].answer,
       },
       {
         question: `Do I need to install software for ${route.category.label.toLowerCase()} conversions?`,
         answer: 'No installation is needed for supported browser conversions. If a format needs server processing, the site asks before uploading the file.',
       },
       {
-        question: 'Can I batch-convert and adjust encoding settings?',
-        answer: 'Yes. Queue multiple files at once and open the wrench Options modal on any item to customize quality, DPI, bitrate, or resolution.',
+        question: 'Will conversion preserve every feature?',
+        answer: buildCategoryGuide(route.category.id, route.category.title).faqs[2].answer,
+      },
+      {
+        question: 'Does archive packaging convert the file inside?',
+        answer: buildCategoryGuide(route.category.id, route.category.title).faqs[1].answer,
       },
       {
         question: 'When are converted files deleted?',
@@ -1759,6 +1781,67 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
         answer: 'Supported conversions run in your browser. Approved website uploads use a temporary server workspace that is cleaned up after delivery.',
       },
     ];
+  }
+  if (route.kind === 'tool') {
+    if (route.tool.path === '/merge-pdf') {
+      howToTitle = 'How to Merge PDF Files Online';
+      howToSteps = [
+        { name: 'Queue 2 to 20 PDFs', text: 'Add the PDF files and arrange them in the order they should appear in the merged document.' },
+        { name: 'Approve server processing', text: 'Review the current direct-upload limit and approve the upload. Encrypted, corrupt, or unsupported PDFs may fail.' },
+        { name: 'Download the merged PDF', text: 'Download merged-document.pdf and check page order, bookmarks, forms, signatures, and metadata before relying on it.' },
+      ];
+      faqTitle = 'Merge PDF Questions & Answers';
+      faqItems = [
+        { question: 'How many PDFs can I merge?', answer: 'The merge endpoint accepts 2 to 20 PDF files in one request, subject to the current upload limit.' },
+        { question: 'Does merging create a ZIP file?', answer: 'No. The result is one merged PDF file, not a ZIP bundle.' },
+        { question: 'Will bookmarks, forms, and signatures survive?', answer: 'Pages are copied into a new PDF. Bookmarks, form fields, digital signatures, and some metadata may not carry over, so inspect the result.' },
+        { question: 'Can encrypted PDFs be merged?', answer: 'Encrypted or corrupt PDFs may fail. Remove password protection only from files you are authorized to modify, then try again.' },
+      ];
+    } else if (route.tool.path === '/compress-png') {
+      howToTitle = 'How to Reduce PNG File Size';
+      howToSteps = [
+        { name: 'Select a PNG file', text: 'Choose the PNG graphic or photo you want to make smaller.' },
+        { name: 'Choose WEBP, JPG, or another raster output', text: 'WEBP is the default. Tune quality and dimensions for the destination; same-format PNG optimization is not offered.' },
+        { name: 'Compare and download', text: 'Check file size, dimensions, color, and transparency. JPG cannot preserve transparency.' },
+      ];
+      faqTitle = 'Compress PNG Questions & Answers';
+      faqItems = [
+        { question: 'Does this optimize a PNG without changing format?', answer: 'No. This tool reduces size by converting PNG to WEBP, JPG, or another supported raster format. It is not a same-format PNG optimizer.' },
+        { question: 'Which output keeps transparency?', answer: 'WEBP and PNG can support transparency. JPG cannot, so transparent areas are flattened.' },
+        { question: 'Why can quality change?', answer: 'Lossy output formats and resizing discard image information to reduce file size. Compare the result at its intended display size.' },
+      ];
+    } else if (route.tool.path === '/compress-jpg') {
+      howToTitle = 'How to Reduce JPG File Size';
+      howToSteps = [
+        { name: 'Select a JPG photo', text: 'Choose the JPG image you want to make smaller.' },
+        { name: 'Choose output, quality, and dimensions', text: 'WEBP is the default. Adjust quality, resizing, and metadata options shown for the selected pair.' },
+        { name: 'Compare and download', text: 'Check detail, color, dimensions, and file size before replacing the original photo.' },
+      ];
+      faqTitle = 'Compress JPG Questions & Answers';
+      faqItems = [
+        { question: 'Does JPG compression always upload my photo?', answer: 'No. Processing depends on the selected pair and device. Supported browser routes stay on your device; server processing requires upload approval.' },
+        { question: 'Can metadata be removed?', answer: 'Use the metadata option when it is shown for the selected output, then inspect the downloaded file before public sharing.' },
+        { question: 'Will a smaller JPG look identical?', answer: 'Not necessarily. Lower quality and smaller dimensions can remove detail. Keep the original photo.' },
+      ];
+    } else if (route.tool.path === '/compress-video') {
+      faqItems = [
+        { question: 'How does video compression reduce file size?', answer: 'The video is re-encoded. Lower resolution, frame rate, bitrate, or stronger compression can reduce size but may lower visual quality.' },
+        { question: 'Does compression upload my video?', answer: 'Video processing uses the server route shown by the tool. Review the current upload limit and approve the transfer before it starts.' },
+        { question: 'Will the compressed video play everywhere?', answer: 'Playback depends on the destination container and codec. MP4 with H.264 and AAC is broadly supported, but check the result on the target device.' },
+      ];
+    } else if (route.tool.path === '/pdf-ocr') {
+      faqItems = [
+        { question: 'Does this tool perform OCR?', answer: 'No. It extracts selectable text already present in a PDF. Scanned image-only pages need a separate OCR tool.' },
+        { question: 'Which outputs are available?', answer: 'Extracted text can be exported to supported text and document formats such as TXT, Markdown, or DOCX.' },
+        { question: 'Why is extracted text incomplete?', answer: 'The PDF may contain scanned page images, unusual encoding, columns, or tables. Check reading order and use separate OCR when there is no text layer.' },
+      ];
+    } else if (route.tool.path === '/save-website-pdf' || route.tool.path === '/website-png-screenshot' || route.tool.path === '/website-jpg-screenshot') {
+      faqItems = [
+        { question: 'Which webpages can be captured?', answer: 'Public HTTP or HTTPS pages can be rendered on the server. Login-only, paywalled, blocked, or highly dynamic pages may fail or differ from your browser view.' },
+        { question: 'Is a website screenshot transparent?', answer: 'No. A rendered webpage screenshot normally has an opaque background, even when exported as PNG.' },
+        { question: 'Is there a full-page height limit?', answer: 'Yes. Full-page website captures have a maximum rendered height, so very long pages may be truncated or rejected.' },
+      ];
+    }
   }
   let blogHasDirectEngine = true;
   if (route.kind === 'blogArticle' || route.kind === 'blogPairArticle') {
@@ -2022,7 +2105,7 @@ export const FEATURED_SITELINKS: Array<{ href: string; label: string; summary: s
   { href: '/pdf-to-jpg', label: 'PDF to JPG Converter', summary: 'Render PDF pages to high-DPI JPG images cleanly online.' },
   { href: '/compress-video', label: 'Compress Video', summary: 'Shrink MP4, MOV, and MKV clips with 720p/480p scaling and CRF control.' },
   { href: '/save-website-pdf', label: 'Save Website as PDF', summary: 'Turn public web pages and HTML markup into printable PDF documents.' },
-  { href: '/compress-png', label: 'Compress PNG', summary: 'Reduce PNG size using lossless optimization or WEBP encoding.' },
+  { href: '/compress-png', label: 'Compress PNG', summary: 'Reduce PNG size by converting to WEBP or another raster format.' },
   { href: '/compress-jpg', label: 'Compress JPG', summary: 'Optimize JPG photos with quality tuning and EXIF metadata stripping.' },
   { href: '/video-converter', label: 'Video Converter', summary: 'Transcode MP4, MOV, MKV, WEBM, AVI, and animated GIF clips.' },
   { href: '/audio-converter', label: 'Audio Converter', summary: 'Convert MP3, WAV, FLAC, AAC, OGG, and M4A tracks with custom bitrate.' },
@@ -2074,6 +2157,60 @@ export const POPULAR_CONVERSION_LINKS: ReadonlyArray<{ href: string; label: stri
   { href: '/ogg-to-mp3', label: 'OGG to MP3' },
   { href: '/aac-to-mp3', label: 'AAC to MP3' },
 ];
+
+function renderLinkedHtmlText(text: string): string {
+  const parts = text.split(/(https:\/\/[^\s)]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|\/(?:privacy|terms|cookies|security|contact|status|docs|blog)(?=[\s.,;:)]|$))/g);
+  return parts.map((part) => {
+    if (/^https:\/\//.test(part)) {
+      const href = part.replace(/[.,;:]$/, '');
+      const suffix = part.slice(href.length);
+      return `<a href="${escapeHtmlAttr(href)}" rel="noopener noreferrer">${escapeHtmlText(href)}</a>${escapeHtmlText(suffix)}`;
+    }
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(part)) {
+      return `<a href="mailto:${escapeHtmlAttr(part)}">${escapeHtmlText(part)}</a>`;
+    }
+    if (/^\/(privacy|terms|cookies|security|contact|status|docs|blog)$/.test(part)) {
+      return `<a href="${escapeHtmlAttr(part)}">${escapeHtmlText(part)}</a>`;
+    }
+    return escapeHtmlText(part);
+  }).join('');
+}
+
+function renderGuideHtml(guide: ConversionGuide): string {
+  const sections = guide.sections.map((section) => {
+    const paragraphs = section.paragraphs.map((paragraph) => `<p>${renderLinkedHtmlText(paragraph)}</p>`).join('');
+    const bullets = section.bullets?.length
+      ? `<ul>${section.bullets.map((bullet) => `<li>${renderLinkedHtmlText(bullet)}</li>`).join('')}</ul>`
+      : '';
+    return `<section><h3>${escapeHtmlText(section.heading)}</h3>${paragraphs}${bullets}</section>`;
+  }).join('');
+  return `<article><h2>${escapeHtmlText(guide.title)}</h2><p>${renderLinkedHtmlText(guide.intro)}</p>${sections}</article>`;
+}
+
+function renderInfoSectionsHtml(sections: InfoContentSection[]): string {
+  return sections.map((section) => {
+    const paragraphs = section.paragraphs.map((paragraph) => `<p>${renderLinkedHtmlText(paragraph)}</p>`).join('');
+    const bullets = section.bullets?.length
+      ? `<ul>${section.bullets.map((bullet) => `<li>${renderLinkedHtmlText(bullet)}</li>`).join('')}</ul>`
+      : '';
+    return `<section><h2>${escapeHtmlText(section.heading)}</h2>${paragraphs}${bullets}</section>`;
+  }).join('');
+}
+
+function getInfoSectionsForRoute(route: ResolvedAppRoute): InfoContentSection[] | null {
+  if (route.kind !== 'info') return null;
+  if (route.apiPage) return buildApiInfoSections(route.apiPage);
+  switch (route.page) {
+    case 'pricing': return PRICING_SECTIONS;
+    case 'security': return SECURITY_SECTIONS;
+    case 'about':
+    case 'imprint': return ABOUT_SECTIONS;
+    case 'contact': return CONTACT_SECTIONS;
+    case 'status': return STATUS_SECTIONS;
+    case 'blog': return BLOG_SECTIONS;
+    default: return null;
+  }
+}
 
 function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): string {
   if (
@@ -2173,10 +2310,13 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
       : '';
 
   let contextualLinksHtml = '';
-  if (route.kind === 'pair' && isDirectPairConversion(route.from, route.to)) {
+  if (route.kind === 'pair') {
     const cat = route.fromEntry ? getCategoryRouteMeta(route.fromEntry.category) : null;
     const guideHref = `/blog/${route.from.toLowerCase()}-to-${route.to.toLowerCase()}`;
-    contextualLinksHtml = `<section><h2>${escapeHtmlText(route.from)} to ${escapeHtmlText(route.to)} Resources</h2><ul><li><a href="${escapeHtmlAttr(guideHref)}">Read the ${escapeHtmlText(route.from)} vs ${escapeHtmlText(route.to)} Format Guide</a></li><li><a href="${escapeHtmlAttr(getFormatPath(route.from))}">${escapeHtmlText(route.from)} Converter Hub</a></li>${cat ? `<li><a href="/${escapeHtmlAttr(cat.slug)}">${escapeHtmlText(cat.title)}</a></li>` : ''}</ul></section>`;
+    const directGuideLink = isDirectPairConversion(route.from, route.to)
+      ? `<li><a href="${escapeHtmlAttr(guideHref)}">Read the ${escapeHtmlText(route.from)} vs ${escapeHtmlText(route.to)} Format Guide</a></li>`
+      : '';
+    contextualLinksHtml = `<section><h2>${escapeHtmlText(route.from)} to ${escapeHtmlText(route.to)} Resources</h2><ul>${directGuideLink}<li><a href="${escapeHtmlAttr(getFormatPath(route.from))}">${escapeHtmlText(route.from)} Converter Hub</a></li><li><a href="${escapeHtmlAttr(getFormatPath(route.to))}">${escapeHtmlText(route.to)} Converter Hub</a></li>${cat ? `<li><a href="/${escapeHtmlAttr(cat.slug)}">${escapeHtmlText(cat.title)}</a></li>` : ''}<li><a href="/blog">All Format Conversion Guides</a></li></ul></section>`;
   } else if (route.kind === 'format') {
     const cat = getCategoryRouteMeta(route.entry.category);
     const pairTargets = route.entry.targets.filter((t) => t !== route.ext).slice(0, 6);
@@ -2186,7 +2326,7 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
           `<li><a href="/blog/${escapeHtmlAttr(route.ext.toLowerCase())}-to-${escapeHtmlAttr(t.toLowerCase())}">${escapeHtmlText(route.ext)} to ${escapeHtmlText(t)} Guide</a> · <a href="${escapeHtmlAttr(getPairPath(route.ext, t))}">Convert ${escapeHtmlText(route.ext)} to ${escapeHtmlText(t)}</a></li>`
       )
       .join('');
-    contextualLinksHtml = `<section><h2>${escapeHtmlText(route.ext)} Specifications &amp; Direct Guides</h2><p>${escapeHtmlText(route.entry.description)}${route.entry.engine ? ` Engine: ${escapeHtmlText(route.entry.engine)}.` : ''}</p>${guideItems ? `<ul>${guideItems}</ul>` : ''}<p><a href="/${escapeHtmlAttr(cat.slug)}">Back to ${escapeHtmlText(cat.title)}</a></p></section>`;
+    contextualLinksHtml = `<section><h2>${escapeHtmlText(route.ext)} Specifications &amp; Direct Guides</h2><p>${escapeHtmlText(route.entry.description)}${route.entry.engine ? ` Engine: ${escapeHtmlText(route.entry.engine)}.` : ''}</p>${guideItems ? `<ul>${guideItems}</ul>` : ''}<p><a href="/${escapeHtmlAttr(cat.slug)}">Back to ${escapeHtmlText(cat.title)}</a> · <a href="/blog">All Format Conversion Guides</a></p></section>`;
   } else if (route.kind === 'category') {
     const catEntries = getAllPairBlogEntries()
       .filter((e) => e.categoryId === route.category.id)
@@ -2197,10 +2337,26 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
           `<li><a href="${escapeHtmlAttr(e.href)}">${escapeHtmlText(e.from)} vs ${escapeHtmlText(e.to)} Guide</a> (<a href="${escapeHtmlAttr(e.toolHref)}">Converter</a>)</li>`
       )
       .join('');
-    contextualLinksHtml = guideLinks
-      ? `<section><h2>Popular ${escapeHtmlText(route.category.label)} Conversion Guides &amp; Pairs</h2><ul>${guideLinks}</ul></section>`
-      : '';
+    contextualLinksHtml = `<section><h2>Popular ${escapeHtmlText(route.category.label)} Conversion Guides &amp; Pairs</h2>${guideLinks ? `<ul>${guideLinks}</ul>` : ''}<p><a href="/blog">Browse all format conversion guides</a></p></section>`;
   }
+
+  const guideHtml =
+    route.kind === 'pair'
+      ? renderGuideHtml(buildPairGuide(route.from, route.to))
+      : route.kind === 'category'
+        ? renderGuideHtml(buildCategoryGuide(route.category.id, route.category.title))
+        : route.kind === 'format'
+          ? renderGuideHtml(buildFormatGuide(route.entry))
+          : '';
+  const infoSections = getInfoSectionsForRoute(route);
+  const infoHtml = infoSections ? renderInfoSectionsHtml(infoSections) : '';
+  const legalKind =
+    route.kind === 'info' && ['privacy', 'terms', 'cookies', 'dmca'].includes(route.page)
+      ? (route.page as LegalDocumentKind)
+      : null;
+  const legalHtml = legalKind
+    ? `<p>Last reviewed: ${escapeHtmlText(LEGAL_LAST_REVIEWED)}</p>${LEGAL_SECTIONS_BY_KIND[legalKind].map((section) => `<section id="${escapeHtmlAttr(section.id)}"><h2>${escapeHtmlText(section.title)}</h2>${section.body.map((paragraph) => `<p>${renderLinkedHtmlText(paragraph)}</p>`).join('')}${section.bullets?.length ? `<ul>${section.bullets.map((bullet) => `<li>${renderLinkedHtmlText(bullet)}</li>`).join('')}</ul>` : ''}</section>`).join('')}`
+    : '';
 
   const howToList =
     route.kind !== 'info' && seo.howToSteps.length > 0
@@ -2222,11 +2378,14 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
 
   return [
     `<div style="font-family:'DM Sans',system-ui,-apple-system,sans-serif;max-width:1140px;margin:0 auto;padding:36px 20px;color:#e5e5e5;background:#141414;line-height:1.6">`,
-    `<header style="margin-bottom:24px;border-bottom:1px solid #262626;padding-bottom:14px"><a href="/" style="color:#ffffff;font-weight:700;text-decoration:none;font-size:18px">Convert Bytes</a> · <a href="/blog" style="color:#e05b57;text-decoration:none">Blog</a></header>`,
+    `<header style="margin-bottom:24px;border-bottom:1px solid #262626;padding-bottom:14px"><a href="/" style="color:#ffffff;font-weight:700;text-decoration:none;font-size:18px">Convert Bytes</a> · <a href="/pdf-converter" style="color:#e05b57;text-decoration:none">PDF</a> · <a href="/image-converter" style="color:#e05b57;text-decoration:none">Images</a> · <a href="/video-converter" style="color:#e05b57;text-decoration:none">Video</a> · <a href="/audio-converter" style="color:#e05b57;text-decoration:none">Audio</a> · <a href="/blog" style="color:#e05b57;text-decoration:none">Blog</a></header>`,
     `<main>`,
     `<div style="font-size:32px;color:#ffffff;margin:0 0 12px;font-weight:700"><h1>${escapeHtmlText(seo.h1)}</h1></div>`,
     `<p style="color:#b3b3b3;margin:0 0 12px">${escapeHtmlText(seo.heroLead)}</p>`,
     `<p style="color:#9ca3af;margin:0 0 24px">${escapeHtmlText(seo.description)}</p>`,
+    legalHtml,
+    infoHtml,
+    guideHtml,
     blogDirectoryLinks,
     contextualLinksHtml,
     relatedImageLinks ? `<nav aria-label="Related image converters"><ul>${relatedImageLinks}</ul></nav>` : '',
@@ -2234,7 +2393,7 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
     faqList,
     `<nav aria-label="Popular File Converters" style="margin-top:28px"><h2>Popular Converters</h2><ul>${navLinks}</ul></nav>`,
     `<nav aria-label="Popular Conversions" style="margin-top:20px"><h2>Popular Conversions</h2><div>${popularConversionNavLinks}</div></nav>`,
-    `<footer style="margin-top:32px;padding-top:16px;border-top:1px solid #262626;font-size:13px"><a href="/about" style="color:#e05b57;margin-right:16px">About</a><a href="/pricing" style="color:#e05b57;margin-right:16px">Pricing</a><a href="/security" style="color:#e05b57;margin-right:16px">Security</a><a href="/privacy" style="color:#e05b57;margin-right:16px">Privacy Policy</a><a href="/terms" style="color:#e05b57;margin-right:16px">Terms of Service</a><a href="/cookies" style="color:#e05b57;margin-right:16px">Cookie Policy</a><a href="/dmca" style="color:#e05b57;margin-right:16px">DMCA</a><a href="/contact" style="color:#e05b57">Contact</a></footer>`,
+    `<footer style="margin-top:32px;padding-top:16px;border-top:1px solid #262626;font-size:13px"><a href="/about" style="color:#e05b57;margin-right:16px">About</a><a href="/pricing" style="color:#e05b57;margin-right:16px">Pricing</a><a href="/security" style="color:#e05b57;margin-right:16px">Security</a><a href="/privacy" style="color:#e05b57;margin-right:16px">Privacy Policy</a><a href="/terms" style="color:#e05b57;margin-right:16px">Terms of Service</a><a href="/cookies" style="color:#e05b57;margin-right:16px">Cookie Policy</a><a href="/dmca" style="color:#e05b57;margin-right:16px">DMCA</a><a href="/contact" style="color:#e05b57;margin-right:16px">Contact</a><a href="/blog" style="color:#e05b57;margin-right:16px">Blog</a><a href="mailto:${BRAND_SUPPORT_EMAIL}" style="color:#e05b57">${BRAND_SUPPORT_EMAIL}</a></footer>`,
     `</main>`,
     `</div>`,
   ].join('');
@@ -2252,7 +2411,45 @@ export function resolveSiteOrigin(configuredOrigin?: string): string {
   return 'https://www.convertb.com';
 }
 
-export function injectSeoIntoHtml(html: string, route: ResolvedAppRoute, origin: string, noindexDeployment = false): string {
+export interface AdSenseInjectionOptions {
+  adsEnabled?: boolean;
+  adsenseClient?: string;
+}
+
+export function isValidAdsenseClient(value: unknown): value is string {
+  return typeof value === 'string' && /^ca-pub-\d{10,}$/.test(value.trim());
+}
+
+export function isAdSenseEligibleRoute(route: ResolvedAppRoute): boolean {
+  switch (route.kind) {
+    case 'home':
+      return !route.isFallback && !route.searchQuery;
+    case 'pair':
+      return Boolean(route.fromEntry?.targets.length && route.toEntry && route.directSupported !== false);
+    case 'format':
+      return route.entry.targets.length > 0;
+    case 'category':
+      return true;
+    case 'tool':
+      return !NON_INDEXABLE_TOOL_PATHS.has(route.tool.path);
+    case 'blogArticle':
+      return true;
+    case 'blogPairArticle':
+      return false;
+    case 'info':
+      return ['pricing', 'security', 'about', 'blog'].includes(route.page) && !route.apiPage;
+  }
+}
+
+export function injectSeoIntoHtml(
+  html: string,
+  route: ResolvedAppRoute,
+  origin: string,
+  noindexDeploymentOrOptions: boolean | AdSenseInjectionOptions = false,
+  maybeOptions: AdSenseInjectionOptions = {}
+): string {
+  const noindexDeployment = typeof noindexDeploymentOrOptions === 'boolean' ? noindexDeploymentOrOptions : false;
+  const adSenseOptions = typeof noindexDeploymentOrOptions === 'boolean' ? maybeOptions : noindexDeploymentOrOptions;
   const cleanOrigin = origin.replace(/\/+$/, '');
   const seo = buildSeoMetadata(route, cleanOrigin);
   let out = html;
@@ -2280,6 +2477,8 @@ export function injectSeoIntoHtml(html: string, route: ResolvedAppRoute, origin:
   out = out.replace(/\s*<meta\s+name=["']twitter:(?:title|description|image|image:alt)["'][^>]*>/gi, '');
   out = out.replace(/\s*<meta\s+name=["']robots["'][^>]*>/gi, '');
   out = out.replace(/\s*<script[^>]*id=["']cc-jsonld["'][^>]*>[\s\S]*?<\/script>/gi, '');
+  out = out.replace(/\s*<script[^>]*src=["'][^"']*pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js[^"']*["'][^>]*>[\s\S]*?<\/script>/gi, '');
+  out = out.replace(/\s*<meta\s+name=["']google-adsense-account["'][^>]*>/gi, '');
 
   const ogImageUrl = seo.ogImageUrl || `${cleanOrigin}/og-image.png`;
   const validJsonLd = seo.jsonLd.filter((item) => validateJsonLd(item));
@@ -2289,7 +2488,18 @@ export function injectSeoIntoHtml(html: string, route: ResolvedAppRoute, origin:
       : '';
   const effectiveRobots = noindexDeployment ? 'noindex, nofollow' : seo.robots;
   const isIndexable = Boolean(effectiveRobots && !effectiveRobots.startsWith('noindex'));
+  const configuredAdsenseClient = adSenseOptions.adsenseClient?.trim();
+  const adsenseClient = isValidAdsenseClient(configuredAdsenseClient) ? configuredAdsenseClient : ADSENSE_CLIENT_ID;
+  const shouldLoadAdsense =
+    !noindexDeployment &&
+    adSenseOptions.adsEnabled !== false &&
+    isValidAdsenseClient(adsenseClient) &&
+    isAdSenseEligibleRoute(route);
   const headAdditionsList = [
+    `    <meta name="google-adsense-account" content="${escapeHtmlAttr(adsenseClient)}" />`,
+    ...(shouldLoadAdsense
+      ? [`    <script id="cc-adsense" async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${escapeHtmlAttr(adsenseClient)}" crossorigin="anonymous"></script>`]
+      : []),
     ...(effectiveRobots ? [`    <meta name="robots" content="${escapeHtmlAttr(effectiveRobots)}" />`] : []),
     ...(seo.keywords && seo.keywords.length > 0
       ? [`    <meta name="keywords" content="${escapeHtmlAttr(seo.keywords.join(', '))}" />`]
@@ -2333,6 +2543,9 @@ export function injectSeoIntoHtml(html: string, route: ResolvedAppRoute, origin:
 }
 
 const EXPLICIT_SEARCH_AND_LLM_AGENTS = [
+  'Mediapartners-Google',
+  'AdsBot-Google',
+  'AdsBot-Google-Mobile',
   'Googlebot',
   'Googlebot-Image',
   'Googlebot-Video',
@@ -2418,7 +2631,7 @@ export function buildLlmsTxt(origin: string): string {
     `- [Security & File Isolation](${cleanOrigin}/security)`,
     `- [Privacy Policy](${cleanOrigin}/privacy)`,
     `- [Terms of Service](${cleanOrigin}/terms)`,
-    `- [Cookie & Privacy Preferences](${cleanOrigin}/cookies)`,
+    `- [Cookie Policy](${cleanOrigin}/cookies)`,
     `- [DMCA & Copyright Policy](${cleanOrigin}/dmca)`,
     '',
   ].join('\n');
@@ -2475,7 +2688,7 @@ export function buildLlmsFullTxt(origin: string): string {
     '## Legal & Compliance',
     `- Privacy Policy: ${cleanOrigin}/privacy`,
     `- Terms of Service: ${cleanOrigin}/terms`,
-    `- Cookie & Privacy Preferences: ${cleanOrigin}/cookies`,
+    `- Cookie Policy: ${cleanOrigin}/cookies`,
     `- DMCA & Copyright Policy: ${cleanOrigin}/dmca`,
     `- Contact: ${cleanOrigin}/contact`,
     '',

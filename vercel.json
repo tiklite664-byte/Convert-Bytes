@@ -18,28 +18,180 @@
     "api/index.ts": {
       "maxDuration": 60,
       "memory": 1024,
-      "includeFiles": "{public/og-image.png,dist/_ssr_template.html,dist/index.html,index.html,node_modules/pdfjs-dist/standard_fonts/**,node_modules/ffmpeg-static/**,node_modules/@sparticuz/chromium/bin/**}"
+      "includeFiles": "{dist/_ssr_template.html,dist/og-image.png,index.html,node_modules/pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf,node_modules/pdfjs-dist/standard_fonts/LiberationSans-Bold.ttf,node_modules/ffmpeg-static/ffmpeg,node_modules/@sparticuz/chromium/bin/**}"
     }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index" },
-    { "source": "/robots.txt", "destination": "/api/index" },
-    { "source": "/sitemap.xml", "destination": "/api/index" },
-    { "source": "/sitemap-core.xml", "destination": "/api/index" },
-    { "source": "/sitemap-pairs.xml", "destination": "/api/index" },
-    { "source": "/sitemap-blog.xml", "destination": "/api/index" },
-    { "source": "/sitemap_index.xml", "destination": "/api/index" },
-    { "source": "/llms.txt", "destination": "/api/index" },
-    { "source": "/llms-full.txt", "destination": "/api/index" },
-    { "source": "/feed.xml", "destination": "/api/index" },
-    { "source": "/rss.xml", "destination": "/api/index" },
-    { "source": "/manifest.webmanifest", "destination": "/api/index" },
-    { "source": "/site.webmanifest", "destination": "/api/index" },
-    { "source": "/blog-cover/(.*)", "destination": "/api/index" },
-    { "source": "/([a-zA-Z0-9-]{8,128}\\.txt)", "destination": "/api/index" },
     {
-      "source": "/((?!api/|assets/|favicon\\.|og-image\\.png|robots\\.txt|sitemap\\.xml|sitemap_index\\.xml|llms\\.txt|llms-full\\.txt|feed\\.xml|rss\\.xml|manifest\\.webmanifest|site\\.webmanifest|blog-cover/).*)",
+      "source": "/api/(.*)",
       "destination": "/api/index"
+    },
+    {
+      "source": "/blog-cover/(.*)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/([a-zA-Z0-9-]{8,128}\\\\.txt)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/((?!api/|assets/|ads\\.txt|favicon\\.|og-image\\.png|robots\\.txt|sitemap(?:-core|-pairs|-blog|_index)?\\.xml|llms\\.txt|llms-full\\.txt|feed\\.xml|rss\\.xml|manifest\\.webmanifest|site\\.webmanifest|blog-cover/).*)",
+      "destination": "/api/index"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/robots.txt",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800"
+        }
+      ]
+    },
+    {
+      "source": "/sitemap.xml",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800"
+        }
+      ]
+    },
+    {
+      "source": "/sitemap-core.xml",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800"
+        }
+      ]
+    },
+    {
+      "source": "/sitemap-pairs.xml",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800"
+        }
+      ]
+    },
+    {
+      "source": "/sitemap-blog.xml",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800"
+        }
+      ]
+    },
+    {
+      "source": "/feed.xml",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800"
+        }
+      ]
+    },
+    {
+      "source": "/llms.txt",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800"
+        }
+      ]
+    },
+    {
+      "source": "/llms-full.txt",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800"
+        }
+      ]
+    },
+    {
+      "source": "/manifest.webmanifest",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800"
+        }
+      ]
+    },
+    {
+      "source": "/ads.txt",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800"
+        }
+      ]
+    },
+    {
+      "source": "/og-image.png",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000, stale-if-error=2592000"
+        }
+      ]
+    },
+    {
+      "source": "/favicon.ico",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000, stale-if-error=2592000"
+        }
+      ]
+    },
+    {
+      "source": "/favicon.svg",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000, stale-if-error=2592000"
+        }
+      ]
+    },
+    {
+      "source": "/sitemap_index.xml",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800"
+        }
+      ]
+    },
+    {
+      "source": "/rss.xml",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800"
+        }
+      ]
+    },
+    {
+      "source": "/site.webmanifest",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800"
+        }
+      ]
     }
   ]
 }
