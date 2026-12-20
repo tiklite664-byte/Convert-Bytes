@@ -863,7 +863,24 @@ test('archive-packaging-only pairs stay usable but leave the indexable sitemap',
   assert.equal(sitemap.includes(`<loc>${origin}/webp-to-png</loc>`), true);
 
   const shell = '<!doctype html><html><head><title>Old</title><meta name="description" content="Old" /></head><body><div id="root"></div></body></html>';
+  const homeRoute = resolveAppRoute('/');
+  assert.equal(homeRoute.kind, 'home');
+  if (homeRoute.kind === 'home') {
+    assert.equal(homeRoute.defaultFrom, 'PDF');
+    assert.equal(homeRoute.defaultTo, 'JPG');
+  }
+
+  const directHtml = injectSeoIntoHtml(shell, resolveAppRoute('/pdf-to-jpg'), origin, false);
+  assert.match(directHtml, /<link rel="canonical" href="https:\/\/www\.convertb\.com\/pdf-to-jpg" \/>/);
+  assert.match(directHtml, /<meta name="robots" content="index, follow/);
+  assert.match(directHtml, />PDF to JPG Converter<\/a>/);
+  assert.doesNotMatch(directHtml, />\/pdf-to-jpg<\/a>/);
+
   const packagingHtml = injectSeoIntoHtml(shell, resolveAppRoute('/docx-to-zip'), origin, false);
+  assert.match(packagingHtml, /<link rel="canonical" href="https:\/\/www\.convertb\.com\/docx-to-zip" \/>/);
+  assert.match(packagingHtml, /<meta name="robots" content="noindex, follow" \/>/);
+  assert.match(packagingHtml, />DOCX to PDF Converter<\/a>/);
+  assert.doesNotMatch(packagingHtml, />\/docx-to-zip<\/a>/);
   assert.equal(packagingHtml.includes('adsbygoogle.js'), false);
   assert.match(packagingHtml, /Related Direct Conversions/);
   assert.match(packagingHtml, /href="\/docx-to-pdf"/);

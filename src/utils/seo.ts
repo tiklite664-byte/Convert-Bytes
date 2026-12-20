@@ -705,7 +705,7 @@ export const INFO_ROUTE_PATHS: Record<InfoRouteSlug, string> = {
 };
 
 export type ResolvedAppRoute =
-  | { kind: 'home'; path: '/'; defaultFrom: 'DOCX'; defaultTo: 'PDF'; isFallback?: boolean; searchQuery?: string }
+  | { kind: 'home'; path: '/'; defaultFrom: 'PDF'; defaultTo: 'JPG'; isFallback?: boolean; searchQuery?: string }
   | { kind: 'pair'; path: string; from: string; to: string; fromEntry?: FormatEntry; toEntry?: FormatEntry; directSupported?: boolean }
   | { kind: 'format'; path: string; ext: string; entry: FormatEntry; defaultFrom: string; defaultTo: string }
   | { kind: 'category'; path: string; category: CategoryRouteMeta; defaultFrom: string; defaultTo: string }
@@ -921,8 +921,8 @@ export function resolveAppRoute(pathname: string, search = '', hash = ''): Resol
     return {
       kind: 'home',
       path: '/',
-      defaultFrom: 'DOCX',
-      defaultTo: 'PDF',
+      defaultFrom: 'PDF',
+      defaultTo: 'JPG',
       ...(searchQuery ? { searchQuery } : {}),
     };
   }
@@ -1075,7 +1075,7 @@ export function resolveAppRoute(pathname: string, search = '', hash = ''): Resol
     return { kind: 'info', path: '/admin', page: 'admin' };
   }
 
-  return { kind: 'home', path: '/', defaultFrom: 'DOCX', defaultTo: 'PDF', isFallback: true };
+  return { kind: 'home', path: '/', defaultFrom: 'PDF', defaultTo: 'JPG', isFallback: true };
 }
 
 export function getCanonicalPairRedirectPath(pathname: string, search = ''): string | null {
@@ -2340,7 +2340,7 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
     ]
       .filter((pair, index, pairs) => pairs.findIndex((item) => item.from === pair.from && item.to === pair.to) === index)
       .slice(0, 12)
-      .map((pair) => `<li><a href="${escapeHtmlAttr(getPairPath(pair.from, pair.to))}">Convert ${escapeHtmlText(pair.from)} to ${escapeHtmlText(pair.to)}</a></li>`)
+      .map((pair) => `<li><a href="${escapeHtmlAttr(getPairPath(pair.from, pair.to))}">${escapeHtmlText(pair.from)} to ${escapeHtmlText(pair.to)} Converter</a></li>`)
       .join('');
     contextualLinksHtml = `<section><h2>${escapeHtmlText(route.from)} to ${escapeHtmlText(route.to)} Resources</h2><ul>${directGuideLink}<li><a href="${escapeHtmlAttr(getFormatPath(route.from))}">${escapeHtmlText(route.from)} Converter Hub</a></li><li><a href="${escapeHtmlAttr(getFormatPath(route.to))}">${escapeHtmlText(route.to)} Converter Hub</a></li>${cat ? `<li><a href="/${escapeHtmlAttr(cat.slug)}">${escapeHtmlText(cat.title)}</a></li>` : ''}<li><a href="/blog">All Format Conversion Guides</a></li></ul>${relatedDirectPairs ? `<h3>Related Direct Conversions</h3><ul>${relatedDirectPairs}</ul>` : ''}</section>`;
   } else if (route.kind === 'format') {
@@ -2349,7 +2349,7 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
     const guideItems = pairTargets
       .map(
         (t) =>
-          `<li><a href="/blog/${escapeHtmlAttr(route.ext.toLowerCase())}-to-${escapeHtmlAttr(t.toLowerCase())}">${escapeHtmlText(route.ext)} to ${escapeHtmlText(t)} Guide</a> · <a href="${escapeHtmlAttr(getPairPath(route.ext, t))}">Convert ${escapeHtmlText(route.ext)} to ${escapeHtmlText(t)}</a></li>`
+          `<li><a href="/blog/${escapeHtmlAttr(route.ext.toLowerCase())}-to-${escapeHtmlAttr(t.toLowerCase())}">${escapeHtmlText(route.ext)} to ${escapeHtmlText(t)} Guide</a> · <a href="${escapeHtmlAttr(getPairPath(route.ext, t))}">${escapeHtmlText(route.ext)} to ${escapeHtmlText(t)} Converter</a></li>`
       )
       .join('');
     contextualLinksHtml = `<section><h2>${escapeHtmlText(route.ext)} Specifications &amp; Direct Guides</h2><p>${escapeHtmlText(route.entry.description)}${route.entry.engine ? ` Engine: ${escapeHtmlText(route.entry.engine)}.` : ''}</p>${guideItems ? `<ul>${guideItems}</ul>` : ''}<p><a href="/${escapeHtmlAttr(cat.slug)}">Back to ${escapeHtmlText(cat.title)}</a> · <a href="/blog">All Format Conversion Guides</a></p></section>`;

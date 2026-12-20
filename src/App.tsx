@@ -56,7 +56,7 @@ const StatusPage = lazy(() => import('./components/DedicatedPages').then((module
 
 function getInitialRouteState(): { route: ResolvedAppRoute; notice: string } {
   if (typeof window === 'undefined') {
-    return { route: { kind: 'home', path: '/', defaultFrom: 'DOCX', defaultTo: 'PDF' }, notice: '' };
+    return { route: { kind: 'home', path: '/', defaultFrom: 'PDF', defaultTo: 'JPG' }, notice: '' };
   }
   const route = resolveAppRoute(
     window.location.pathname,
@@ -128,7 +128,6 @@ export default function App() {
   });
   const [sourceFormat, setSourceFormat] = useState(initialFormats.from);
   const [targetFormat, setTargetFormat] = useState(initialFormats.to);
-  const [userPickedFormats, setUserPickedFormats] = useState(false);
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const activeUploads = useRef(new Set<string>());
   const [activeModal, setActiveModal] = useState<ActiveModalType>(null);
@@ -483,7 +482,6 @@ export default function App() {
     } else {
       setSourceFormat(nextRoute.defaultFrom);
       setTargetFormat(nextRoute.defaultTo);
-      setUserPickedFormats(false);
       setActiveModal(null);
       if (shouldScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -521,7 +519,6 @@ export default function App() {
   );
 
   const handleChangeFormats = (from: string, to: string) => {
-    setUserPickedFormats(true);
     setSourceFormat(from);
     setTargetFormat(to);
     if (route.kind === 'pair') {
@@ -530,11 +527,6 @@ export default function App() {
       setRoute(resolveAppRoute(nextPairUrl));
     }
   };
-
-  const handleAutoShowcaseStep = useCallback((from: string, to: string) => {
-    setSourceFormat(from);
-    setTargetFormat(to);
-  }, []);
 
   const handleAddFiles = (files: File[], preferredTarget?: string) => {
     const newItems: QueueItem[] = files.map((file) => {
@@ -898,7 +890,7 @@ export default function App() {
   const globalBatchProgress = convertingQueueItems.length > 0
     ? Math.round(convertingQueueItems.reduce((acc, q) => acc + (q.progress || 0), 0) / convertingQueueItems.length)
     : queue.every((q) => q.status === 'finished') && queue.length > 0 ? 100 : 0;
-  const routeCategory = route.kind === 'category' ? route.category.id : undefined;
+  const routeCategory = route.kind === 'category' ? route.category.id : route.kind === 'pair' ? route.fromEntry?.category : undefined;
 
   if (route.kind === 'info' && route.page === 'admin') {
     return (
@@ -924,7 +916,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#fafafa] dark:bg-[#141414] text-neutral-900 dark:text-neutral-100">
+    <div className="min-h-screen flex flex-col overflow-x-clip bg-[#fafafa] dark:bg-[#141414] text-neutral-900 dark:text-neutral-100">
       <Navbar
         darkMode={darkMode}
         onToggleTheme={() => setDarkMode((prev) => !prev)}
@@ -949,7 +941,7 @@ export default function App() {
 
       {publicConfig?.adsEnabled && publicConfig?.headerAdHtml && (
         <div
-          className="w-full bg-neutral-100 dark:bg-[#1a1a1a] border-b border-neutral-200 dark:border-white/10 py-3 px-4 text-center overflow-x-auto cursor-pointer"
+          className="w-full bg-neutral-100 dark:bg-[#1a1a1a] border-b border-neutral-200 dark:border-white/10 py-3 px-4 text-center max-w-full overflow-hidden cursor-pointer"
           dangerouslySetInnerHTML={{ __html: publicConfig.headerAdHtml }}
         />
       )}
@@ -1046,8 +1038,6 @@ export default function App() {
               onDownloadAllZip={handleDownloadAllZip}
               isConvertingAny={isConvertingAny}
               globalBatchProgress={globalBatchProgress}
-              autoShowcase={route.kind === 'home' && !userPickedFormats && activeModal === null}
-              onAutoShowcaseStep={handleAutoShowcaseStep}
               urlCaptureMode={route.kind === 'tool' && Boolean(route.tool.openUrlImport)}
               isMergePdfMode={route.kind === 'tool' && route.tool.path === '/merge-pdf'}
               onCaptureUrl={handleCaptureUrl}
@@ -1063,7 +1053,7 @@ export default function App() {
             {publicConfig?.adsEnabled && publicConfig?.sidebarAdHtml && (
               <div className="max-w-[1140px] mx-auto px-5 sm:px-8 pt-6">
                 <div
-                  className="w-full rounded-xl bg-neutral-100 dark:bg-[#1a1a1a] border border-neutral-200 dark:border-white/10 p-4 text-center overflow-x-auto cursor-pointer"
+                  className="w-full rounded-xl bg-neutral-100 dark:bg-[#1a1a1a] border border-neutral-200 dark:border-white/10 p-4 text-center max-w-full overflow-hidden cursor-pointer"
                   dangerouslySetInnerHTML={{ __html: publicConfig.sidebarAdHtml }}
                 />
               </div>
@@ -1072,11 +1062,12 @@ export default function App() {
             <div
               className="bg-[#fafafa] dark:bg-[#141414] pt-8 sm:pt-10 pb-10 sm:pb-12 px-5 sm:px-8"
             >
-              <div className="max-w-[1140px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-x-12 gap-y-8 items-start">
+              <div className="max-w-[1140px] mx-auto grid min-w-0 grid-cols-1 lg:grid-cols-2 gap-x-12 gap-y-8 items-start [&>*]:min-w-0">
                 <FormatCatalog
                   onSelectConversion={handleChangeFormats}
                   onNavigate={navigateTo}
                   routeCategory={routeCategory}
+                  compact={route.kind === 'pair'}
                   initialSearchQuery={route.kind === 'home' ? route.searchQuery : undefined}
                 />
                 <SecuritySection onOpenModal={(m) => setActiveModal(m)} onNavigate={navigateTo} />
@@ -1099,7 +1090,7 @@ export default function App() {
 
       {publicConfig?.adsEnabled && publicConfig?.footerAdHtml && (
         <div
-          className="w-full bg-neutral-100 dark:bg-[#1a1a1a] border-t border-neutral-200 dark:border-white/10 py-3 px-4 text-center overflow-x-auto cursor-pointer"
+          className="w-full bg-neutral-100 dark:bg-[#1a1a1a] border-t border-neutral-200 dark:border-white/10 py-3 px-4 text-center max-w-full overflow-hidden cursor-pointer"
           dangerouslySetInnerHTML={{ __html: publicConfig.footerAdHtml }}
         />
       )}

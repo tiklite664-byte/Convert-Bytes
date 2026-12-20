@@ -33,6 +33,7 @@ interface FormatCatalogProps {
   onNavigate: (path: string) => void;
   routeCategory?: FormatCategoryId;
   initialSearchQuery?: string;
+  compact?: boolean;
 }
 
 function CategoryIcon({ id, className }: { id: FormatCategoryId; className?: string }) {
@@ -67,6 +68,7 @@ export function FormatCatalog({
   onNavigate,
   routeCategory,
   initialSearchQuery,
+  compact = false,
 }: FormatCatalogProps) {
   const [activeCategory, setActiveCategory] = useState<FormatCategoryId>(routeCategory ?? 'documents');
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery ?? '');
@@ -94,8 +96,8 @@ export function FormatCatalog({
   }, [activeCategory, searchQuery]);
 
   const commonConversions = useMemo(
-    () => getCommonConversionsForCategory(activeCategory),
-    [activeCategory]
+    () => getCommonConversionsForCategory(activeCategory).slice(0, compact ? 6 : undefined),
+    [activeCategory, compact]
   );
 
   const activeCategoryObj = FORMAT_CATEGORIES.find((c) => c.id === activeCategory);
@@ -107,13 +109,13 @@ export function FormatCatalog({
   };
 
   return (
-    <section id="catalog" className="min-w-0 max-h-[60vh] overflow-y-auto pr-2">
+    <section id="catalog" className={`min-w-0 overflow-y-auto pr-2 ${compact ? 'max-h-[42vh]' : 'max-h-[60vh]'}`}>
       {/* Heading & Filter */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <Layers className="w-5 h-5 text-[#b5302d] shrink-0" />
           <h2 className="font-display text-[21px] sm:text-[23px] font-bold text-neutral-900 dark:text-white tracking-tight">
-            Format Catalog
+            {compact ? 'More Format Converters' : 'Format Catalog'}
           </h2>
         </div>
 
@@ -130,7 +132,7 @@ export function FormatCatalog({
         </div>
       </div>
 
-      {(() => {
+      {!compact && (() => {
         const summary = getCatalogSummary();
         return (
           <p className="mt-2.5 text-[14px] text-neutral-600 dark:text-neutral-400 leading-relaxed">
@@ -209,7 +211,7 @@ export function FormatCatalog({
               No formats matched &ldquo;{searchQuery}&rdquo;.
             </p>
           ) : (
-            <div className="mt-3 space-y-4 max-h-[60vh] overflow-y-auto pr-1.5">
+            <div className={`mt-3 space-y-4 overflow-y-auto pr-1.5 ${compact ? 'max-h-[28vh]' : 'max-h-[60vh]'}`}>
               {(() => {
                 const liveList = visibleFormats.filter((f) => f.targets.length > 0);
                 const archiveOnlyList = visibleFormats.filter((f) => f.targets.length === 0);
@@ -285,7 +287,7 @@ export function FormatCatalog({
           <div className="text-[10.5px] tracking-[0.14em] uppercase text-neutral-500 dark:text-neutral-400 font-semibold mb-3">
             COMMON CONVERSION TYPES
           </div>
-          <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
+          <div className={`space-y-3 overflow-y-auto pr-1 ${compact ? 'max-h-[28vh]' : 'max-h-[60vh]'}`}>
             {commonConversions.map((conv) => {
               const pairPath = getPairPath(conv.from, conv.to);
               return (
@@ -300,9 +302,8 @@ export function FormatCatalog({
                     }}
                     className="inline-flex items-center gap-1.5 text-[12.5px] font-mono font-semibold text-neutral-900 dark:text-neutral-100 hover:text-[#e05b57] transition-colors"
                   >
-                    <span>{conv.from}</span>
+                    <span>{conv.from} to {conv.to} Converter</span>
                     <ArrowRight className="w-3.5 h-3.5 text-neutral-400" />
-                    <span>{conv.to}</span>
                   </a>
                   <span className="text-[12px] text-neutral-500 dark:text-neutral-400">
                     {conv.label}

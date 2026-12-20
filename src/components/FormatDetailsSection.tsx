@@ -261,7 +261,7 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
                     onClick={(e) => handleLinkClick(e, getPairPath(route.to, route.from))}
                     className="text-xs text-neutral-500 dark:text-neutral-400 hover:text-[#e05b57] hover:underline"
                   >
-                    {route.to} to {route.from}
+                    {route.to} to {route.from} Converter
                   </a>
                 )}
               </div>
@@ -293,9 +293,9 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
                 <a
                   href={getPairPath(route.from, route.to)}
                   onClick={(e) => handleLinkClick(e, getPairPath(route.from, route.to))}
-                  className="text-xs font-mono text-neutral-500 dark:text-neutral-400"
+                  className="text-xs font-medium text-neutral-500 dark:text-neutral-400 hover:text-[#e05b57] hover:underline"
                 >
-                  /{route.from.toLowerCase()}-to-{route.to.toLowerCase()}
+                  {route.from} to {route.to} Converter
                 </a>
               </div>
             </article>
@@ -382,7 +382,7 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
                           onClick={(e) => handleLinkClick(e, path)}
                           className="font-mono font-medium text-neutral-700 dark:text-neutral-300 hover:text-[#e05b57] hover:underline"
                         >
-                          {route.from} to {target}
+                          {route.from} to {target} Converter
                         </a>
                       );
                     })}
@@ -405,7 +405,7 @@ export function FormatDetailsSection({ route, onNavigate }: FormatDetailsSection
                           onClick={(e) => handleLinkClick(e, path)}
                           className="font-mono font-medium text-neutral-700 dark:text-neutral-300 hover:text-[#e05b57] hover:underline"
                         >
-                          {src} to {route.to}
+                          {src} to {route.to} Converter
                         </a>
                       );
                     })}
