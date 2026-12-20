@@ -92,6 +92,7 @@ import {
   buildSitemapIndexXml,
   buildSitemapXml,
   buildWebManifest,
+  getCanonicalPairRedirectPath,
   injectSeoIntoHtml,
   resolveAppRoute,
   resolveSiteOrigin,
@@ -442,6 +443,14 @@ export async function createApp(): Promise<express.Express> {
     const hostOnly = rawHost.split(':')[0]?.toLowerCase() || '';
     if (hostOnly === 'convertb.com' && (req.method === 'GET' || req.method === 'HEAD')) {
       return res.redirect(301, `https://www.convertb.com${req.originalUrl}`);
+    }
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      const searchIndex = req.originalUrl.indexOf('?');
+      const search = searchIndex !== -1 ? req.originalUrl.slice(searchIndex) : '';
+      const canonicalPairPath = getCanonicalPairRedirectPath(req.path, search);
+      if (canonicalPairPath) {
+        return res.redirect(301, canonicalPairPath);
+      }
     }
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');

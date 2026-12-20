@@ -1078,6 +1078,20 @@ export function resolveAppRoute(pathname: string, search = '', hash = ''): Resol
   return { kind: 'home', path: '/', defaultFrom: 'DOCX', defaultTo: 'PDF', isFallback: true };
 }
 
+export function getCanonicalPairRedirectPath(pathname: string, search = ''): string | null {
+  if (!/^(?:\/convert)?\/[a-z0-9]+(?:\.[a-z0-9]+)*-to-[a-z0-9]+(?:\.[a-z0-9]+)*\/?$/i.test(pathname)) {
+    return null;
+  }
+
+  const route = resolveAppRoute(pathname, search);
+  if (route.kind !== 'pair' || pathname === route.path) {
+    return null;
+  }
+
+  const normalizedSearch = search ? (search.startsWith('?') ? search : `?${search}`) : '';
+  return `${route.path}${normalizedSearch}`;
+}
+
 function clampDescription(text: string): string {
   if (text.length < 120) {
     const padded = `${text} Free on ConvertB.com, no sign-up needed.`;

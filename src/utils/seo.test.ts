@@ -12,6 +12,7 @@ import {
   buildSitemapXml,
   buildWebManifest,
   CATEGORY_CONVERTER_ROUTES,
+  getCanonicalPairRedirectPath,
   INFO_PAGE_META,
   injectSeoIntoHtml,
   POPULAR_CONVERSION_LINKS,
@@ -75,6 +76,32 @@ test('resolveAppRoute handles home, pair, format, category, tool, and api routes
       `Expected valid pair ${apiPage.defaultFrom}->${apiPage.defaultTo} for ${apiPage.path}`
     );
   }
+});
+
+test('legacy /convert pair aliases redirect to the canonical pair URL', () => {
+  assert.equal(getCanonicalPairRedirectPath('/convert/pdf-to-jpg'), '/pdf-to-jpg');
+  assert.equal(getCanonicalPairRedirectPath('/convert/pdf-to-jpg/', '?utm_source=test'), '/pdf-to-jpg?utm_source=test');
+  assert.equal(getCanonicalPairRedirectPath('/convert/zip-to-tar.gz'), '/zip-to-tar.gz');
+  assert.equal(getCanonicalPairRedirectPath('/PDF-TO-JPG'), '/pdf-to-jpg');
+  assert.equal(getCanonicalPairRedirectPath('/pdf-to-jpg'), null);
+  assert.equal(getCanonicalPairRedirectPath('/convert/not-a-real-pair'), null);
+  assert.equal(getCanonicalPairRedirectPath('/api/convert/url'), null);
+
+  const aliasRoute = resolveAppRoute('/convert/pdf-to-jpg');
+  assert.equal(aliasRoute.kind, 'pair');
+  assert.equal(buildSeoMetadata(aliasRoute, 'https://example.com').canonicalUrl, 'https://example.com/pdf-to-jpg');
+
+  const sitemap = buildSitemapXml('https://example.com');
+  assert.equal(sitemap.includes('https://example.com/pdf-to-jpg</loc>'), true);
+  assert.equal(sitemap.includes('/convert/pdf-to-jpg'), false);
+
+  const html = injectSeoIntoHtml(
+    '<!doctype html><html><head><title>Old</title></head><body><div id="root"></div></body></html>',
+    aliasRoute,
+    'https://example.com'
+  );
+  assert.equal(html.includes('href="/convert/'), false);
+  assert.equal(html.includes('href="/pdf-to-jpg"'), true);
 });
 
 test('buildSeoMetadata produces tailored title, description, canonical, and Schema.org JSON-LD', () => {
