@@ -823,3 +823,27 @@ test('feature claim metadata matches implemented merge compression OCR and API r
   assert.match(robots, /User-agent: Mediapartners-Google/);
   assert.match(robots, /User-agent: AdsBot-Google/);
 });
+
+test('archive-packaging-only pairs stay usable but leave the indexable sitemap', () => {
+  const origin = 'https://www.convertb.com';
+  const packaging = buildSeoMetadata(resolveAppRoute('/docx-to-zip'), origin);
+  assert.equal(packaging.robots, 'noindex, follow');
+  const direct = buildSeoMetadata(resolveAppRoute('/webp-to-png'), origin);
+  assert.ok(direct.robots?.startsWith('index, follow'));
+
+  const sitemap = buildSitemapXml(origin, { includeLastmod: false });
+  assert.equal(sitemap.includes(`<loc>${origin}/docx-to-zip</loc>`), false);
+  assert.equal(sitemap.includes(`<loc>${origin}/webp-to-png</loc>`), true);
+
+  const shell = '<!doctype html><html><head><title>Old</title><meta name="description" content="Old" /></head><body><div id="root"></div></body></html>';
+  const packagingHtml = injectSeoIntoHtml(shell, resolveAppRoute('/docx-to-zip'), origin, false);
+  assert.equal(packagingHtml.includes('adsbygoogle.js'), false);
+  assert.match(packagingHtml, /Related Direct Conversions/);
+  assert.match(packagingHtml, /href="\/docx-to-pdf"/);
+
+  const formatHtml = injectSeoIntoHtml(shell, resolveAppRoute('/pdf-converter'), origin, false);
+  assert.match(formatHtml, /href="\/pdf-to-tiff"/);
+  const categoryHtml = injectSeoIntoHtml(shell, resolveAppRoute('/image-converter'), origin, false);
+  assert.match(categoryHtml, /Images Format Converters/);
+  assert.match(categoryHtml, /href="\/webp-converter"/);
+});

@@ -1487,7 +1487,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
         route.page === 'login' ||
         route.page === 'register' ||
         route.page === 'verifyEmail')) ||
-    (route.kind === 'pair' && route.directSupported === false) ||
+    (route.kind === 'pair' && (route.directSupported === false || !isDirectPairConversion(route.from, route.to))) ||
     (route.kind === 'format' && route.entry.targets.length === 0) ||
     route.kind === 'blogPairArticle' ||
     isNonSpecificPdfTool ||
@@ -1501,7 +1501,7 @@ export function buildSeoMetadata(route: ResolvedAppRoute, origin = BRAND_SITE_UR
       route.page === 'register' ||
       route.page === 'verifyEmail')
       ? 'noindex, nofollow'
-      : (route.kind === 'pair' && route.directSupported === false) ||
+      : (route.kind === 'pair' && (route.directSupported === false || !isDirectPairConversion(route.from, route.to))) ||
           (route.kind === 'format' && route.entry.targets.length === 0) ||
           route.kind === 'blogPairArticle' ||
           isNonSpecificPdfTool ||
@@ -2316,10 +2316,22 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
     const directGuideLink = isDirectPairConversion(route.from, route.to)
       ? `<li><a href="${escapeHtmlAttr(guideHref)}">Read the ${escapeHtmlText(route.from)} vs ${escapeHtmlText(route.to)} Format Guide</a></li>`
       : '';
-    contextualLinksHtml = `<section><h2>${escapeHtmlText(route.from)} to ${escapeHtmlText(route.to)} Resources</h2><ul>${directGuideLink}<li><a href="${escapeHtmlAttr(getFormatPath(route.from))}">${escapeHtmlText(route.from)} Converter Hub</a></li><li><a href="${escapeHtmlAttr(getFormatPath(route.to))}">${escapeHtmlText(route.to)} Converter Hub</a></li>${cat ? `<li><a href="/${escapeHtmlAttr(cat.slug)}">${escapeHtmlText(cat.title)}</a></li>` : ''}<li><a href="/blog">All Format Conversion Guides</a></li></ul></section>`;
+    const relatedDirectPairs = [
+      ...(route.fromEntry?.targets || [])
+        .filter((target) => target !== route.from && target !== route.to)
+        .map((target) => ({ from: route.from, to: target })),
+      ...getAllConvertibleSourceFormats()
+        .filter((entry) => entry.ext !== route.from && entry.targets.includes(route.to))
+        .map((entry) => ({ from: entry.ext, to: route.to })),
+    ]
+      .filter((pair, index, pairs) => pairs.findIndex((item) => item.from === pair.from && item.to === pair.to) === index)
+      .slice(0, 12)
+      .map((pair) => `<li><a href="${escapeHtmlAttr(getPairPath(pair.from, pair.to))}">Convert ${escapeHtmlText(pair.from)} to ${escapeHtmlText(pair.to)}</a></li>`)
+      .join('');
+    contextualLinksHtml = `<section><h2>${escapeHtmlText(route.from)} to ${escapeHtmlText(route.to)} Resources</h2><ul>${directGuideLink}<li><a href="${escapeHtmlAttr(getFormatPath(route.from))}">${escapeHtmlText(route.from)} Converter Hub</a></li><li><a href="${escapeHtmlAttr(getFormatPath(route.to))}">${escapeHtmlText(route.to)} Converter Hub</a></li>${cat ? `<li><a href="/${escapeHtmlAttr(cat.slug)}">${escapeHtmlText(cat.title)}</a></li>` : ''}<li><a href="/blog">All Format Conversion Guides</a></li></ul>${relatedDirectPairs ? `<h3>Related Direct Conversions</h3><ul>${relatedDirectPairs}</ul>` : ''}</section>`;
   } else if (route.kind === 'format') {
     const cat = getCategoryRouteMeta(route.entry.category);
-    const pairTargets = route.entry.targets.filter((t) => t !== route.ext).slice(0, 6);
+    const pairTargets = route.entry.targets.filter((t) => t !== route.ext);
     const guideItems = pairTargets
       .map(
         (t) =>
@@ -2337,7 +2349,11 @@ function buildCrawlableSsrShell(seo: SeoMetadata, route: ResolvedAppRoute): stri
           `<li><a href="${escapeHtmlAttr(e.href)}">${escapeHtmlText(e.from)} vs ${escapeHtmlText(e.to)} Guide</a> (<a href="${escapeHtmlAttr(e.toolHref)}">Converter</a>)</li>`
       )
       .join('');
-    contextualLinksHtml = `<section><h2>Popular ${escapeHtmlText(route.category.label)} Conversion Guides &amp; Pairs</h2>${guideLinks ? `<ul>${guideLinks}</ul>` : ''}<p><a href="/blog">Browse all format conversion guides</a></p></section>`;
+    const formatHubLinks = getAllConvertibleSourceFormats()
+      .filter((entry) => entry.category === route.category.id)
+      .map((entry) => `<li><a href="${escapeHtmlAttr(getFormatPath(entry.ext))}">${escapeHtmlText(entry.ext)} Converter</a></li>`)
+      .join('');
+    contextualLinksHtml = `<section><h2>Popular ${escapeHtmlText(route.category.label)} Conversion Guides &amp; Pairs</h2>${guideLinks ? `<ul>${guideLinks}</ul>` : ''}${formatHubLinks ? `<h3>${escapeHtmlText(route.category.label)} Format Converters</h3><ul>${formatHubLinks}</ul>` : ''}<p><a href="/blog">Browse all format conversion guides</a></p></section>`;
   }
 
   const guideHtml =
@@ -2425,7 +2441,7 @@ export function isAdSenseEligibleRoute(route: ResolvedAppRoute): boolean {
     case 'home':
       return !route.isFallback && !route.searchQuery;
     case 'pair':
-      return Boolean(route.fromEntry?.targets.length && route.toEntry && route.directSupported !== false);
+      return Boolean(route.fromEntry?.targets.length && route.toEntry && route.directSupported !== false && isDirectPairConversion(route.from, route.to));
     case 'format':
       return route.entry.targets.length > 0;
     case 'category':
@@ -2921,7 +2937,7 @@ export function buildSitemapXml(
 
   for (const src of getAllConvertibleSourceFormats()) {
     for (const target of getSupportedTargets(src.ext)) {
-      if (src.ext === target) continue;
+      if (src.ext === target || !isDirectPairConversion(src.ext, target)) continue;
       const p = getPairPath(src.ext, target);
       urls.push({
         loc: `${cleanOrigin}${p}`,
