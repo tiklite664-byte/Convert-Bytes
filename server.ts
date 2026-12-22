@@ -408,6 +408,11 @@ async function checkBinaryVersion(cmd: string, args: string[]): Promise<{ availa
 
 const PUBLIC_TEXT_CACHE_CONTROL = 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800';
 const PUBLIC_API_CACHE_CONTROL = 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800';
+// Public HTML: browsers revalidate (max-age=0) but Vercel's CDN caches for a day
+// and serves stale while revalidating, so visits/crawls rarely invoke the function.
+const PUBLIC_HTML_CACHE_CONTROL = 'public, max-age=0, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800';
+const PUBLIC_HTML_CDN_CACHE_CONTROL = 'public, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800';
+const NOINDEX_HTML_CACHE_CONTROL = 'public, max-age=0, s-maxage=21600, stale-while-revalidate=86400, stale-if-error=86400';
 
 export async function createApp(): Promise<express.Express> {
   const app = express();
@@ -2304,8 +2309,8 @@ export async function createApp(): Promise<express.Express> {
             : statusCode === 404
               ? 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600, stale-if-error=3600'
               : seo.robots?.startsWith('noindex')
-                ? 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400, stale-if-error=86400'
-                : 'public, max-age=0, s-maxage=21600, stale-while-revalidate=86400, stale-if-error=86400';
+                ? NOINDEX_HTML_CACHE_CONTROL
+                : PUBLIC_HTML_CACHE_CONTROL;
           cached = {
             html,
             etag: `W/"${createHash('sha1').update(html).digest('hex')}"`,
@@ -2327,6 +2332,9 @@ export async function createApp(): Promise<express.Express> {
           'Cache-Control': cached.cacheControl,
           ETag: cached.etag,
         };
+        if (cached.cacheControl === PUBLIC_HTML_CACHE_CONTROL) {
+          headers['CDN-Cache-Control'] = PUBLIC_HTML_CDN_CACHE_CONTROL;
+        }
         if (cached.robots?.startsWith('noindex')) {
           headers['X-Robots-Tag'] = cached.robots;
         } else {
